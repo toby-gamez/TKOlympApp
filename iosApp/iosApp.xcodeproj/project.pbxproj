@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		58F428968770ACA12DAEB152 /* TKOlympApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TKOlympApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		58F428968770ACA12DAEB152 /* TK Olymp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "TK Olymp.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -59,7 +59,7 @@
 		D8F69465F658990C4CE09F10 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				58F428968770ACA12DAEB152 /* TKOlympApp.app */,
+				58F428968770ACA12DAEB152 /* TK Olymp.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -88,7 +88,7 @@
 			packageProductDependencies = (
 			);
 			productName = iosApp;
-			productReference = 58F428968770ACA12DAEB152 /* TKOlympApp.app */;
+			productReference = 58F428968770ACA12DAEB152 /* TK Olymp.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */

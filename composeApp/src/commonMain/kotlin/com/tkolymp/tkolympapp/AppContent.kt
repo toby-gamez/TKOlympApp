@@ -59,6 +59,7 @@ import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.shared.language.getDeviceLanguageCode
 import com.tkolymp.shared.viewmodels.OnboardingViewModel
 import com.tkolymp.tkolympapp.platform.getAppVersion
+import com.tkolymp.tkolympapp.platform.supportsStoreUpdateCheck
 import com.tkolymp.tkolympapp.screens.AboutScreen
 import com.tkolymp.tkolympapp.screens.DanceOrganizationsScreen
 import com.tkolymp.tkolympapp.screens.FederationEventScreen
@@ -130,7 +131,9 @@ fun AppContent(
         val updateAvailable by com.tkolymp.shared.update.UpdateChecker.updateAvailable.collectAsStateWithLifecycle()
         val updateUriHandler = LocalUriHandler.current
         LaunchedEffect(Unit) {
-            com.tkolymp.shared.update.UpdateChecker.setCurrentVersion(getAppVersion().first)
+            if (supportsStoreUpdateCheck) {
+                com.tkolymp.shared.update.UpdateChecker.setCurrentVersion(getAppVersion().first)
+            }
         }
         if (updateAvailable) {
             AlertDialog(
