@@ -37,7 +37,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Place
-import androidx.compose.material3.Card
+import com.tkolymp.tkolympapp.components.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -45,7 +45,7 @@ import com.tkolymp.tkolympapp.components.Icon
 import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Scaffold
+import com.tkolymp.tkolympapp.components.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import com.tkolymp.tkolympapp.components.TopAppBar
@@ -301,7 +301,7 @@ private fun TrainerHeatmapTab(
                         label,
                         Modifier.weight(1f),
                         textAlign = TextAlign.Center,
-                        fontSize = 11.sp,
+                        fontSize = MaterialTheme.typography.labelSmall.fontSize,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

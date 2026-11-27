@@ -2,6 +2,7 @@ package com.tkolymp.tkolympapp.components
 
 import com.tkolymp.tkolympapp.components.platform.MenuItem
 import com.tkolymp.tkolympapp.components.platform.PlatformDropdownMenu
+import com.tkolymp.tkolympapp.components.platform.PlatformMenuButton
 import com.tkolymp.tkolympapp.components.platform.DialogActionStyle
 import com.tkolymp.tkolympapp.components.platform.DialogAction
 import com.tkolymp.tkolympapp.components.platform.PlatformAlertDialog
@@ -15,9 +16,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import com.tkolymp.tkolympapp.components.Icon
 import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -225,9 +223,12 @@ fun eventManageBarAction(
         contentDescription = strings.manage,
         enabled = !state.isWorking,
         menu = listOfNotNull(
-            onEdit?.let { edit -> MenuItem(strings.edit) { edit(eventId) } },
-            MenuItem(if (isCancelled) strings.restoreEvent else strings.cancelEvent) { vm.setEventCancelled(eventId, !isCancelled) },
-            MenuItem(strings.delete, destructive = true) { confirmDelete = true },
+            onEdit?.let { edit -> MenuItem(strings.edit, icon = Icons.Filled.Edit) { edit(eventId) } },
+            MenuItem(
+                if (isCancelled) strings.restoreEvent else strings.cancelEvent,
+                icon = if (isCancelled) Icons.Filled.Restore else Icons.Filled.EventBusy,
+            ) { vm.setEventCancelled(eventId, !isCancelled) },
+            MenuItem(strings.delete, destructive = true, icon = Icons.Filled.Delete) { confirmDelete = true },
         )
     )
 }
@@ -313,21 +314,26 @@ fun ManageOverflowMenu(
 ) {
     val strings = AppStrings.current.management
     var expanded by remember { mutableStateOf(initiallyExpanded) }
-    Box(modifier = modifier) {
+    // iOS: round Liquid Glass "⋯" button with a native UIMenu; Android: the Material overflow below.
+    PlatformMenuButton(
+        label = "",
+        icon = Icons.Filled.MoreVert,
+        title = strings.manage,
+        enabled = enabled,
+        modifier = modifier,
+        items = listOfNotNull(
+            onEdit?.let { edit -> MenuItem(strings.edit, icon = Icons.Filled.Edit) { edit() } },
+            MenuItem(
+                if (isCancelled) strings.restoreEvent else strings.cancelEvent,
+                icon = if (isCancelled) Icons.Filled.Restore else Icons.Filled.EventBusy,
+            ) { onToggleCancelled() },
+            MenuItem(strings.delete, destructive = true, icon = Icons.Filled.Delete) { onDelete() },
+        ),
+    ) {
         IconButton(onClick = { expanded = true }, enabled = enabled) {
             Icon(Icons.Filled.MoreVert, contentDescription = strings.manage)
         }
-        PlatformDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            title = strings.manage,
-            items = listOfNotNull(
-                onEdit?.let { edit -> MenuItem(strings.edit) { expanded = false; edit() } },
-                MenuItem(if (isCancelled) strings.restoreEvent else strings.cancelEvent) { expanded = false; onToggleCancelled() },
-                MenuItem(strings.delete, destructive = true) { expanded = false; onDelete() },
-            ),
-        ) {
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 if (onEdit != null) {
                     DropdownMenuItem(
                         text = { Text(strings.edit) },
@@ -346,7 +352,6 @@ fun ManageOverflowMenu(
                     onClick = { expanded = false; onDelete() },
                 )
             }
-        }
     }
 }
 

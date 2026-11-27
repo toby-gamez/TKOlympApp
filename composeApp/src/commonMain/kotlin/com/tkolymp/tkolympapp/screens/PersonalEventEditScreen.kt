@@ -20,7 +20,7 @@ import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Event
 import com.tkolymp.tkolympapp.components.Button
-import androidx.compose.material3.Card
+import com.tkolymp.tkolympapp.components.Card
 import com.tkolymp.tkolympapp.components.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -31,10 +31,10 @@ import com.tkolymp.tkolympapp.components.Icon
 import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.tkolymp.tkolympapp.components.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
+import com.tkolymp.tkolympapp.components.Scaffold
+import com.tkolymp.tkolympapp.components.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import com.tkolymp.tkolympapp.components.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
 import com.tkolymp.tkolympapp.components.TopAppBar

@@ -43,9 +43,9 @@ import androidx.compose.material.icons.filled.Male
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material3.AlertDialog
+import com.tkolymp.tkolympapp.components.AlertDialog
 import com.tkolymp.tkolympapp.components.Button
-import androidx.compose.material3.Card
+import com.tkolymp.tkolympapp.components.Card
 import androidx.compose.material3.ElevatedSuggestionChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -53,7 +53,7 @@ import com.tkolymp.tkolympapp.components.HorizontalDivider
 import com.tkolymp.tkolympapp.components.Icon
 import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.tkolymp.tkolympapp.components.Scaffold
 import androidx.compose.material3.Text
 import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.TopAppBar

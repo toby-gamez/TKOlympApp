@@ -59,7 +59,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import com.tkolymp.tkolympapp.components.LinearProgressIndicator
 import com.tkolymp.tkolympapp.components.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.tkolymp.tkolympapp.components.Scaffold
 import androidx.compose.material3.Text
 import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.AppTopBar
@@ -146,6 +146,7 @@ fun OverviewScreen(
     onOpenFederationEvent: (Long) -> Unit = {}
 ) {
     Scaffold(
+        appleTypography = false, // Overview's design is fixed (owner rule); keep its type scale.
         topBar = {
             PlatformTopBar(
                 title = AppStrings.current.navigation.overview,

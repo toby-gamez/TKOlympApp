@@ -1,5 +1,11 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.components.menuContainerColor
+import com.tkolymp.tkolympapp.components.menuShadowElevation
+import com.tkolymp.tkolympapp.components.menuShape
+import com.tkolymp.tkolympapp.components.menuTonalElevation
+import com.tkolymp.tkolympapp.components.PlatformSelectField
+
 import com.tkolymp.tkolympapp.components.DropdownTrailingIcon
 import com.tkolymp.tkolympapp.components.platform.PlatformBottomSheet
 import com.tkolymp.tkolympapp.components.platform.MenuItem
@@ -37,13 +43,13 @@ import androidx.compose.material.icons.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.FormatUnderlined
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material3.AlertDialog
+import com.tkolymp.tkolympapp.components.AlertDialog
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonForm
 import com.tkolymp.tkolympapp.components.Button
 import com.tkolymp.tkolympapp.components.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenuItem
+import com.tkolymp.tkolympapp.components.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -51,11 +57,11 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import com.tkolymp.tkolympapp.components.HorizontalDivider
 import com.tkolymp.tkolympapp.components.Icon
 import com.tkolymp.tkolympapp.components.IconButton
-import androidx.compose.material3.ListItem
+import com.tkolymp.tkolympapp.components.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import com.tkolymp.tkolympapp.components.OutlinedTextField
-import androidx.compose.material3.Scaffold
+import com.tkolymp.tkolympapp.components.Scaffold
 import com.tkolymp.tkolympapp.components.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -361,22 +367,23 @@ fun ProfileEditScreen(onSaved: () -> Unit, onBack: () -> Unit) {
             // Gender (stored as MAN / WOMAN / UNSPECIFIED, shown localized)
             val genderLabels = listOf("MAN" to strings.genderMale, "WOMAN" to strings.genderFemale, "UNSPECIFIED" to strings.genderUnspecified)
             var genderExpanded by remember { mutableStateOf(false) }
-            ExposedDropdownMenuBox(expanded = genderExpanded, onExpandedChange = { genderExpanded = it }) {
-                OutlinedTextField(
-                    value = genderLabels.firstOrNull { it.first == genderIso }?.second ?: strings.genderUnspecified,
-                    onValueChange = {},
-                    label = { Text(strings.profile.gender) },
-                    readOnly = true,
-                    singleLine = true,
-                    trailingIcon = { DropdownTrailingIcon(expanded = genderExpanded) },
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                )
-                PlatformDropdownMenu(
-                    expanded = genderExpanded,
-                    onDismissRequest = { genderExpanded = false },
-                    items = genderLabels.map { (iso, label) -> MenuItem(label) { genderIso = iso; genderExpanded = false } },
-                ) {
-                    ExposedDropdownMenu(expanded = genderExpanded, onDismissRequest = { genderExpanded = false }) {
+            PlatformSelectField(
+                label = strings.profile.gender,
+                value = genderLabels.firstOrNull { it.first == genderIso }?.second ?: strings.genderUnspecified,
+                selectedIndex = genderLabels.indexOfFirst { it.first == genderIso }.takeIf { it >= 0 },
+                items = genderLabels.map { (iso, label) -> MenuItem(label) { genderIso = iso } },
+            ) {
+                ExposedDropdownMenuBox(expanded = genderExpanded, onExpandedChange = { genderExpanded = it }) {
+                    OutlinedTextField(
+                        value = genderLabels.firstOrNull { it.first == genderIso }?.second ?: strings.genderUnspecified,
+                        onValueChange = {},
+                        label = { Text(strings.profile.gender) },
+                        readOnly = true,
+                        singleLine = true,
+                        trailingIcon = { DropdownTrailingIcon(expanded = genderExpanded) },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                    )
+                    ExposedDropdownMenu(expanded = genderExpanded, onDismissRequest = { genderExpanded = false }, shape = menuShape(), containerColor = menuContainerColor(), tonalElevation = menuTonalElevation(), shadowElevation = menuShadowElevation()) {
                         genderLabels.forEach { (iso, label) ->
                             DropdownMenuItem(text = { Text(label) }, onClick = { genderIso = iso; genderExpanded = false })
                         }
@@ -387,19 +394,26 @@ fun ProfileEditScreen(onSaved: () -> Unit, onBack: () -> Unit) {
             // Nationality (stored as ISO 3166-1 numeric id, shown as a localized name)
             val nationalityOptions = NationalityHelper.getNationalityOptions(AppStrings.currentLanguage)
             var nationalityExpanded by remember { mutableStateOf(false) }
-            ExposedDropdownMenuBox(expanded = nationalityExpanded, onExpandedChange = { nationalityExpanded = it }) {
-                OutlinedTextField(
-                    value = nationalityOptions.find { it.first == nationalityId }?.second ?: nationalityId,
-                    onValueChange = {},
-                    label = { Text(strings.nationality) },
-                    readOnly = true,
-                    singleLine = true,
-                    trailingIcon = { DropdownTrailingIcon(expanded = nationalityExpanded) },
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                )
-                ExposedDropdownMenu(expanded = nationalityExpanded, onDismissRequest = { nationalityExpanded = false }) {
-                    nationalityOptions.forEach { (id, name) ->
-                        DropdownMenuItem(text = { Text(name) }, onClick = { nationalityId = id; nationalityExpanded = false })
+            PlatformSelectField(
+                label = strings.nationality,
+                value = nationalityOptions.find { it.first == nationalityId }?.second ?: nationalityId,
+                selectedIndex = nationalityOptions.indexOfFirst { it.first == nationalityId }.takeIf { it >= 0 },
+                items = nationalityOptions.map { (id, name) -> MenuItem(name) { nationalityId = id } },
+            ) {
+                ExposedDropdownMenuBox(expanded = nationalityExpanded, onExpandedChange = { nationalityExpanded = it }) {
+                    OutlinedTextField(
+                        value = nationalityOptions.find { it.first == nationalityId }?.second ?: nationalityId,
+                        onValueChange = {},
+                        label = { Text(strings.nationality) },
+                        readOnly = true,
+                        singleLine = true,
+                        trailingIcon = { DropdownTrailingIcon(expanded = nationalityExpanded) },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                    )
+                    ExposedDropdownMenu(expanded = nationalityExpanded, onDismissRequest = { nationalityExpanded = false }, shape = menuShape(), containerColor = menuContainerColor(), tonalElevation = menuTonalElevation(), shadowElevation = menuShadowElevation()) {
+                        nationalityOptions.forEach { (id, name) ->
+                            DropdownMenuItem(text = { Text(name) }, onClick = { nationalityId = id; nationalityExpanded = false })
+                        }
                     }
                 }
             }

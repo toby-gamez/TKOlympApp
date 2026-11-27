@@ -26,7 +26,7 @@ import kotlin.test.assertTrue
 
 private fun makeVm(
     eventService: com.tkolymp.shared.event.IEventService = FakeEventService(minimalEventJson()),
-    calResult: Boolean = false
+    calResult: Boolean? = false
 ) = EventViewModel(
     eventService = eventService,
     userService = UserService(FakeGraphQlClient(), FakeUserStorage()),
@@ -99,6 +99,19 @@ class EventViewModelTest {
         val calEffect = effects.filterIsInstance<EventSideEffect.CalendarResult>()
         assertTrue(calEffect.isNotEmpty())
         assertFalse(calEffect.first().success)
+    }
+
+    @Test
+    fun `addToCalendar cancelled emits nothing and keeps state`() = runTest {
+        val vm = makeVm(calResult = null)
+        vm.loadEvent(1L)
+        val effects = mutableListOf<EventSideEffect>()
+        val job = launch { vm.sideEffect.collect { effects.add(it) } }
+        vm.addToCalendar(1L)
+        advanceUntilIdle()
+        job.cancel()
+        assertTrue(effects.filterIsInstance<EventSideEffect.CalendarResult>().isEmpty())
+        assertFalse(vm.state.value.isAddedToCalendar)
     }
 
     @Test

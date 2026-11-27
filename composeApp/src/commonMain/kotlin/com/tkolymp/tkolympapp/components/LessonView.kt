@@ -22,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material3.Card
 import com.tkolymp.tkolympapp.components.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable

@@ -33,8 +33,8 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
+import com.tkolymp.tkolympapp.components.AlertDialog
+import com.tkolymp.tkolympapp.components.Card
 import com.tkolymp.tkolympapp.components.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.tkolymp.tkolympapp.components.HorizontalDivider
@@ -42,7 +42,7 @@ import com.tkolymp.tkolympapp.components.Icon
 import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Scaffold
+import com.tkolymp.tkolympapp.components.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import com.tkolymp.tkolympapp.components.TextButton

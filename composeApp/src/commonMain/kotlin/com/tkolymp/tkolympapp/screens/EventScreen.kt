@@ -1,5 +1,8 @@
 package com.tkolymp.tkolympapp.screens
 
+import androidx.compose.ui.platform.LocalHapticFeedback
+import com.tkolymp.tkolympapp.util.failure
+import com.tkolymp.tkolympapp.util.success
 import com.tkolymp.tkolympapp.components.eventManageBarAction
 import com.tkolymp.tkolympapp.components.BarAction
 import com.tkolymp.tkolympapp.components.PlatformTopBar
@@ -93,9 +96,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material3.AlertDialog
+import com.tkolymp.tkolympapp.components.AlertDialog
 import com.tkolymp.tkolympapp.components.Button
-import androidx.compose.material3.Card
+import com.tkolymp.tkolympapp.components.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -105,7 +108,7 @@ import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Scaffold
+import com.tkolymp.tkolympapp.components.Scaffold
 import com.tkolymp.tkolympapp.components.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SplitButtonDefaults
@@ -201,10 +204,12 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
         viewModel.loadEvent(eventId, instanceId = instanceId, forceRefresh = true)
     }
 
+    val haptics = LocalHapticFeedback.current
     LaunchedEffect(Unit) {
         viewModel.sideEffect.collect { effect ->
             when (effect) {
                 is EventSideEffect.CalendarResult -> {
+                    if (effect.success) haptics.success() else haptics.failure()
                     val msg = if (effect.success) AppStrings.current.events.addToCalendarSuccess
                               else AppStrings.current.events.addToCalendarFailed
                     snackbarHostState.showSnackbar(msg)

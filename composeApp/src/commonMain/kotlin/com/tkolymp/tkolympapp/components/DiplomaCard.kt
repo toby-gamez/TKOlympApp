@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import com.tkolymp.tkolympapp.components.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import com.tkolymp.tkolympapp.components.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme

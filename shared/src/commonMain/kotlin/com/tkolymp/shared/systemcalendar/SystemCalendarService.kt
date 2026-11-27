@@ -15,7 +15,8 @@ expect class SystemCalendarService(platformContext: Any) {
      * @param startMs            Start time in epoch milliseconds
      * @param endMs              End time in epoch milliseconds
      * @param weeklyRepeatCount  If non-null and > 1, creates a weekly recurring event with this many occurrences
-     * @return true if the event was successfully added / intent was launched
+     * @return true if the event was successfully added / intent was launched, false on failure,
+     *         null if the user cancelled (iOS editor sheet)
      */
     suspend fun addEvent(
         title: String,
@@ -24,5 +25,5 @@ expect class SystemCalendarService(platformContext: Any) {
         startMs: Long,
         endMs: Long,
         weeklyRepeatCount: Int? = null
-    ): Boolean
+    ): Boolean?
 }

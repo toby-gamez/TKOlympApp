@@ -30,6 +30,8 @@ import androidx.compose.ui.viewinterop.UIKitView
 import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.tkolympapp.platform.NativeControlInteropProperties
 import com.tkolymp.tkolympapp.platform.isComposeThemeDark
+import com.tkolymp.tkolympapp.platform.rememberNativeOverlayVisible
+import com.tkolymp.tkolympapp.platform.syncOverlayVisibility
 import com.tkolymp.tkolympapp.platform.matchComposeTheme
 import com.tkolymp.tkolympapp.platform.sfSymbolImage
 import com.tkolymp.tkolympapp.platform.supportsLiquidGlass
@@ -45,6 +47,7 @@ import platform.UIKit.UIMenu
 import platform.UIKit.UIMenuElementAttributesDestructive
 import platform.UIKit.UIBarButtonItemBadge
 import platform.UIKit.UINavigationBar
+import platform.UIKit.NSDirectionalEdgeInsetsMake
 import platform.UIKit.UINavigationBarAppearance
 import platform.UIKit.UINavigationItem
 import platform.UIKit.UINavigationItemLargeTitleDisplayMode
@@ -73,6 +76,7 @@ actual fun PlatformTopBar(
     val currentActions by rememberUpdatedState(actions)
     val large = onBack == null
     val isDark = isComposeThemeDark()
+    val overlayVisible = rememberNativeOverlayVisible()
     val tint = if (contentColor.isSpecified) contentColor.toUIColor() else NativeBrandTint
     val background = if (containerColor.isSpecified) containerColor else MaterialTheme.colorScheme.background
     val titleColor = if (contentColor.isSpecified) contentColor.toUIColor() else null
@@ -100,6 +104,12 @@ actual fun PlatformTopBar(
                     standardAppearance = appearance
                     scrollEdgeAppearance = appearance
                     compactAppearance = appearance
+                    // A bare UINavigationBar inside the Compose interop container inherits no layout
+                    // margins, so the leading back button sat flush against the screen edge. Pin the
+                    // standard 16pt side margins UINavigationController would give it.
+                    preservesSuperviewLayoutMargins = false
+                    insetsLayoutMarginsFromSafeArea = false
+                    directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0.0, BarEdgeInset.toDouble(), 0.0, BarEdgeInset.toDouble())
                     setItems(listOf(UINavigationItem(title = title)), animated = false)
                 }
             },
@@ -109,6 +119,7 @@ actual fun PlatformTopBar(
                 .onGloballyPositioned { coords -> reportActionBounds(coords.boundsInRoot(), large, actions) },
             update = { bar ->
                 // Light content over a coloured header: dark interface style gives glass buttons light glyphs.
+                bar.syncOverlayVisibility(overlayVisible.value)
                 bar.matchComposeTheme(isDark || (contentColor.isSpecified && contentColor.luminance() > 0.5f))
                 bar.tintColor = tint
                 titleColor?.let { color ->
@@ -146,7 +157,7 @@ actual fun PlatformTopBar(
                         val item = if (menuItems != null) {
                             // Stock pull-down menu: tapping the bar button shows a UIMenu anchored to it.
                             val children = menuItems.indices.map { m ->
-                                UIAction.actionWithTitle(menuItems[m].label, null, null) { _ ->
+                                UIAction.actionWithTitle(menuItems[m].label, menuItems[m].icon?.let { sfSymbolImage(it) }, null) { _ ->
                                     currentActions.getOrNull(index)?.menu?.getOrNull(m)?.onClick?.invoke()
                                 }.apply { if (menuItems[m].destructive) attributes = UIMenuElementAttributesDestructive }
                             }

@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.tkolymp.tkolympapp.components.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import com.tkolymp.tkolympapp.components.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme

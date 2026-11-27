@@ -20,14 +20,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Card
+import com.tkolymp.tkolympapp.components.Card
 import com.tkolymp.tkolympapp.components.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.tkolymp.tkolympapp.components.HorizontalDivider
 import com.tkolymp.tkolympapp.components.Icon
 import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.tkolymp.tkolympapp.components.Scaffold
 import androidx.compose.material3.Text
 import com.tkolymp.tkolympapp.components.TopAppBar
 import androidx.compose.runtime.Composable
@@ -172,7 +172,7 @@ private fun ReleaseCard(release: com.tkolymp.shared.changelog.ChangelogRelease) 
                     state = richTextState,
                     modifier = Modifier.fillMaxWidth(),
                     color = textColor,
-                    fontSize = 14.sp,
+                    fontSize = MaterialTheme.typography.bodyMedium.fontSize,
                 )
             }
         }

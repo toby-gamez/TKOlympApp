@@ -40,7 +40,7 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Tag
-import androidx.compose.material3.Card
+import com.tkolymp.tkolympapp.components.Card
 import com.tkolymp.tkolympapp.components.CircularProgressIndicator
 import com.tkolymp.tkolympapp.components.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -49,7 +49,7 @@ import com.tkolymp.tkolympapp.components.Icon
 import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Scaffold
+import com.tkolymp.tkolympapp.components.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import com.tkolymp.tkolympapp.components.TopAppBar

@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.AlertDialog
+import com.tkolymp.tkolympapp.components.AlertDialog
 import com.tkolymp.tkolympapp.components.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import com.tkolymp.tkolympapp.components.OutlinedTextField

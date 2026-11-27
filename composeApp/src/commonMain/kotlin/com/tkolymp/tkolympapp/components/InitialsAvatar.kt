@@ -77,12 +77,12 @@ fun InitialsAvatar(
                     Text(
                         text = initialsOf(name),
                         color = Color.White,
-                        fontSize = fontSize,
+                        fontSize = fontSize.ignoringTextScale(),
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
                         // Trim the font's built-in top/bottom space so the letters sit in the optical centre of the circle.
                         style = MaterialTheme.typography.labelSmall.copy(
-                            lineHeight = fontSize,
+                            lineHeight = fontSize.ignoringTextScale(),
                             lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both)
                         ),
                     )
@@ -111,7 +111,7 @@ fun CoupleAvatar(
             InitialsAvatar(
                 name = manName,
                 size = size,
-                fontSize = fontSize,
+                fontSize = fontSize.ignoringTextScale(),
                 imageUrl = manImageUrl,
                 modifier = Modifier.align(Alignment.BottomEnd),
             )
@@ -120,10 +120,18 @@ fun CoupleAvatar(
             InitialsAvatar(
                 name = womanName,
                 size = size,
-                fontSize = fontSize,
+                fontSize = fontSize.ignoringTextScale(),
                 imageUrl = womanImageUrl,
                 modifier = Modifier.align(Alignment.TopStart),
             )
         }
     }
 }
+
+/**
+ * Initials are drawn inside a circle of fixed dp size, so they must not grow with the system text
+ * size (Dynamic Type / Android font scale) or they spill out of the avatar.
+ */
+@Composable
+internal fun TextUnit.ignoringTextScale(): TextUnit =
+    (value / androidx.compose.ui.platform.LocalDensity.current.fontScale).sp

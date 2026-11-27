@@ -22,12 +22,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.outlined.Groups
-import androidx.compose.material3.Card
+import com.tkolymp.tkolympapp.components.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.tkolymp.tkolympapp.components.Icon
 import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.tkolymp.tkolympapp.components.Scaffold
 import com.tkolymp.tkolympapp.components.SuggestionChip
 import androidx.compose.material3.Text
 import com.tkolymp.tkolympapp.components.TopAppBar

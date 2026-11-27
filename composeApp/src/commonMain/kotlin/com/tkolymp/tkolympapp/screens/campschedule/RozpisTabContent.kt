@@ -22,9 +22,9 @@ import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material3.AlertDialog
+import com.tkolymp.tkolympapp.components.AlertDialog
 import com.tkolymp.tkolympapp.components.DefaultButton as Button // Material-default on Android, Apple capsule on iOS
-import androidx.compose.material3.Card
+import com.tkolymp.tkolympapp.components.Card
 import com.tkolymp.tkolympapp.components.FilterChip
 import com.tkolymp.tkolympapp.components.HorizontalDivider
 import com.tkolymp.tkolympapp.components.Icon

@@ -9,10 +9,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import com.tkolymp.tkolympapp.components.FilterChip
+import com.tkolymp.tkolympapp.components.Card
+import com.tkolymp.tkolympapp.components.SegmentedToggle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.tkolymp.tkolympapp.components.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.tkolymp.tkolympapp.util.settleIn
@@ -177,15 +177,19 @@ fun NotificationRuleEditScreen(ruleId: String?, onBack: () -> Unit = {}) {
             }
 
             SectionLabel(strings.notifications.filterTypeLabel, horizontalPadding = Spacing.none)
-            androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                listOf(
-                    FilterType.BY_LOCATION to strings.filters.filterPlace,
-                    FilterType.BY_TRAINER to strings.filters.filterTrainer,
-                    FilterType.BY_TYPE to strings.filters.filterType
-                ).forEach { (t, label) ->
-                    FilterChip(selected = selType == t, onClick = { selType = t }, label = { Text(label) })
-                }
-            }
+            // Single choice of three → segmented control (UISegmentedControl on iOS).
+            val filterTypes = listOf(
+                FilterType.BY_LOCATION to strings.filters.filterPlace,
+                FilterType.BY_TRAINER to strings.filters.filterTrainer,
+                FilterType.BY_TYPE to strings.filters.filterType
+            )
+            SegmentedToggle(
+                labels = filterTypes.map { it.second },
+                selectedIndex = filterTypes.indexOfFirst { it.first == selType }.coerceAtLeast(0),
+                onSelect = { selType = filterTypes[it].first },
+                fillWidth = true,
+                modifier = Modifier.fillMaxWidth()
+            )
 
             SectionLabel(strings.notifications.orPickFromValues, horizontalPadding = Spacing.none)
             Card(

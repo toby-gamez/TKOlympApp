@@ -1,5 +1,7 @@
 package com.tkolymp.tkolympapp.components
 
+import com.tkolymp.tkolympapp.components.platform.PlatformMenuButton
+
 import com.tkolymp.tkolympapp.components.platform.MenuItem
 import com.tkolymp.tkolympapp.components.platform.PlatformDropdownMenu
 import androidx.compose.foundation.background
@@ -16,8 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import com.tkolymp.tkolympapp.components.OutlinedTextField
 import androidx.compose.material3.Text
@@ -67,25 +67,27 @@ fun QuantityInput(
             modifier = Modifier.weight(1f),
             placeholder = { Text("0") }
         )
-        Box(
-            modifier = Modifier
-                .height(56.dp)
-                .widthIn(min = 72.dp)
-                .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .clickable(enabled) { expanded = true }
-                .padding(horizontal = 12.dp),
-            contentAlignment = Alignment.Center
+        // iOS: native pop-up button (Liquid Glass) with a UIMenu; Android: the unit box + DropdownMenu.
+        PlatformMenuButton(
+            label = unit,
+            enabled = enabled,
+            selectedIndex = units.indexOf(unit).takeIf { it >= 0 },
+            items = units.map { u -> MenuItem(u) { unit = u; onValueChange(number, unit) } },
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(unit, style = MaterialTheme.typography.bodyLarge)
-                Icon(Icons.Filled.ArrowDropDown, contentDescription = null, modifier = Modifier.size(20.dp))
-            }
-PlatformDropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                items = units.map { u -> MenuItem(u) { unit = u; expanded = false; onValueChange(number, unit) } },
+            Box(
+                modifier = Modifier
+                    .height(56.dp)
+                    .widthIn(min = 72.dp)
+                    .clip(shape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .clickable(enabled) { expanded = true }
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center
             ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(unit, style = MaterialTheme.typography.bodyLarge)
+                    Icon(Icons.Filled.ArrowDropDown, contentDescription = null, modifier = Modifier.size(20.dp))
+                }
                 DropdownMenu(
                     expanded = expanded,
                     onDismissRequest = { expanded = false },
@@ -102,7 +104,7 @@ PlatformDropdownMenu(
                         )
                     }
                 }
-}
+            }
         }
     }
 }

@@ -1,6 +1,11 @@
 package com.tkolymp.tkolympapp
 
-import androidx.compose.animation.AnimatedContentTransitionScope
+import com.tkolymp.tkolympapp.util.pushEnter
+import com.tkolymp.tkolympapp.util.pushExit
+import com.tkolymp.tkolympapp.util.popEnter
+import com.tkolymp.tkolympapp.util.popExit
+import com.tkolymp.tkolympapp.util.tabEnter
+import com.tkolymp.tkolympapp.util.tabExit
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -15,7 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material3.AlertDialog
+import com.tkolymp.tkolympapp.components.AlertDialog
 import com.tkolymp.tkolympapp.components.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -368,16 +373,16 @@ fun AppContent(
                                 }
                                 // An already-authenticated user must never see onboarding,
                                 // even if the local "seen onboarding" flag is unset/stale.
-                                showOnboarding == true && loggedIn == false -> OnboardingScreen(
+                                showOnboarding == true && loggedIn == false -> com.tkolymp.tkolympapp.components.ReadableWidth { OnboardingScreen(
                                     onFinish = {
                                         showOnboarding = false
                                         loggedIn = false
                                     }
-                                )
+                                ) }
                                 // Shown after onboarding (so a new install sees what the app is
                                 // about before a privacy wall) but still before login, so it also
                                 // catches already-logged-in users who never consented.
-                                consentGiven == false -> PrivacyConsentScreen(
+                                consentGiven == false -> com.tkolymp.tkolympapp.components.ReadableWidth { PrivacyConsentScreen(
                                     onReadPolicyClick = {
                                         val langCode = when (AppStrings.currentLanguage) {
                                             AppLanguage.UA -> "uk"
@@ -403,8 +408,8 @@ fun AppContent(
                                             consentGiven = true
                                         }
                                     }
-                                )
-                                loggedIn == false -> LoginScreen(onSuccess = {
+                                ) }
+                                loggedIn == false -> com.tkolymp.tkolympapp.components.ReadableWidth { LoginScreen(onSuccess = {
                                     scope.launch {
                                         // Login stores every linked person; ask which one to use when there are several.
                                         val linked = try { ServiceLocator.userService.getLinkedPersons() } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() }
@@ -419,8 +424,8 @@ fun AppContent(
                                             }
                                         }
                                     } catch (_: Exception) {}
-                                })
-                                personsToChoose != null -> PersonSelectionScreen(
+                                }) }
+                                personsToChoose != null -> com.tkolymp.tkolympapp.components.ReadableWidth { PersonSelectionScreen(
                                     persons = personsToChoose.orEmpty(),
                                     onSelect = { person ->
                                         scope.launch {
@@ -428,8 +433,8 @@ fun AppContent(
                                             personsToChoose = null
                                         }
                                     }
-                                )
-                                showRoleSelection -> RoleSelectionScreen(onFinish = {
+                                ) }
+                                showRoleSelection -> com.tkolymp.tkolympapp.components.ReadableWidth { RoleSelectionScreen(onFinish = {
                                     showRoleSelection = false
                                     if (!tutorialSeen) {
                                         tutorialSeen = true
@@ -438,7 +443,7 @@ fun AppContent(
                                         }
                                         com.tkolymp.shared.tutorial.TutorialManager.start()
                                     }
-                                })
+                                }) }
                                 else -> AppNavHost(
                                     navController = navController,
                                     weekOffset = weekOffset,
@@ -490,8 +495,8 @@ fun AppNavHost(
     ) {
         composable(
             route = "overview",
-            enterTransition = { fadeIn(animationSpec = tween(300)) },
-            exitTransition = { fadeOut(animationSpec = tween(300)) }
+            enterTransition = { tabEnter() },
+            exitTransition = { tabExit() }
         ) {
             OverviewScreen(
                 bottomPadding = bottomPadding,
@@ -510,8 +515,8 @@ fun AppNavHost(
 
         composable(
             route = "calendar",
-            enterTransition = { fadeIn(tween(300)) },
-            exitTransition = { fadeOut(tween(300)) }
+            enterTransition = { tabEnter() },
+            exitTransition = { tabExit() }
         ) {
             var isTimelineView by remember { mutableStateOf(preferTimeline) }
 
@@ -537,8 +542,8 @@ fun AppNavHost(
 
         composable(
             route = "board",
-            enterTransition = { fadeIn(animationSpec = tween(300)) },
-            exitTransition = { fadeOut(animationSpec = tween(300)) }
+            enterTransition = { tabEnter() },
+            exitTransition = { tabExit() }
         ) {
             BoardScreen(
                 bottomPadding = bottomPadding,
@@ -549,8 +554,8 @@ fun AppNavHost(
 
         composable(
             route = "events",
-            enterTransition = { fadeIn(animationSpec = tween(300)) },
-            exitTransition = { fadeOut(animationSpec = tween(300)) }
+            enterTransition = { tabEnter() },
+            exitTransition = { tabExit() }
         ) {
             EventsScreen(
                 bottomPadding = bottomPadding,
@@ -562,8 +567,8 @@ fun AppNavHost(
 
         composable(
             route = "other",
-            enterTransition = { fadeIn(animationSpec = tween(300)) },
-            exitTransition = { fadeOut(animationSpec = tween(300)) }
+            enterTransition = { tabEnter() },
+            exitTransition = { tabExit() }
         ) {
             OtherScreen(
                 onProfileClick = { navController.navigate("profile") },
@@ -585,30 +590,30 @@ fun AppNavHost(
         composable(
             route = "barcode?personId={personId}",
             arguments = listOf(navArgument("personId") { type = NavType.StringType; nullable = true; defaultValue = null }),
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) {
             BarcodeScreen(onBack = { navController.navigateUp() }, personId = it.arguments?.read { getStringOrNull("personId") })
         }
 
         composable(
             route = "languages",
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) {
             LanguageScreen(onBack = { navController.navigateUp() })
         }
 
         composable(
             route = "personal_events",
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(300)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(300)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(300)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(300)) }
+            enterTransition = { pushEnter(300) },
+            exitTransition = { pushExit(300) },
+            popEnterTransition = { popEnter(300) },
+            popExitTransition = { popExit(300) }
         ) {
             PersonalEventsScreen(
                 onBack = { navController.navigateUp() },
@@ -621,10 +626,10 @@ fun AppNavHost(
         composable(
             route = "personal_event_edit?eventId={eventId}",
             arguments = listOf(navArgument("eventId") { type = NavType.StringType; defaultValue = "" }),
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(300)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(300)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(300)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(300)) }
+            enterTransition = { pushEnter(300) },
+            exitTransition = { pushExit(300) },
+            popEnterTransition = { popEnter(300) },
+            popExitTransition = { popExit(300) }
         ) { backStackEntry ->
             val eventId = backStackEntry.arguments?.read { getString("eventId") }
             PersonalEventEditScreen(eventId = eventId?.ifEmpty { null }, onSaved = { navController.navigateUp() }, onBack = { navController.navigateUp() }, bottomPadding = bottomPadding)
@@ -632,10 +637,10 @@ fun AppNavHost(
 
         composable(
             route = "payments",
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) {
             val paymentsVm: com.tkolymp.shared.payments.PaymentsViewModel = viewModel { com.tkolymp.shared.payments.PaymentsViewModel() }
             PaymentsScreen(vm = paymentsVm, onBack = { navController.navigateUp() }, bottomPadding = bottomPadding)
@@ -643,10 +648,10 @@ fun AppNavHost(
 
         composable(
             route = "settings",
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) {
             val uriHandler = LocalUriHandler.current
             val langCode = when (AppStrings.currentLanguage) {
@@ -668,10 +673,10 @@ fun AppNavHost(
         composable(
             route = "notifications?tab={tab}",
             arguments = listOf(navArgument("tab") { type = NavType.IntType; defaultValue = 0 }),
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) { backStackEntry ->
             val initialTab = backStackEntry.arguments?.read { getIntOrNull("tab") } ?: 0
             NotificationsSettingsScreen(
@@ -684,10 +689,10 @@ fun AppNavHost(
         composable(
             route = "notification_rule?ruleId={ruleId}",
             arguments = listOf(navArgument("ruleId") { type = NavType.StringType; nullable = true; defaultValue = null }),
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) { backStackEntry ->
             NotificationRuleEditScreen(
                 ruleId = backStackEntry.arguments?.read { getStringOrNull("ruleId") },
@@ -697,10 +702,10 @@ fun AppNavHost(
 
         composable(
             route = "about",
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) {
             val (versionName, versionCode) = getAppVersion()
             val uriHandler = LocalUriHandler.current
@@ -720,20 +725,20 @@ fun AppNavHost(
 
         composable(
             route = "changelog",
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) {
             ChangelogScreen(onBack = { navController.navigateUp() })
         }
 
         composable(
             route = "leaderboard",
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) {
             LeaderboardScreen(
                 onBack = { navController.navigateUp() },
@@ -744,10 +749,10 @@ fun AppNavHost(
 
         composable(
             route = "organizations",
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) {
             DanceOrganizationsScreen(
                 onBack = { navController.navigateUp() },
@@ -760,10 +765,10 @@ fun AppNavHost(
         composable(
             route = "organization/{code}",
             arguments = listOf(navArgument("code") { type = NavType.StringType; defaultValue = "" }),
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) { backStackEntry ->
             val code = backStackEntry.arguments?.read { getString("code") }?.takeIf { it.isNotBlank() } ?: return@composable
             FederationEventsScreen(
@@ -777,10 +782,10 @@ fun AppNavHost(
         composable(
             route = "federationEvent/{eventId}",
             arguments = listOf(navArgument("eventId") { type = NavType.StringType; defaultValue = "" }),
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) { backStackEntry ->
             val id = backStackEntry.arguments?.read { getString("eventId") }?.toLongOrNull() ?: return@composable
             FederationEventScreen(eventId = id, onBack = { navController.navigateUp() }, bottomPadding = bottomPadding)
@@ -788,10 +793,10 @@ fun AppNavHost(
 
         composable(
             route = "stats",
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) {
             StatsScreen(
                 onBack = { navController.navigateUp() },
@@ -802,10 +807,10 @@ fun AppNavHost(
 
         composable(
             route = "groups",
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) {
             GroupsScreen(
                 onBack = { navController.navigateUp() },
@@ -817,10 +822,10 @@ fun AppNavHost(
         composable(
             route = "cohort/{cohortId}",
             arguments = listOf(navArgument("cohortId") { type = NavType.StringType }),
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) { backStackEntry ->
             backStackEntry.arguments?.read { getString("cohortId") }?.let { cid ->
                 CohortScreen(
@@ -835,10 +840,10 @@ fun AppNavHost(
         composable(
             route = "couple/{coupleId}",
             arguments = listOf(navArgument("coupleId") { type = NavType.StringType }),
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) { backStackEntry ->
             backStackEntry.arguments?.read { getString("coupleId") }?.let { cid ->
                 CoupleScreen(
@@ -853,10 +858,10 @@ fun AppNavHost(
 
         composable(
             route = "trainers",
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) {
             TrainersLocationsScreen(
                 onBack = { navController.navigateUp() },
@@ -866,10 +871,10 @@ fun AppNavHost(
 
         composable(
             route = "people",
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) {
             PeopleScreen(
                 onPersonClick = { id -> navController.navigate("person/$id") },
@@ -880,20 +885,20 @@ fun AppNavHost(
 
         composable(
             route = "birthday_notifications",
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) {
             BirthdayNotificationsScreen(onBack = { navController.navigateUp() })
         }
 
         composable(
             route = "achievements",
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) {
             AchievementsScreen(onBack = { navController.navigateUp() })
         }
@@ -901,10 +906,10 @@ fun AppNavHost(
         composable(
             route = "person/{personId}",
             arguments = listOf(navArgument("personId") { type = NavType.StringType }),
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) { backStackEntry ->
             val personId = backStackEntry.arguments?.read { getString("personId") }
             personId?.let { pid ->
@@ -922,10 +927,10 @@ fun AppNavHost(
         composable(
             route = "person/{personId}/achievements",
             arguments = listOf(navArgument("personId") { type = NavType.StringType }),
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) { backStackEntry ->
             val personId = backStackEntry.arguments?.read { getString("personId") }
             personId?.let { pid ->
@@ -940,10 +945,10 @@ fun AppNavHost(
                 navArgument("instanceId") { type = NavType.LongType; defaultValue = -1L },
                 navArgument("tab") { type = NavType.IntType; defaultValue = 0 }
             ),
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) { backStackEntry ->
             val eventId = backStackEntry.arguments?.read { getLong("eventId") }
             val instanceId = backStackEntry.arguments?.read { getLong("instanceId") }?.takeIf { it != -1L }
@@ -969,10 +974,10 @@ fun AppNavHost(
         composable(
             route = "event/{eventId}/registration/{mode}",
             arguments = listOf(navArgument("eventId") { type = NavType.LongType }, navArgument("mode") { type = NavType.StringType }),
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(300)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(300)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(300)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(300)) }
+            enterTransition = { pushEnter(300) },
+            exitTransition = { pushExit(300) },
+            popEnterTransition = { popEnter(300) },
+            popExitTransition = { popExit(300) }
         ) { backStackEntry ->
             val eventId = backStackEntry.arguments?.read { getLong("eventId") }
             val modeStr = backStackEntry.arguments?.read { getString("mode") }
@@ -986,10 +991,10 @@ fun AppNavHost(
         composable(
             route = "notice/{noticeId}",
             arguments = listOf(navArgument("noticeId") { type = NavType.LongType }),
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) { backStackEntry ->
             val noticeId = backStackEntry.arguments?.read { getLong("noticeId") }
             noticeId?.let { nid ->
@@ -1007,10 +1012,10 @@ fun AppNavHost(
                 navArgument("noticeId") { type = NavType.LongType; defaultValue = -1L },
                 navArgument("sticky") { type = NavType.BoolType; defaultValue = false }
             ),
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(300)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(300)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(300)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(300)) }
+            enterTransition = { pushEnter(300) },
+            exitTransition = { pushExit(300) },
+            popEnterTransition = { popEnter(300) },
+            popExitTransition = { popExit(300) }
         ) { backStackEntry ->
             val noticeId = backStackEntry.arguments?.read { getLong("noticeId") }?.takeIf { it != -1L }
             val sticky = backStackEntry.arguments?.read { getBoolean("sticky") } ?: false
@@ -1026,10 +1031,10 @@ fun AppNavHost(
         composable(
             route = "event_edit?eventId={eventId}",
             arguments = listOf(navArgument("eventId") { type = NavType.LongType; defaultValue = -1L }),
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(300)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(300)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(300)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(300)) }
+            enterTransition = { pushEnter(300) },
+            exitTransition = { pushExit(300) },
+            popEnterTransition = { popEnter(300) },
+            popExitTransition = { popExit(300) }
         ) { backStackEntry ->
             val eventId = backStackEntry.arguments?.read { getLong("eventId") }?.takeIf { it != -1L }
             EventEditScreen(
@@ -1046,10 +1051,10 @@ fun AppNavHost(
 
         composable(
             route = "profile",
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) {
             ProfileScreen(
                 onLogout = onLogout,
@@ -1061,20 +1066,20 @@ fun AppNavHost(
 
         composable(
             route = "profile/edit",
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) {
             ProfileEditScreen(onSaved = { navController.navigateUp() }, onBack = { navController.navigateUp() })
         }
 
         composable(
             route = "profile/password",
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) {
             // Changing the password invalidates the session, so the user signs in again (as the dialog did).
             ChangePasswordScreen(onSuccess = onLogout, onBack = { navController.navigateUp() })

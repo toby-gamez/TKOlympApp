@@ -1,5 +1,11 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.components.menuContainerColor
+import com.tkolymp.tkolympapp.components.menuShadowElevation
+import com.tkolymp.tkolympapp.components.menuShape
+import com.tkolymp.tkolympapp.components.menuTonalElevation
+import com.tkolymp.tkolympapp.components.PlatformSelectField
+
 import com.tkolymp.tkolympapp.components.DropdownTrailingIcon
 import com.tkolymp.tkolympapp.components.platform.MenuItem
 import com.tkolymp.tkolympapp.components.platform.PlatformDropdownMenu
@@ -23,9 +29,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Place
-import androidx.compose.material3.Card
+import com.tkolymp.tkolympapp.components.Card
 import com.tkolymp.tkolympapp.components.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
+import com.tkolymp.tkolympapp.components.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -35,7 +41,7 @@ import com.tkolymp.tkolympapp.components.Icon
 import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.tkolymp.tkolympapp.components.OutlinedTextField
-import androidx.compose.material3.Scaffold
+import com.tkolymp.tkolympapp.components.Scaffold
 import androidx.compose.material3.Text
 import com.tkolymp.tkolympapp.components.TopAppBar
 import androidx.compose.runtime.Composable
@@ -165,24 +171,27 @@ fun EventEditScreen(
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     var locationExpanded by remember { mutableStateOf(false) }
                     val locationName = state.options.locations.firstOrNull { it.id == draft.locationId }?.name ?: strings.noLocation
-                    ExposedDropdownMenuBox(expanded = locationExpanded, onExpandedChange = { locationExpanded = it }) {
-                        OutlinedTextField(
-                            value = locationName,
-                            onValueChange = {},
-                            readOnly = true,
-                            singleLine = true,
-                            label = { Text(strings.location) },
-                            leadingIcon = { Icon(Icons.Filled.Place, contentDescription = null) },
-                            trailingIcon = { DropdownTrailingIcon(expanded = locationExpanded) },
-                            modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-                        )
-                        PlatformDropdownMenu(
-                            expanded = locationExpanded,
-                            onDismissRequest = { locationExpanded = false },
-                            items = listOf(MenuItem(strings.noLocation) { viewModel.updateDraft { it.copy(locationId = null) }; locationExpanded = false }) +
-                                state.options.locations.map { loc -> MenuItem(loc.name) { viewModel.updateDraft { it.copy(locationId = loc.id) }; locationExpanded = false } },
-                        ) {
-                            ExposedDropdownMenu(expanded = locationExpanded, onDismissRequest = { locationExpanded = false }) {
+                    val locationIds = listOf<String?>(null) + state.options.locations.map { it.id }
+                    PlatformSelectField(
+                        label = strings.location,
+                        value = locationName,
+                        leadingIcon = Icons.Filled.Place,
+                        selectedIndex = locationIds.indexOf(draft.locationId).takeIf { it >= 0 },
+                        items = listOf(MenuItem(strings.noLocation) { viewModel.updateDraft { it.copy(locationId = null) } }) +
+                            state.options.locations.map { loc -> MenuItem(loc.name) { viewModel.updateDraft { it.copy(locationId = loc.id) } } },
+                    ) {
+                        ExposedDropdownMenuBox(expanded = locationExpanded, onExpandedChange = { locationExpanded = it }) {
+                            OutlinedTextField(
+                                value = locationName,
+                                onValueChange = {},
+                                readOnly = true,
+                                singleLine = true,
+                                label = { Text(strings.location) },
+                                leadingIcon = { Icon(Icons.Filled.Place, contentDescription = null) },
+                                trailingIcon = { DropdownTrailingIcon(expanded = locationExpanded) },
+                                modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+                            )
+                            ExposedDropdownMenu(expanded = locationExpanded, onDismissRequest = { locationExpanded = false }, shape = menuShape(), containerColor = menuContainerColor(), tonalElevation = menuTonalElevation(), shadowElevation = menuShadowElevation()) {
                                 DropdownMenuItem(
                                     text = { Text(strings.noLocation) },
                                     onClick = { viewModel.updateDraft { it.copy(locationId = null) }; locationExpanded = false },

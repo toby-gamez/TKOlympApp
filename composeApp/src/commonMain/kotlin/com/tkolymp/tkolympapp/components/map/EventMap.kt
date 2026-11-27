@@ -19,6 +19,7 @@ import com.tkolymp.tkolympapp.components.Icon
 import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import com.tkolymp.tkolympapp.components.platform.PlatformGlassIconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -195,10 +196,6 @@ fun EventMap(
 
 @Composable
 private fun MapButton(icon: ImageVector, description: String, onClick: () -> Unit) {
-    // 48dp touch target around a 36dp visual button.
-    IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
-        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f), shadowElevation = 2.dp, modifier = Modifier.size(36.dp)) {
-            Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription = description, modifier = Modifier.size(20.dp)) }
-        }
-    }
+    // Native Liquid Glass circle on iOS (refracts the map beneath), translucent surface circle on Android.
+    PlatformGlassIconButton(icon = icon, contentDescription = description, onClick = onClick)
 }

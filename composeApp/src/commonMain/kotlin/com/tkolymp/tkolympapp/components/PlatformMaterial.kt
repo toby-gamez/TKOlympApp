@@ -359,7 +359,7 @@ fun CircularProgressIndicator(
 private const val SPOKES = 8
 
 @Composable
-private fun AppleActivityIndicator(modifier: Modifier) {
+internal fun AppleActivityIndicator(modifier: Modifier) {
     val spokeColor = MaterialTheme.colorScheme.onSurfaceVariant
     val transition = rememberInfiniteTransition(label = "activity")
     val phase by transition.animateFloat(

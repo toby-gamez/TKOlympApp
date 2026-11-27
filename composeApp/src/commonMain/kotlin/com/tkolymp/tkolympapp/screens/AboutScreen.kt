@@ -27,7 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material3.Card
+import com.tkolymp.tkolympapp.components.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.tkolymp.tkolympapp.components.HorizontalDivider
@@ -35,7 +35,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import com.tkolymp.tkolympapp.components.Icon
 import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.tkolymp.tkolympapp.components.Scaffold
 import androidx.compose.material3.Text
 import com.tkolymp.tkolympapp.components.TopAppBar
 import androidx.compose.runtime.Composable
@@ -154,7 +154,7 @@ fun AboutScreen(
             Text(
                 text = AppStrings.current.about.brainrotDisclaimer,
                 fontStyle = FontStyle.Italic,
-                fontSize = 14.sp,
+                fontSize = MaterialTheme.typography.bodyMedium.fontSize,
                 modifier = Modifier.padding(top = 12.dp)
             )
 

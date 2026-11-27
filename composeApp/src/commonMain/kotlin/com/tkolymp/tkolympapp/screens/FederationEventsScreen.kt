@@ -1,5 +1,7 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.components.platform.PlatformMenuButton
+
 import com.tkolymp.tkolympapp.components.platform.MenuItem
 import com.tkolymp.tkolympapp.components.platform.PlatformDropdownMenu
 import com.tkolymp.tkolympapp.components.PlatformTopBar
@@ -27,9 +29,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.SegmentedButton
+import com.tkolymp.tkolympapp.components.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import com.tkolymp.tkolympapp.components.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -55,17 +57,17 @@ import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ViewList
-import androidx.compose.material3.Card
+import com.tkolymp.tkolympapp.components.Card
 import com.tkolymp.tkolympapp.components.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.tkolymp.tkolympapp.components.DropdownMenu
+import com.tkolymp.tkolympapp.components.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.tkolymp.tkolympapp.components.FilterChip
 import com.tkolymp.tkolympapp.components.Icon
 import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.tkolymp.tkolympapp.components.OutlinedTextField
-import androidx.compose.material3.Scaffold
+import com.tkolymp.tkolympapp.components.Scaffold
 import androidx.compose.material3.Text
 import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.TopAppBar
@@ -364,7 +366,12 @@ private fun RegionPicker(region: MapRegion, onSelect: (MapRegion) -> Unit) {
         MapRegion.SLOVAKIA -> strings.mapSlovakia
     }
     var open by remember { mutableStateOf(false) }
-    Box {
+    // iOS: Liquid Glass pop-up button over the map with a native UIMenu; Android: the surface pill below.
+    PlatformMenuButton(
+        label = label(region),
+        selectedIndex = MapRegion.entries.indexOf(region),
+        items = MapRegion.entries.map { r -> MenuItem(label(r)) { onSelect(r) } },
+    ) {
         Surface(
             onClick = { open = true },
             shape = RoundedCornerShape(20.dp),
@@ -376,14 +383,8 @@ private fun RegionPicker(region: MapRegion, onSelect: (MapRegion) -> Unit) {
                 Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
             }
         }
-        PlatformDropdownMenu(
-            expanded = open,
-            onDismissRequest = { open = false },
-            items = MapRegion.entries.map { r -> MenuItem(label(r)) { onSelect(r); open = false } },
-        ) {
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                MapRegion.entries.forEach { r -> DropdownMenuItem(text = { Text(label(r)) }, onClick = { onSelect(r); open = false }) }
-            }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            MapRegion.entries.forEach { r -> DropdownMenuItem(text = { Text(label(r)) }, onClick = { onSelect(r); open = false }) }
         }
     }
 }

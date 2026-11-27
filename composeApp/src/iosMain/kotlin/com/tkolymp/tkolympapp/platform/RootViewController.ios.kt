@@ -1,6 +1,7 @@
 package com.tkolymp.tkolympapp.platform
 
 import androidx.compose.ui.graphics.luminance
+import androidx.lifecycle.compose.currentStateAsState
 import kotlinx.cinterop.useContents
 import platform.UIKit.popoverPresentationController
 import platform.UIKit.UIApplication
@@ -101,3 +102,44 @@ internal fun isComposeThemeDark(): Boolean =
  * which reads poorly as a UIKit tint). Matches the AccentColor asset in iosApp.
  */
 internal val NativeBrandTint: platform.UIKit.UIColor by lazy { com.tkolymp.tkolympapp.ui.theme.BrandLightPrimary.toUIColor() }
+
+/**
+ * Whether native overlay controls of the current nav destination should be on screen.
+ *
+ * [NativeControlInteropProperties] places UIKit views *above* every Compose layer, so during a push
+ * the covered screen's controls (segmented control, nav bar items, switches) would float over the
+ * incoming screen. The destination's lifecycle tells us when it is covered: a screen that has been
+ * RESUMED drops to STARTED as soon as another screen starts sliding over it (push) or it starts
+ * leaving (pop), and only comes back to RESUMED once it is the settled top screen again. A freshly
+ * pushed screen is STARTED before its first RESUMED, and it is the one on top, so it stays visible.
+ * Outside a nav destination the lifecycle is the root's, which stays RESUMED.
+ */
+@androidx.compose.runtime.Composable
+internal fun rememberNativeOverlayVisible(): androidx.compose.runtime.State<Boolean> {
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val state = lifecycle.currentStateAsState()
+    // Plain holder, not state: it only remembers history, the visibility itself derives from `state`.
+    val wasResumed = androidx.compose.runtime.remember(lifecycle) { booleanArrayOf(false) }
+    return androidx.compose.runtime.remember(lifecycle) {
+        androidx.compose.runtime.derivedStateOf {
+            val current = state.value
+            val resumed = current.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+            if (resumed) wasResumed[0] = true
+            val visible = resumed || (current.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) && !wasResumed[0])
+            println("TKOVERLAY lifecycle=${current.name} visible=$visible")
+            visible
+        }
+    }
+}
+
+/** Shows/hides a native overlay control, fading it back in so it doesn't pop when a screen settles. */
+internal fun platform.UIKit.UIView.syncOverlayVisibility(visible: Boolean) {
+    if (visible == !hidden) return
+    if (visible) {
+        alpha = 0.0
+        hidden = false
+        platform.UIKit.UIView.animateWithDuration(0.15) { alpha = 1.0 }
+    } else {
+        hidden = true
+    }
+}

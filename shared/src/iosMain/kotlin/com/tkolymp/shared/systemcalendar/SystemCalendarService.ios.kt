@@ -24,7 +24,7 @@ import kotlin.coroutines.resume
 /**
  * Presents the system "New Event" sheet pre-filled with the event, like the Android insert intent.
  * Since iOS 17 EKEventEditViewController runs out of process and needs no calendar permission, so
- * no access prompt is shown. Returns true only when the user saves the event.
+ * no access prompt is shown. Returns true when the user saves the event, null when they cancel.
  */
 actual class SystemCalendarService actual constructor(platformContext: Any) : ISystemCalendarService {
 
@@ -37,7 +37,7 @@ actual class SystemCalendarService actual constructor(platformContext: Any) : IS
         startMs: Long,
         endMs: Long,
         weeklyRepeatCount: Int?
-    ): Boolean = withContext(Dispatchers.Main) {
+    ): Boolean? = withContext(Dispatchers.Main) {
         val presenter = topViewController() ?: return@withContext false
 
         val event = EKEvent.eventWithEventStore(store).apply {
@@ -61,11 +61,11 @@ actual class SystemCalendarService actual constructor(platformContext: Any) : IS
         editor.eventStore = store
         editor.event = event
 
-        suspendCancellableCoroutine { cont ->
+        suspendCancellableCoroutine<Boolean?> { cont ->
             // editViewDelegate is weak: the delegate stays alive through this suspended frame.
             val delegate = EditorDelegate { saved ->
                 editor.dismissViewControllerAnimated(true, completion = null)
-                if (cont.isActive) cont.resume(saved)
+                if (cont.isActive) cont.resume(if (saved) true else null)
             }
             editor.editViewDelegate = delegate
             cont.invokeOnCancellation {

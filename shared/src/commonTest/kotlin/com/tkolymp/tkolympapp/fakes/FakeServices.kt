@@ -99,11 +99,11 @@ class FakeNotificationScheduler : INotificationScheduler {
     override suspend fun requestPermissions(): Boolean = true
 }
 
-class FakeSystemCalendarService(private val result: Boolean = false) : ISystemCalendarService {
+class FakeSystemCalendarService(private val result: Boolean? = false) : ISystemCalendarService {
     override suspend fun addEvent(
         title: String, description: String?, location: String?,
         startMs: Long, endMs: Long, weeklyRepeatCount: Int?
-    ): Boolean = result
+    ): Boolean? = result
 }
 
 fun minimalEventJson(): JsonObject = buildJsonObject {

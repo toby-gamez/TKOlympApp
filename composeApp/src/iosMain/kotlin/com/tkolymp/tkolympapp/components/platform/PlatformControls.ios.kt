@@ -15,6 +15,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.UIKitView
 import com.tkolymp.tkolympapp.platform.NativeControlInteropProperties
 import com.tkolymp.tkolympapp.platform.isComposeThemeDark
+import com.tkolymp.tkolympapp.platform.rememberNativeOverlayVisible
+import com.tkolymp.tkolympapp.platform.syncOverlayVisibility
 import com.tkolymp.tkolympapp.platform.matchComposeTheme
 import com.tkolymp.tkolympapp.platform.NativeBrandTint
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -38,6 +40,7 @@ actual fun PlatformSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)
     val currentOnChange by rememberUpdatedState(onCheckedChange)
     val tint = NativeBrandTint
     val isDark = isComposeThemeDark()
+    val overlayVisible = rememberNativeOverlayVisible()
     UIKitView(
         factory = {
             UISwitch().apply {
@@ -46,6 +49,7 @@ actual fun PlatformSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)
         },
         modifier = modifier.size(SwitchWidth, SwitchHeight),
         update = { sw ->
+            sw.syncOverlayVisibility(overlayVisible.value)
             sw.matchComposeTheme(isDark)
             sw.onTintColor = tint
             sw.enabled = enabled
@@ -62,6 +66,7 @@ actual fun PlatformSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)
 actual fun PlatformSegmentedControl(labels: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier, fillWidth: Boolean) {
     val currentOnSelect by rememberUpdatedState(onSelect)
     val isDark = isComposeThemeDark()
+    val overlayVisible = rememberNativeOverlayVisible()
     // Without fillWidth the control hugs its segments, so measure UIKit's preferred width.
     var intrinsicWidth by remember { mutableStateOf(0.dp) }
     val sizeModifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier.width(intrinsicWidth)
@@ -77,6 +82,7 @@ actual fun PlatformSegmentedControl(labels: List<String>, selectedIndex: Int, on
         },
         modifier = modifier.then(sizeModifier).height(SegmentedHeight),
         update = { control ->
+            control.syncOverlayVisibility(overlayVisible.value)
             control.matchComposeTheme(isDark)
             val current = (0 until control.numberOfSegments.toInt()).map { control.titleForSegmentAtIndex(it.toULong()) }
             if (current != labels) {

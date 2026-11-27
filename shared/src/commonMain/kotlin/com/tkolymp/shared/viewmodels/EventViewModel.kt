@@ -452,11 +452,13 @@ class EventViewModel(
             if (diffDays in AppConstants.WEEKLY_RECURRENCE_MIN_DAYS..AppConstants.WEEKLY_RECURRENCE_MAX_DAYS) s.instances.size else null
         }
 
-        val success = try {
+        val result = try {
             withContext(Dispatchers.Default) {
                 systemCalendarService.addEvent(title, description, location, startMs, endMs, weeklyRepeatCount)
             }
         } catch (e: CancellationException) { throw e } catch (_: Exception) { false }
+        // null = the user dismissed the system editor: not a failure, nothing to report.
+        val success = result ?: return
 
         if (success) {
             try { calendarStorage.setEventInCalendar(eventId) } catch (_: Exception) {}

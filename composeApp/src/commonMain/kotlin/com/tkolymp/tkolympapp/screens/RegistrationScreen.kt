@@ -1,5 +1,8 @@
 package com.tkolymp.tkolympapp.screens
 
+import androidx.compose.ui.platform.LocalHapticFeedback
+import com.tkolymp.tkolympapp.util.failure
+import com.tkolymp.tkolympapp.util.success
 import com.tkolymp.tkolympapp.components.platform.DialogAction
 import com.tkolymp.tkolympapp.components.platform.PlatformAlertDialog
 import com.tkolymp.tkolympapp.components.PlatformTopBar
@@ -28,14 +31,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.AlertDialog
+import com.tkolymp.tkolympapp.components.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.tkolymp.tkolympapp.components.Icon
 import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.tkolymp.tkolympapp.components.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
-import androidx.compose.material3.Scaffold
+import com.tkolymp.tkolympapp.components.Scaffold
 import androidx.compose.material3.Text
 import com.tkolymp.tkolympapp.components.TextButton
 import androidx.compose.runtime.Composable
@@ -129,6 +132,7 @@ fun RegistrationScreen(
         }
     ) { padding ->
         val scope = rememberCoroutineScope()
+        val haptics = LocalHapticFeedback.current
         val showSuccess = remember { mutableStateOf(false) }
         LaunchedEffect(showSuccess.value) {
             if (showSuccess.value) {
@@ -391,9 +395,11 @@ fun RegistrationScreen(
                                 isSubmitting.value = true
                                 try {
                                     onRegister(listOf(regInput))
+                                    haptics.success()
                                     showSuccess.value = true
                                 } catch (e: CancellationException) { throw e } catch (t: Exception) {
                                     Logger.d("RegScreen", "Register failed: ${t.message}")
+                                    haptics.failure()
                                     if (t.message?.contains("NOT_ALLOWED") == true) {
                                         showNotAllowed.value = true
                                     } else {

@@ -14,7 +14,7 @@ actual class SystemCalendarService actual constructor(platformContext: Any) : IS
         startMs: Long,
         endMs: Long,
         weeklyRepeatCount: Int?
-    ): Boolean {
+    ): Boolean? {
         return try {
             val intent = Intent(Intent.ACTION_INSERT).apply {
                 data = CalendarContract.Events.CONTENT_URI

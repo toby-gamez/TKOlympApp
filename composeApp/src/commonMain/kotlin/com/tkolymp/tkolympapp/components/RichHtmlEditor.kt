@@ -1,5 +1,8 @@
 package com.tkolymp.tkolympapp.components
 
+import com.tkolymp.tkolympapp.components.platform.MenuItem
+import com.tkolymp.tkolympapp.components.platform.PlatformMenuButton
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -35,9 +38,6 @@ import androidx.compose.material.icons.filled.FormatUnderlined
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.Title
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.tkolymp.tkolympapp.components.HorizontalDivider
 import com.tkolymp.tkolympapp.components.Icon
@@ -310,7 +310,16 @@ private fun HeadingMenu(rich: RichTextState, enabled: Boolean) {
         HeadingStyle.H2 to strings.heading2,
         HeadingStyle.H3 to strings.heading3,
     )
-    Box {
+    // iOS: plain toolbar button with a native UIMenu (checkmark on the current style); Android: Material.
+    PlatformMenuButton(
+        label = "",
+        icon = Icons.Filled.Title,
+        title = strings.heading,
+        enabled = enabled,
+        glass = false,
+        selectedIndex = options.indexOfFirst { it.first == rich.currentHeadingStyle }.takeIf { it >= 0 },
+        items = options.map { (style, name) -> MenuItem(name) { rich.setHeadingStyle(style) } },
+    ) {
         IconToggleButton(
             checked = rich.currentHeadingStyle != HeadingStyle.Normal,
             onCheckedChange = { expanded = true },
@@ -343,7 +352,21 @@ private fun ColorMenu(rich: RichTextState, enabled: Boolean) {
     var expanded by remember { mutableStateOf(false) }
     val current = rich.currentSpanStyle.color
     val active = textColors.any { it.color == current }
-    Box {
+    val applyColor: (androidx.compose.ui.graphics.Color?) -> Unit = { color ->
+        if (active) rich.removeSpanStyle(SpanStyle(color = current))
+        if (color != null) rich.addSpanStyle(SpanStyle(color = color))
+    }
+    // iOS: plain toolbar button with a native UIMenu (colour dots as item images); Android: Material.
+    PlatformMenuButton(
+        label = "",
+        icon = Icons.Filled.FormatColorText,
+        title = strings.textColor,
+        enabled = enabled,
+        glass = false,
+        selectedIndex = if (!active) 0 else textColors.indexOfFirst { it.color == current } + 1,
+        items = listOf(MenuItem(strings.defaultColor) { applyColor(null) }) +
+            textColors.map { option -> MenuItem(option.name(), swatch = option.color) { applyColor(option.color) } },
+    ) {
         IconToggleButton(checked = active, onCheckedChange = { expanded = true }, enabled = enabled) {
             Icon(Icons.Filled.FormatColorText, contentDescription = strings.textColor)
         }

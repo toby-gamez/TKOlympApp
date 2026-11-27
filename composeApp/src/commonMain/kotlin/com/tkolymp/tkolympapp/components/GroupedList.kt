@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.MaterialTheme
@@ -85,7 +87,8 @@ fun GroupedSection(
 /**
  * Standard row: icon box, title (+ optional subtitle), optional trailing [value] and a chevron when
  * [onClick] navigates. [below] adds content under the title line (e.g. a segmented control).
- * [titleColor] lets an action row read as a tinted text button.
+ * [titleColor] lets an action row read as a tinted text button. [leading] replaces the icon box with
+ * custom content of the same 36dp footprint (e.g. a flag emoji).
  */
 @Composable
 fun GroupedRow(
@@ -99,9 +102,10 @@ fun GroupedRow(
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     below: (@Composable () -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val clickModifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
-    GroupedRowFrame(modifier.then(clickModifier), icon, title, subtitle, value, titleColor, below) {
+    GroupedRowFrame(modifier.then(clickModifier), icon, title, subtitle, value, titleColor, below, leading) {
         when {
             trailing != null -> trailing()
             onClick != null && showChevron -> GroupedChevron()
@@ -127,6 +131,45 @@ fun GroupedSwitchRow(
     }
 }
 
+/**
+ * Multi-select row: checkmark on the right while [checked] (UIKit `.checkmark` accessory, Settings-style
+ * pick lists), the whole row toggles. Replaces leading checkboxes in grouped lists.
+ */
+@Composable
+fun GroupedCheckRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    subtitle: String? = null,
+) {
+    GroupedRowFrame(
+        modifier.toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange),
+        icon, title, subtitle, null, Color.Unspecified, null,
+    ) {
+        if (checked) GroupedCheckmark()
+    }
+}
+
+/** Single-choice row: checkmark on the selected option of a group (replaces radio buttons). */
+@Composable
+fun GroupedChoiceRow(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    subtitle: String? = null,
+) {
+    GroupedRowFrame(
+        modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        icon, title, subtitle, null, Color.Unspecified, null,
+    ) {
+        if (selected) GroupedCheckmark()
+    }
+}
+
 @Composable
 private fun GroupedRowFrame(
     modifier: Modifier,
@@ -136,6 +179,7 @@ private fun GroupedRowFrame(
     value: String?,
     titleColor: Color,
     below: (@Composable () -> Unit)?,
+    leading: (@Composable () -> Unit)? = null,
     trailing: @Composable () -> Unit,
 ) {
     Column(
@@ -149,7 +193,10 @@ private fun GroupedRowFrame(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            if (icon != null) GroupedIconBox(icon)
+            when {
+                leading != null -> Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { leading() }
+                icon != null -> GroupedIconBox(icon)
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
@@ -193,6 +240,17 @@ private fun GroupedIconBox(icon: ImageVector) {
     ) {
         Icon(imageVector = icon, contentDescription = null, tint = accentColor(), modifier = Modifier.size(20.dp))
     }
+}
+
+/** Selected-option checkmark for single-choice lists (UIKit `.checkmark` accessory). */
+@Composable
+fun GroupedCheckmark(contentDescription: String? = null) {
+    Icon(
+        imageVector = Icons.Default.Check,
+        contentDescription = contentDescription,
+        tint = accentColor(),
+        modifier = Modifier.size(if (isAppleStyle) 18.dp else 22.dp)
+    )
 }
 
 /** Disclosure indicator; on iOS a smaller, lighter SF chevron like a UIKit disclosure. */

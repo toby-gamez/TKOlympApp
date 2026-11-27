@@ -48,7 +48,7 @@ import androidx.compose.material.icons.filled.School
 import androidx.compose.foundation.layout.PaddingValues
 import com.tkolymp.tkolympapp.components.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import com.tkolymp.tkolympapp.components.Card
 import androidx.compose.material3.CardDefaults
 import com.tkolymp.tkolympapp.components.Icon
 import androidx.compose.material3.MaterialTheme
@@ -182,7 +182,7 @@ fun OnboardingScreen(
             ) {
                 Text(
                     text = if (isLastPage) strings.start else strings.next,
-                    fontSize = 16.sp,
+                    fontSize = MaterialTheme.typography.bodyLarge.fontSize,
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -595,7 +595,7 @@ fun RoleSelectionScreen(
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
         ) {
-            Text(strings.start, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(strings.start, fontSize = MaterialTheme.typography.bodyLarge.fontSize, fontWeight = FontWeight.SemiBold)
         }
     }
 }

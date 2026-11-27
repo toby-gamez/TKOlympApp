@@ -35,9 +35,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material3.AlertDialog
+import com.tkolymp.tkolympapp.components.AlertDialog
 import com.tkolymp.tkolympapp.components.Button
-import androidx.compose.material3.Card
+import com.tkolymp.tkolympapp.components.Card
 import com.tkolymp.tkolympapp.components.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.tkolymp.tkolympapp.components.FilterChip
@@ -47,7 +47,7 @@ import com.tkolymp.tkolympapp.components.Icon
 import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.tkolymp.tkolympapp.components.OutlinedTextField
-import androidx.compose.material3.Scaffold
+import com.tkolymp.tkolympapp.components.Scaffold
 import androidx.compose.material3.PrimaryTabRow
 import com.tkolymp.tkolympapp.components.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -60,6 +60,9 @@ import com.tkolymp.tkolympapp.components.AppTopBar
 import com.tkolymp.tkolympapp.components.SegmentedToggle
 import com.tkolymp.tkolympapp.components.accentColor
 import com.tkolymp.tkolympapp.components.SectionLabel
+import com.tkolymp.tkolympapp.components.GroupedRow
+import com.tkolymp.tkolympapp.components.RowDivider
+import com.tkolymp.tkolympapp.components.ScheduleCard
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonRows
 import com.tkolymp.tkolympapp.ui.theme.Spacing
 import androidx.compose.runtime.Composable
@@ -267,22 +270,12 @@ fun NotificationsSettingsScreen(onBack: () -> Unit = {}, initialTab: Int = 0, on
                                             if (myGroups.isEmpty()) {
                                                 Text(AppStrings.current.people.noGroupsToShow, style = MaterialTheme.typography.bodySmall)
                                             } else {
-                                                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = surfaceCardColors(), border = cardLineBorder()) {
-                                                    Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                        Icon(imageVector = Icons.Filled.Notifications, contentDescription = AppStrings.current.people.trainingSpaces, modifier = Modifier.size(28.dp))
-                                                        Spacer(modifier = Modifier.width(12.dp))
-                                                        Text(text = AppStrings.current.notifications.generalLabel, style = MaterialTheme.typography.bodyLarge)
-                                                    }
-                                                }
-                                                myGroups.forEach { g ->
-                                                    Row(modifier = Modifier.fillMaxWidth().padding(top = Spacing.small), verticalAlignment = Alignment.CenterVertically) {
-                                                        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = surfaceCardColors(), border = cardLineBorder()) {
-                                                            Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                                Icon(imageVector = Icons.Filled.Notifications, contentDescription = AppStrings.current.people.trainingSpaces, modifier = Modifier.size(28.dp))
-                                                                Spacer(modifier = Modifier.width(12.dp))
-                                                                Text(text = g.second, style = MaterialTheme.typography.bodyLarge)
-                                                            }
-                                                        }
+                                                // One grouped card, one row per channel (general + my groups).
+                                                ScheduleCard {
+                                                    GroupedRow(title = AppStrings.current.notifications.generalLabel, icon = Icons.Filled.Notifications)
+                                                    myGroups.forEach { g ->
+                                                        RowDivider()
+                                                        GroupedRow(title = g.second, icon = Icons.Filled.Notifications)
                                                     }
                                                 }
                                             }
