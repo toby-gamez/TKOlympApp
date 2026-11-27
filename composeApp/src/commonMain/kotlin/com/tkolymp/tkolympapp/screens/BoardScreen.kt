@@ -87,7 +87,7 @@ import androidx.compose.material.icons.outlined.Campaign
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BoardScreen(bottomPadding: Dp = 0.dp, onOpenNotice: (Long) -> Unit = {}, onCreateNotice: ((sticky: Boolean) -> Unit)? = null) {
-    val viewModel = viewModel<BoardViewModel>()
+    val viewModel = viewModel { BoardViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val tabs = listOf(AppStrings.current.boardTabs.news, AppStrings.current.boardTabs.permanentBoard)
     val scope = rememberCoroutineScope()

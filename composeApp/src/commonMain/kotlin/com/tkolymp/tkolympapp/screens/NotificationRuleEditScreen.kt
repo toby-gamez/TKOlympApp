@@ -49,7 +49,7 @@ import kotlinx.coroutines.launch
 fun NotificationRuleEditScreen(ruleId: String?, onBack: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     val strings = AppStrings.current
-    val viewModel = viewModel<NotificationsSettingsViewModel>()
+    val viewModel = viewModel { NotificationsSettingsViewModel() }
     val vmState by viewModel.state.collectAsStateWithLifecycle()
     var loaded by remember { mutableStateOf(false) }
 

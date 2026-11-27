@@ -1,10 +1,35 @@
 # CLAUDE.md
 
+When i run on macOS, we test and build iOS app. When i am on Linux, we do the android part. No android on mac and no iOS on linux.
+
 ## Governance: Taskino Is the System of Record
 
 Web UI: <http://localhost:8081>. The MCP server is registered in `.mcp.json`, and every tool
 defaults to the project `TKOlympApp`. Tool reference:
 [/home/tobias/Projects/external/taskino/mcp/docs/agent-guide.md](/home/tobias/Projects/external/taskino/mcp/docs/agent-guide.md).
+
+**Second option: HTTP API over the LAN (when there are no Taskino MCP tools in the session).** On the
+Mac, Taskino runs on another machine. No MCP server is registered here, so **don't report Taskino as
+unreachable just because the MCP tools are missing.** Use the REST API at
+`http://192.168.1.190:8081` instead (the same address `.claude/hooks/taskino-probe.js` checks).
+Authenticate with `Authorization: Bearer $TASKINO_API_KEY`. The key lives in
+`.claude/settings.local.json` → `env.TASKINO_API_KEY`; read it with `python3`, because `node` isn't
+installed on the Mac. Never print or commit the key.
+
+```bash
+KEY=$(python3 -c 'import json;print(json.load(open(".claude/settings.local.json"))["env"]["TASKINO_API_KEY"])')
+B=http://192.168.1.190:8081
+curl -s -H "Authorization: Bearer $KEY" $B/api/auth/me    # identity: should be "claude", not guest
+curl -s -H "Authorization: Bearer $KEY" $B/api/projects   # TKOlympApp = cc09cb96-f77a-4e10-a3de-c18c56369c28
+curl -s -H "Authorization: Bearer $KEY" $B/api/todos      # tasks (this is the list_tasks preflight)
+# create a task:  POST  $B/api/todos             {"projectId","title","description","type":"task|issue|idea","status"}
+# add a note:     POST  $B/api/todos/<id>/notes  {"content": "..."}
+# change status:  PATCH $B/api/todos/<id>        {"status": "in_progress|verification|..."}
+```
+
+Unknown `/api/...` paths return the web UI's HTML with status 200. Check that a response is JSON before
+you trust it. Everything else in this section applies the same way over HTTP: the preflight, working
+from tasks, notes and the status rules.
 
 - **Preflight first,** before any work that creates, changes, or completes something in this
   repo: make a real `list_tasks` call and check that it returns. Seeing the tools listed doesn't

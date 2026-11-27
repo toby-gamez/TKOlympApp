@@ -66,7 +66,7 @@ fun CoupleScreen(
     onOpenFederationEvent: (String) -> Unit = {},
     bottomPadding: Dp = 0.dp,
 ) {
-    val vm = viewModel<CoupleViewModel>()
+    val vm = viewModel { CoupleViewModel() }
     val state by vm.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     LaunchedEffect(coupleId) { vm.load(coupleId) }

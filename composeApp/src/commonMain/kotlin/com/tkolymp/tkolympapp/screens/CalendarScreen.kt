@@ -222,7 +222,7 @@ fun CalendarScreen(
             9 -> { selectedTab = 0; delay(100); filterBounds?.let { TutorialHighlight.rect = it } }
         }
     }
-    val calendarViewModel = viewModel<com.tkolymp.shared.viewmodels.CalendarViewModel>()
+    val calendarViewModel = viewModel { com.tkolymp.shared.viewmodels.CalendarViewModel() }
     val calState by calendarViewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val today = remember { kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault()) }
@@ -595,7 +595,7 @@ fun CalendarScreen(
                                     )
                                     Column(Modifier.fadeSwitch(viewSwitch)) {
                                     if (!trainerView) {
-                                        val byHour = instances.groupBy { parseToLocal(it.since)?.hour ?: -1 }.toSortedMap()
+                                        val byHour = instances.groupBy { parseToLocal(it.since)?.hour ?: -1 }.toList().sortedBy { it.first }
                                         byHour.forEach { (hour, list) ->
                                             HourHeader(
                                                 hour = if (hour < 0) "" else hour.toString().padStart(2, '0') + ":00",

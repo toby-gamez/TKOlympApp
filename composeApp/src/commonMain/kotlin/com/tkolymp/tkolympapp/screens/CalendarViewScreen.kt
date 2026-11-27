@@ -135,7 +135,7 @@ import kotlinx.datetime.todayIn
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarViewScreen(
-    viewModel: CalendarViewViewModel = viewModel(),
+    viewModel: CalendarViewViewModel = viewModel { CalendarViewViewModel() },
     onEventClick: (Long, Long?) -> Unit = { _, _ -> },
     onBack: (() -> Unit)? = null,
     onSwitchToBlocks: (() -> Unit)? = null,

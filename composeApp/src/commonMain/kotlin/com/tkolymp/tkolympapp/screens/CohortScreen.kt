@@ -68,7 +68,7 @@ fun CohortScreen(
     onOpenPerson: ((String) -> Unit)? = null,
     bottomPadding: Dp = 0.dp,
 ) {
-    val vm = viewModel<CohortViewModel>()
+    val vm = viewModel { CohortViewModel() }
     val state by vm.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     LaunchedEffect(cohortId) { vm.load(cohortId) }

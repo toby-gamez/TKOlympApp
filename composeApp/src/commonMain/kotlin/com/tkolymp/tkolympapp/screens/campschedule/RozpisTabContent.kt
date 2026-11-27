@@ -98,7 +98,7 @@ fun RozpisTabContent(
     onOpenReminders: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val viewModel = viewModel<CampScheduleViewModel>()
+    val viewModel = viewModel { CampScheduleViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var showReminderDialog by remember { mutableStateOf(false) }

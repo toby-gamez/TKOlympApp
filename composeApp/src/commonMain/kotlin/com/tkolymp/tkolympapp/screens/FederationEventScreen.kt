@@ -105,7 +105,7 @@ fun FederationEventScreen(
     onBack: () -> Unit = {},
     bottomPadding: Dp = 0.dp
 ) {
-    val viewModel = viewModel<FederationEventDetailViewModel>()
+    val viewModel = viewModel { FederationEventDetailViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val strings = AppStrings.current.danceOrg

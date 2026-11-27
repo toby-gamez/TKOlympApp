@@ -86,7 +86,7 @@ private data class Feature(val icon: ImageVector, val label: String)
 
 @Composable
 fun OnboardingScreen(
-    viewModel: OnboardingViewModel = viewModel(),
+    viewModel: OnboardingViewModel = viewModel { OnboardingViewModel() },
     onFinish: () -> Unit
 ) {
     val strings = AppStrings.current
@@ -556,7 +556,7 @@ private fun RoleOptionCard(
 
 @Composable
 fun RoleSelectionScreen(
-    viewModel: OnboardingViewModel = viewModel(),
+    viewModel: OnboardingViewModel = viewModel { OnboardingViewModel() },
     onFinish: () -> Unit
 ) {
     val strings = AppStrings.current

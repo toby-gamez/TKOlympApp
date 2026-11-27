@@ -74,7 +74,7 @@ import androidx.compose.material.icons.outlined.Campaign
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NoticeScreen(announcementId: Long, onBack: (() -> Unit)? = null, onEdit: ((Long) -> Unit)? = null) {
-    val viewModel = viewModel<NoticeViewModel>()
+    val viewModel = viewModel { NoticeViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(announcementId) {

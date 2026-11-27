@@ -208,7 +208,7 @@ fun OtherScreen(
     onAchievementsClick: () -> Unit = {},
     bottomPadding: Dp = 0.dp
 ) {
-    val viewModel = viewModel<OtherViewModel>()
+    val viewModel = viewModel { OtherViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showDebug by remember { mutableStateOf(false) }
     var showPersonSwitcher by remember { mutableStateOf(false) }

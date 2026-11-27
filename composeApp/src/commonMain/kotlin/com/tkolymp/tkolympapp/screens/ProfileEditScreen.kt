@@ -141,7 +141,7 @@ private fun FormField(
 @Composable
 fun ProfileEditScreen(onSaved: () -> Unit, onBack: () -> Unit) {
     val strings = AppStrings.current
-    val vm = viewModel<ProfileViewModel>()
+    val vm = viewModel { ProfileViewModel() }
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.load() }
 

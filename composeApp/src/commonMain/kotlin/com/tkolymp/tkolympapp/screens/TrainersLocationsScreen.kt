@@ -85,7 +85,7 @@ private const val NAME_WEIGHT = 2.5f
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TrainersLocationsScreen(onBack: () -> Unit = {}, onOpenPerson: ((String) -> Unit)? = null) {
-    val vm = viewModel<TrainersLocationsViewModel>()
+    val vm = viewModel { TrainersLocationsViewModel() }
     val state by vm.state.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
 

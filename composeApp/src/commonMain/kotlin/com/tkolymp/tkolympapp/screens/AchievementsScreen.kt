@@ -65,7 +65,7 @@ import androidx.compose.material.icons.outlined.WorkspacePremium
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AchievementsScreen(personId: String? = null, onBack: () -> Unit = {}) {
-    val viewModel = viewModel<AchievementsViewModel>()
+    val viewModel = viewModel { AchievementsViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val strings = AppStrings.current.achievements

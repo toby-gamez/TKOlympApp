@@ -124,7 +124,7 @@ fun NotificationsSettingsScreen(onBack: () -> Unit = {}, initialTab: Int = 0, on
         "HOLIDAY" to AppStrings.current.events.eventTypeHoliday,
         "PERSONAL_TRAINING" to AppStrings.current.notifications.eventTypePersonalTraining
     )
-    val viewModel = viewModel<NotificationsSettingsViewModel>()
+    val viewModel = viewModel { NotificationsSettingsViewModel() }
     val vmState by viewModel.state.collectAsStateWithLifecycle()
     var deletingRuleId by remember { mutableStateOf<String?>(null) }
     var showDeleteConfirm by remember { mutableStateOf(false) }

@@ -61,7 +61,7 @@ import com.tkolymp.tkolympapp.components.ErrorBanner
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GroupsScreen(onBack: () -> Unit = {}, onOpenCohort: ((String) -> Unit)? = null, bottomPadding: Dp = 0.dp) {
-    val vm = viewModel<GroupsViewModel>()
+    val vm = viewModel { GroupsViewModel() }
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.load() }
 

@@ -81,10 +81,10 @@ fun DanceOrganizationsScreen(
     onOpenFederationEvent: (id: Long) -> Unit = {},
     bottomPadding: Dp = 0.dp
 ) {
-    val viewModel = viewModel<DanceOrganizationsViewModel>()
+    val viewModel = viewModel { DanceOrganizationsViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    val clubVm = viewModel<ClubResultsViewModel>()
+    val clubVm = viewModel { ClubResultsViewModel() }
     val clubState by clubVm.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.load() }
     LaunchedEffect(Unit) { clubVm.load() }

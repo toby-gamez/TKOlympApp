@@ -218,7 +218,7 @@ class AchievementEngineTest {
     }
 
     @Test
-    fun `rhythm badges respect time-of-day, weekend and comeback thresholds`() {
+    fun `rhythm badges respect time-of-day and weekend and comeback thresholds`() {
         val ids = AchievementEngine.evaluate(
             emptyContext(earlyBirdCount = 10, nightOwlCount = 5, weekendLessonsCount = 20, returnedAfterBreak = true)
         ).map { it.id }.toSet()

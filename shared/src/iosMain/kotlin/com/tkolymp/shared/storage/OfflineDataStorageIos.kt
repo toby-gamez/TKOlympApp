@@ -25,6 +25,7 @@ import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.create
 import platform.Foundation.dataUsingEncoding
+import platform.Foundation.writeToFile
 
 @OptIn(ExperimentalForeignApi::class)
 class OfflineDataStorageIos : OfflineDataStorage {

@@ -98,7 +98,7 @@ import com.tkolymp.tkolympapp.util.ISO_DATE_PREFIX_REGEX
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PersonScreen(personId: String, onBack: () -> Unit = {}, onOpenCouple: (String) -> Unit = {}, onOpenAchievements: (String) -> Unit = {}, onOpenCohort: ((String) -> Unit)? = null, onOpenFederationEvent: (String) -> Unit = {}) {
-    val viewModel = viewModel<PersonViewModel>()
+    val viewModel = viewModel { PersonViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     var cardsVisible by remember { mutableStateOf(false) }

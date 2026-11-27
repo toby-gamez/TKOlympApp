@@ -14,7 +14,7 @@ class CouplePeriodTest {
     private fun parse(json: String) = parseCouplePeriod(Json.parseToJsonElement(json) as JsonObject)
 
     @Test
-    fun `parses names, image and dates and turns blanks into null`() {
+    fun `parses names and image and dates and turns blanks into null`() {
         val cp = parse("""{"id":"7","manId":"1","womanId":"2","since":"2024-12-17T00:00:00","until":"","status":"ACTIVE",
             "man":{"firstName":"Adam","lastName":"Badura","image":{"url":"/f/a.jpg"}},"woman":{"firstName":"","lastName":""}}""")
         assertEquals("7", cp.id)

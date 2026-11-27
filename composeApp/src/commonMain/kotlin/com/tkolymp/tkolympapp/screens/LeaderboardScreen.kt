@@ -79,7 +79,7 @@ import com.tkolymp.tkolympapp.components.pressClickable
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LeaderboardScreen(onBack: () -> Unit = {}, onOpenPerson: ((String) -> Unit)? = null, bottomPadding: Dp = 0.dp) {
-    val viewModel = viewModel<LeaderboardViewModel>()
+    val viewModel = viewModel { LeaderboardViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val currentPersonId = remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()

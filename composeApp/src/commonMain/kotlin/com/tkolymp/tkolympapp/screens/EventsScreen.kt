@@ -111,7 +111,7 @@ fun EventsScreen(bottomPadding: Dp = 0.dp, onOpenEvent: (Long) -> Unit = {}, onO
         contentBounds?.let { TutorialHighlight.rect = it }
     }
 
-    val viewModel = viewModel<EventsViewModel>()
+    val viewModel = viewModel { EventsViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())

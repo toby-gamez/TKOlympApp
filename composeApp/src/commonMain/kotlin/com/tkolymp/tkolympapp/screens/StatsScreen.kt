@@ -63,7 +63,7 @@ fun StatsScreen(
     onBack: () -> Unit = {},
     bottomPadding: Dp = Spacing.none,
     onOpenLeaderboard: () -> Unit = {},
-    viewModel: StatsViewModel = viewModel()
+    viewModel: StatsViewModel = viewModel { StatsViewModel() }
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val totalSessions = state.totalSessions

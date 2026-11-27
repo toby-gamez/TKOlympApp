@@ -50,7 +50,7 @@ import com.tkolymp.tkolympapp.components.ErrorBanner
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LanguageScreen(onBack: () -> Unit = {}) {
-    val viewModel = viewModel<LanguageViewModel>()
+    val viewModel = viewModel { LanguageViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {

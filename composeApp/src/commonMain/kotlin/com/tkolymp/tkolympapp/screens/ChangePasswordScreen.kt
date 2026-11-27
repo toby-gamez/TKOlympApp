@@ -80,7 +80,7 @@ private fun PasswordField(
 @Composable
 fun ChangePasswordScreen(onSuccess: () -> Unit, onBack: () -> Unit) {
     val strings = AppStrings.current
-    val vm = viewModel<ProfileViewModel>()
+    val vm = viewModel { ProfileViewModel() }
     val scope = rememberCoroutineScope()
 
     var oldPass by remember { mutableStateOf("") }

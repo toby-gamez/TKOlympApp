@@ -96,7 +96,7 @@ fun PersonalEventsScreen(
     onCreatePersonalEvent: (() -> Unit)? = null,
     bottomPadding: Dp = 0.dp
 ) {
-    val vm = viewModel<PersonalEventsViewModel>()
+    val vm = viewModel { PersonalEventsViewModel() }
     val scope = rememberCoroutineScope()
     val state by vm.state.collectAsStateWithLifecycle()
     var showConfirm by remember { mutableStateOf(false) }

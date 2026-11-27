@@ -2,7 +2,7 @@
 // It never starts anything -- Taskino is the owner's. Exits 0 always; the line is the output.
 'use strict';
 const http = require('http');
-const url = 'http://localhost:8081/';
+const url = 'http://192.168.1.190:8081/';
 let done = false;
 function say(line) { if (done) return; done = true; process.stdout.write(line + '\n'); process.exit(0); }
 const req = http.get(url, { timeout: 2000 }, res => {

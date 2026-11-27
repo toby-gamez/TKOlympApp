@@ -587,7 +587,7 @@ fun AppNavHost(
             popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
             popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
         ) {
-            BarcodeScreen(onBack = { navController.navigateUp() }, personId = it.arguments?.getString("personId"))
+            BarcodeScreen(onBack = { navController.navigateUp() }, personId = it.arguments?.read { getStringOrNull("personId") })
         }
 
         composable(
@@ -634,7 +634,7 @@ fun AppNavHost(
             popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
             popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
         ) {
-            val paymentsVm: com.tkolymp.shared.payments.PaymentsViewModel = viewModel()
+            val paymentsVm: com.tkolymp.shared.payments.PaymentsViewModel = viewModel { com.tkolymp.shared.payments.PaymentsViewModel() }
             PaymentsScreen(vm = paymentsVm, onBack = { navController.navigateUp() }, bottomPadding = bottomPadding)
         }
 
@@ -670,7 +670,7 @@ fun AppNavHost(
             popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
             popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
         ) { backStackEntry ->
-            val initialTab = backStackEntry.arguments?.getInt("tab") ?: 0
+            val initialTab = backStackEntry.arguments?.read { getIntOrNull("tab") } ?: 0
             NotificationsSettingsScreen(
                 onBack = { navController.navigateUp() },
                 initialTab = initialTab,
@@ -687,7 +687,7 @@ fun AppNavHost(
             popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
         ) { backStackEntry ->
             NotificationRuleEditScreen(
-                ruleId = backStackEntry.arguments?.getString("ruleId"),
+                ruleId = backStackEntry.arguments?.read { getStringOrNull("ruleId") },
                 onBack = { navController.navigateUp() }
             )
         }

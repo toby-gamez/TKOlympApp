@@ -51,7 +51,7 @@ import com.tkolymp.tkolympapp.util.StaggeredItem
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChangelogScreen(onBack: () -> Unit = {}) {
-    val vm = viewModel<ChangelogViewModel>()
+    val vm = viewModel { ChangelogViewModel() }
     val state by vm.state.collectAsStateWithLifecycle()
 
     var contentVisible by remember { mutableStateOf(false) }

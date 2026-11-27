@@ -151,7 +151,7 @@ private fun NameSortPill(bySurname: Boolean, onFirstName: () -> Unit, onSurname:
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PeopleScreen(onPersonClick: (String) -> Unit = {}, onBack: () -> Unit = {}, onBirthdayNotificationsClick: () -> Unit = {}) {
-    val viewModel = viewModel<PeopleViewModel>()
+    val viewModel = viewModel { PeopleViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val trainerPersonIds = state.trainerPersonIds
     val sortMode = SortMode.entries.firstOrNull { it.name == state.sortMode } ?: SortMode.FIRST_NAME

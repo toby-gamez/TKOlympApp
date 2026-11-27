@@ -76,7 +76,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(onSuccess: () -> Unit = {}) {
-    val viewModel = viewModel<LoginViewModel>()
+    val viewModel = viewModel { LoginViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val saveCredentials = rememberSaveCredentialsCallback()

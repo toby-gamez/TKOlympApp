@@ -65,7 +65,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BirthdayNotificationsScreen(onBack: () -> Unit = {}) {
-    val viewModel = viewModel<BirthdayNotificationViewModel>()
+    val viewModel = viewModel { BirthdayNotificationViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) { viewModel.load() }

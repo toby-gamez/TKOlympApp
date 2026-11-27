@@ -153,7 +153,7 @@ fun OverviewScreen(
         }
     ) { padding ->
         val listState = rememberLazyListState()
-        val viewModel = viewModel<OverviewViewModel>()
+        val viewModel = viewModel { OverviewViewModel() }
         val state by viewModel.state.collectAsStateWithLifecycle()
         val scope = rememberCoroutineScope()
 

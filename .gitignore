@@ -60,3 +60,7 @@ androidApp/src/main/assets/adi-registration.properties
 # GraphQL tooling
 tools/graphql/node_modules/
 .mcp.json
+
+# Claude Code local settings (holds TASKINO_API_KEY)
+.claude/settings.local.json
+.claude/taskino.sh
