@@ -39,6 +39,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tkolymp.shared.campschedule.isRozpisTabVisible
+import com.tkolymp.tkolympapp.platform.supportsCampScheduleCapture
 import com.tkolymp.shared.event.EventInstance
 import com.tkolymp.shared.event.firstTrainerImageUrl
 import com.tkolymp.shared.utils.formatTimesWithDate
@@ -258,7 +259,7 @@ internal fun RenderSingleEventCard(
             // the authoritative check once it has fetched every instance.
             val today = remember { kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault()) }
             val showButton = remember(item.event?.type, item.since, today) {
-                isRozpisTabVisible(item.event?.type.orEmpty(), item.since, today)
+                supportsCampScheduleCapture && isRozpisTabVisible(item.event?.type.orEmpty(), item.since, today)
             }
             if (showButton) {
                 HorizontalDivider()

@@ -49,6 +49,19 @@ private val certPinner: CertificatePinner = CertificatePinner.Builder()
     .apply { CERTIFICATE_PIN_HASHES.forEach { add(PINNED_HOST, it) } }
     .build()
 
+/**
+ * Certificate-pinned Darwin client that never follows redirects, for requests that carry the user's
+ * token outside GraphQL (authenticated images on tkolymp.cz/f/...). iOS counterpart of pinnedOkHttpClient().
+ */
+fun pinnedDarwinHttpClient(): HttpClient = HttpClient(Darwin) {
+    followRedirects = false
+    engine {
+        handleChallenge { session, task, challenge, completionHandler ->
+            certPinner.invoke(session, task, challenge, completionHandler)
+        }
+    }
+}
+
 // Feedback ("Report a bug" / "Suggest a feature") posts to Tobiso.Web, a separate backend from the club GraphQL API.
 private const val FEEDBACK_BASE_URL = "https://www.tobiso.com/api"
 

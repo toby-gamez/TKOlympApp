@@ -859,7 +859,6 @@ val StringsDe = Strings(
         reminderMinutesLabel = "Trainingserinnerung im Voraus",
         mySchedule = "Mein Zeitplan",
         nowLabel = "Jetzt",
-        notAvailableOnIos = "Das Hochladen von Zeitplan-Fotos ist derzeit nur auf Android verfügbar.",
     ),
     achievements = com.tkolymp.shared.language.AchievementStrings(
         screenTitle = "Erfolge",

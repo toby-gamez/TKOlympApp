@@ -860,7 +860,6 @@ val StringsVi = Strings(
         reminderMinutesLabel = "Nhắc nhở buổi tập trước",
         mySchedule = "Lịch trình của tôi",
         nowLabel = "Bây giờ",
-        notAvailableOnIos = "Tải ảnh lịch trình hiện chỉ khả dụng trên Android.",
     ),
     achievements = com.tkolymp.shared.language.AchievementStrings(
         screenTitle = "Thành tích",

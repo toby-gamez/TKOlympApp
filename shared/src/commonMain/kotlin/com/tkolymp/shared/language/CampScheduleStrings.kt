@@ -12,5 +12,4 @@ data class CampScheduleStrings(
     val reminderMinutesLabel: String = "Připomenutí tréningů předem",
     val mySchedule: String = "Můj rozpis",
     val nowLabel: String = "Nyní",
-    val notAvailableOnIos: String = "Nahrávání fotek rozvrhu je zatím dostupné jen na Androidu."
 )

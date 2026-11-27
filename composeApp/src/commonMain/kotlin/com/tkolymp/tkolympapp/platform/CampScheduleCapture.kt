@@ -17,3 +17,9 @@ expect fun CampScheduleUploadButton(
     onScheduleBuilt: (ScheduleDay, ByteArray) -> Unit,
     modifier: Modifier = Modifier
 )
+
+/**
+ * Whether photo capture works here. A schedule only exists after its photo is processed on this
+ * device, so where this is false the whole Rozpis tab is hidden rather than shown empty.
+ */
+expect val supportsCampScheduleCapture: Boolean

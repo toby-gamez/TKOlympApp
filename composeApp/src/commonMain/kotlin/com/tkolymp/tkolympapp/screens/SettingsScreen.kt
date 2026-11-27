@@ -5,6 +5,9 @@ import com.tkolymp.tkolympapp.components.PlatformTopBar
 import androidx.compose.ui.unit.sp
 import com.tkolymp.tkolympapp.components.AppTopBar
 import com.tkolymp.tkolympapp.components.SegmentedToggle
+import com.tkolymp.tkolympapp.components.GroupedRow
+import com.tkolymp.tkolympapp.components.GroupedSection
+import com.tkolymp.tkolympapp.components.GroupedSwitchRow
 import com.tkolymp.tkolympapp.components.accentColor
 import com.tkolymp.tkolympapp.components.cardLineBorder
 import com.tkolymp.tkolympapp.components.surfaceCardColors
@@ -137,31 +140,9 @@ fun SettingsScreen(
         ) {
             // Appearance
             StaggeredItem(index = 0, visible = itemsVisible, baseDelayMs = 50) {
-                Column {
-                    SettingsSectionHeader(text = s.appearanceSection)
-                    Card(
-                        colors = surfaceCardColors(),
-                        border = cardLineBorder(),
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.default, vertical = Spacing.xs)
-                    ) {
-                        Column(modifier = Modifier.padding(horizontal = Spacing.default, vertical = 14.dp)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                SettingsIconBox(Icons.Filled.LightMode)
-                                Spacer(modifier = Modifier.width(16.dp))
-                                Text(
-                                    text = s.themeLabel,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Medium,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(10.dp))
+                GroupedSection(header = s.appearanceSection) {
+                    item {
+                        GroupedRow(title = s.themeLabel, icon = Icons.Filled.LightMode, below = {
                             val modes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
                             val labels = listOf(s.themeSystem, s.themeLight, s.themeDark)
                             SegmentedToggle(
@@ -171,38 +152,16 @@ fun SettingsScreen(
                                 fillWidth = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
-                        }
+                        })
                     }
                 }
             }
 
             // Calendar
             StaggeredItem(index = 1, visible = itemsVisible, baseDelayMs = 50) {
-                Column {
-                    SettingsSectionHeader(text = s.calendarSection)
-                    Card(
-                        colors = surfaceCardColors(),
-                        border = cardLineBorder(),
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.default, vertical = Spacing.xs)
-                    ) {
-                        Column(modifier = Modifier.padding(horizontal = Spacing.default, vertical = 14.dp)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                SettingsIconBox(Icons.Filled.CalendarMonth)
-                                Spacer(modifier = Modifier.width(16.dp))
-                                Text(
-                                    text = s.calendarDefaultView,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Medium,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(10.dp))
+                GroupedSection(header = s.calendarSection) {
+                    item {
+                        GroupedRow(title = s.calendarDefaultView, icon = Icons.Filled.CalendarMonth, below = {
                             SegmentedToggle(
                                 labels = listOf(s.calendarViewList, s.calendarViewTimeline),
                                 selectedIndex = if (state.preferTimeline) 1 else 0,
@@ -210,175 +169,74 @@ fun SettingsScreen(
                                 fillWidth = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
-                        }
+                        })
                     }
                 }
             }
 
             // Language
             StaggeredItem(index = 2, visible = itemsVisible, baseDelayMs = 50) {
-                Column {
-                    SettingsSectionHeader(text = AppStrings.current.otherScreen.languages)
-                    Card(
-                        colors = surfaceCardColors(),
-                        border = cardLineBorder(),
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.default, vertical = Spacing.xs)
-                            .clickable { onOpenLanguages() }
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = Spacing.default, vertical = 14.dp)
-                        ) {
-                            SettingsIconBox(Icons.Filled.Psychology)
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Text(
-                                text = AppStrings.current.languageScreen.selectLanguage,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Icon(
-                                imageVector = Icons.Default.ChevronRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                GroupedSection(header = AppStrings.current.otherScreen.languages) {
+                    item {
+                        GroupedRow(
+                            title = AppStrings.current.languageScreen.selectLanguage,
+                            icon = Icons.Filled.Psychology,
+                            onClick = onOpenLanguages
+                        )
                     }
                 }
             }
 
             // Notifications
             StaggeredItem(index = 3, visible = itemsVisible, baseDelayMs = 50) {
-                Column {
-                    SettingsSectionHeader(text = AppStrings.current.otherScreen.notificationSettings)
-                    Card(
-                        colors = surfaceCardColors(),
-                        border = cardLineBorder(),
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.default, vertical = Spacing.xs)
-                            .clickable { onOpenNotifications() }
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = Spacing.default, vertical = 14.dp)
-                        ) {
-                            SettingsIconBox(Icons.Filled.Notifications)
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Text(
-                                text = AppStrings.current.otherScreen.notificationSettings,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Icon(
-                                imageVector = Icons.Default.ChevronRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                GroupedSection(header = AppStrings.current.otherScreen.notificationSettings) {
+                    item {
+                        GroupedRow(
+                            title = AppStrings.current.otherScreen.notificationSettings,
+                            icon = Icons.Filled.Notifications,
+                            onClick = onOpenNotifications
+                        )
                     }
                 }
             }
 
             // Tutorial
             StaggeredItem(index = 4, visible = itemsVisible, baseDelayMs = 50) {
-                Column {
-                    SettingsSectionHeader(text = AppStrings.current.tutorial.tutorialRowLabel)
-                    Card(
-                        colors = surfaceCardColors(),
-                        border = cardLineBorder(),
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.default, vertical = Spacing.xs)
-                            .clickable { TutorialManager.start() }
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = Spacing.default, vertical = 14.dp)
-                        ) {
-                            SettingsIconBox(Icons.Filled.School)
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = AppStrings.current.tutorial.tutorialRowLabel,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Medium
-                                )
-                                Text(
-                                    text = AppStrings.current.tutorial.tutorialRowSubtitle,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Icon(
-                                imageVector = Icons.Default.ChevronRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                GroupedSection(header = AppStrings.current.tutorial.tutorialRowLabel) {
+                    item {
+                        GroupedRow(
+                            title = AppStrings.current.tutorial.tutorialRowLabel,
+                            subtitle = AppStrings.current.tutorial.tutorialRowSubtitle,
+                            icon = Icons.Filled.School,
+                            onClick = { TutorialManager.start() }
+                        )
                     }
                 }
             }
 
             // Offline download
             StaggeredItem(index = 5, visible = itemsVisible, baseDelayMs = 50) {
-                Column {
-                    SettingsSectionHeader(text = s.offlineSection)
-                    Card(
-                        colors = surfaceCardColors(),
-                        border = cardLineBorder(),
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.default, vertical = Spacing.xs)
-                    ) {
-                        Column(modifier = Modifier.padding(horizontal = Spacing.default, vertical = 14.dp)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                SettingsIconBox(Icons.Filled.Download)
-                                Spacer(modifier = Modifier.width(16.dp))
-                                Text(
-                                    text = s.offlineDownloadLabel,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Medium,
-                                    modifier = Modifier.weight(1f)
-                                )
+                val startDownload: () -> Unit = {
+                    scope.launch {
+                        downloading.value = true
+                        progressStage.value = "starting"
+                        progressDone.value = 0
+                        progressTotal.value = 0
+                        try {
+                            ServiceLocator.offlineSyncManager.downloadAll { stage, done, total ->
+                                progressStage.value = stage
+                                progressDone.value = done
+                                progressTotal.value = total
                             }
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Button(
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = {
-                                    scope.launch {
-                                        downloading.value = true
-                                        progressStage.value = "starting"
-                                        progressDone.value = 0
-                                        progressTotal.value = 0
-                                        try {
-                                            ServiceLocator.offlineSyncManager.downloadAll { stage, done, total ->
-                                                progressStage.value = stage
-                                                progressDone.value = done
-                                                progressTotal.value = total
-                                            }
-                                        } catch (_: Exception) {}
-                                        downloading.value = false
-                                    }
-                                }
-                            ) { Text(s.offlineDownloadButton) }
-                        }
+                        } catch (_: Exception) {}
+                        downloading.value = false
+                    }
+                }
+                GroupedSection(header = s.offlineSection) {
+                    item {
+                        GroupedRow(title = s.offlineDownloadLabel, icon = Icons.Filled.Download, below = {
+                            Button(modifier = Modifier.fillMaxWidth(), onClick = startDownload) { Text(s.offlineDownloadButton) }
+                        })
                     }
                 }
             }
@@ -395,135 +253,29 @@ fun SettingsScreen(
 
             // Feedback
             StaggeredItem(index = 7, visible = itemsVisible, baseDelayMs = 50) {
-                Column {
-                    SettingsSectionHeader(text = AppStrings.current.feedback.sectionTitle)
-                    Card(
-                        colors = surfaceCardColors(),
-                        border = cardLineBorder(),
-                        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 4.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.default, vertical = 2.dp)
-                            .clickable { feedbackDialogType = FeedbackType.BUG_REPORT }
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = Spacing.default, vertical = 14.dp)
-                        ) {
-                            SettingsIconBox(Icons.Filled.BugReport)
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Text(
-                                text = AppStrings.current.feedback.reportBugLabel,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Icon(
-                                imageVector = Icons.Default.ChevronRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                GroupedSection(header = AppStrings.current.feedback.sectionTitle) {
+                    item {
+                        GroupedRow(
+                            title = AppStrings.current.feedback.reportBugLabel,
+                            icon = Icons.Filled.BugReport,
+                            onClick = { feedbackDialogType = FeedbackType.BUG_REPORT }
+                        )
                     }
-                    Card(
-                        colors = surfaceCardColors(),
-                        border = cardLineBorder(),
-                        shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 16.dp, bottomEnd = 16.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.default, vertical = 2.dp)
-                            .clickable { feedbackDialogType = FeedbackType.FEATURE_SUGGESTION }
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = Spacing.default, vertical = 14.dp)
-                        ) {
-                            SettingsIconBox(Icons.Filled.Lightbulb)
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Text(
-                                text = AppStrings.current.feedback.suggestFeatureLabel,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Icon(
-                                imageVector = Icons.Default.ChevronRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                    item {
+                        GroupedRow(
+                            title = AppStrings.current.feedback.suggestFeatureLabel,
+                            icon = Icons.Filled.Lightbulb,
+                            onClick = { feedbackDialogType = FeedbackType.FEATURE_SUGGESTION }
+                        )
                     }
                 }
             }
 
             // App section: Changelog + About
             StaggeredItem(index = 8, visible = itemsVisible, baseDelayMs = 50) {
-                Column {
-                    SettingsSectionHeader(text = AppStrings.current.otherScreen.appSection)
-                    Card(
-                        colors = surfaceCardColors(),
-                        border = cardLineBorder(),
-                        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 4.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.default, vertical = 2.dp)
-                            .clickable { onOpenChangelog() }
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = Spacing.default, vertical = 14.dp)
-                        ) {
-                            SettingsIconBox(Icons.Filled.NewReleases)
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Text(
-                                text = AppStrings.current.otherScreen.changelog,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Icon(
-                                imageVector = Icons.Default.ChevronRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    Card(
-                        colors = surfaceCardColors(),
-                        border = cardLineBorder(),
-                        shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 16.dp, bottomEnd = 16.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.default, vertical = 2.dp)
-                            .clickable { onOpenAbout() }
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = Spacing.default, vertical = 14.dp)
-                        ) {
-                            SettingsIconBox(Icons.Filled.Info)
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Text(
-                                text = AppStrings.current.otherScreen.aboutApp,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Icon(
-                                imageVector = Icons.Default.ChevronRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                GroupedSection(header = AppStrings.current.otherScreen.appSection) {
+                    item { GroupedRow(title = AppStrings.current.otherScreen.changelog, icon = Icons.Filled.NewReleases, onClick = onOpenChangelog) }
+                    item { GroupedRow(title = AppStrings.current.otherScreen.aboutApp, icon = Icons.Filled.Info, onClick = onOpenAbout) }
                 }
             }
         }
@@ -608,106 +360,22 @@ private fun PrivacySettingsSection(
     modifier: Modifier = Modifier,
 ) {
     val p = AppStrings.current.privacyConsent
-    Column(modifier = modifier) {
-        SettingsSectionHeader(text = p.settingsSection)
-        Card(
-            colors = surfaceCardColors(),
-            border = cardLineBorder(),
-            shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 4.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.default, vertical = 2.dp)
-                .toggleable(
-                    value = errorReportingEnabled,
-                    role = Role.Switch,
-                    onValueChange = onErrorReportingChange,
-                )
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Spacing.default, vertical = 14.dp)
-            ) {
-                SettingsIconBox(Icons.Filled.BugReport)
-                Spacer(modifier = Modifier.width(16.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = p.errorReportingLabel,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Text(
-                        text = p.errorReportingSettingsDescription,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                // Row handles the toggle (one accessible switch node), so the Switch itself is not clickable.
-                PlatformSwitch(checked = errorReportingEnabled, onCheckedChange = null)
-            }
+    // The long explanation sits under the card so the switch row stays one line.
+    GroupedSection(
+        modifier = modifier,
+        header = p.settingsSection,
+        footer = p.errorReportingSettingsDescription,
+    ) {
+        item {
+            GroupedSwitchRow(
+                title = p.errorReportingLabel,
+                checked = errorReportingEnabled,
+                onCheckedChange = onErrorReportingChange,
+                icon = Icons.Filled.BugReport,
+            )
         }
-        Card(
-            colors = surfaceCardColors(),
-            border = cardLineBorder(),
-            shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 4.dp, bottomEnd = 4.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.default, vertical = 2.dp)
-                .clickable { onOpenPrivacyPolicy() }
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Spacing.default, vertical = 14.dp)
-            ) {
-                SettingsIconBox(Icons.Filled.PrivacyTip)
-                Spacer(modifier = Modifier.width(16.dp))
-                Text(
-                    text = p.privacyPolicyRow,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.weight(1f)
-                )
-                Icon(
-                    imageVector = Icons.Default.ChevronRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        Card(
-            colors = surfaceCardColors(),
-            border = cardLineBorder(),
-            shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 16.dp, bottomEnd = 16.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.default, vertical = 2.dp)
-                .clickable { onOpenTerms() }
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Spacing.default, vertical = 14.dp)
-            ) {
-                SettingsIconBox(Icons.Filled.Description)
-                Spacer(modifier = Modifier.width(16.dp))
-                Text(
-                    text = p.termsRow,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.weight(1f)
-                )
-                Icon(
-                    imageVector = Icons.Default.ChevronRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+        item { GroupedRow(title = p.privacyPolicyRow, icon = Icons.Filled.PrivacyTip, onClick = onOpenPrivacyPolicy) }
+        item { GroupedRow(title = p.termsRow, icon = Icons.Filled.Description, onClick = onOpenTerms) }
     }
 }
 
@@ -724,35 +392,5 @@ private fun PrivacySettingsSectionPreviewLight() {
 private fun PrivacySettingsSectionPreviewDark() {
     AppTheme(darkTheme = true) {
         PrivacySettingsSection(errorReportingEnabled = false, onErrorReportingChange = {}, onOpenPrivacyPolicy = {}, onOpenTerms = {})
-    }
-}
-
-@Composable
-private fun SettingsSectionHeader(text: String) {
-    Text(
-        text = text.uppercase(),
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 0.8.sp,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = Spacing.default, top = 20.dp, bottom = Spacing.small)
-    )
-}
-
-@Composable
-private fun SettingsIconBox(icon: ImageVector) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(36.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.tertiaryContainer)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = accentColor(),
-            modifier = Modifier.size(20.dp)
-        )
     }
 }

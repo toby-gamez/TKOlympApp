@@ -147,6 +147,7 @@ import com.tkolymp.shared.viewmodels.EventViewModel
 import com.tkolymp.tkolympapp.SwipeToReload
 import com.tkolymp.tkolympapp.components.QuantityInput
 import com.tkolymp.tkolympapp.screens.campschedule.RozpisTabContent
+import com.tkolymp.tkolympapp.platform.supportsCampScheduleCapture
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import com.tkolymp.tkolympapp.util.Motion
@@ -194,7 +195,7 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
     var selectedTab by remember { mutableStateOf(initialTab) }
     val tabSwitch = rememberFadeSwitch()
     val onTabSelect: (Int) -> Unit = { i -> if (i != selectedTab) scope.launch { tabSwitch.switchTo { selectedTab = i } } }
-    val showRozpisTab = isRozpisTabVisible(state.eventType, state.firstInstanceIso, kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault()))
+    val showRozpisTab = supportsCampScheduleCapture && isRozpisTabVisible(state.eventType, state.firstInstanceIso, kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault()))
 
     LaunchedEffect(eventId) {
         viewModel.loadEvent(eventId, instanceId = instanceId, forceRefresh = true)

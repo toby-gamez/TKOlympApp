@@ -19,7 +19,6 @@ import platform.Foundation.NSUserDomainMask
 import platform.Foundation.create
 import platform.Foundation.dataUsingEncoding
 import platform.Foundation.writeToURL
-import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIDocumentPickerDelegateProtocol
 import platform.UIKit.UIDocumentPickerViewController
 import platform.UniformTypeIdentifiers.UTTypeJSON
@@ -69,8 +68,7 @@ actual fun rememberNotificationFileMenu(
                         ?: return@launch
                     val fileUrl = NSURL.fileURLWithPath("$dir/notification_settings.json")
                     data.writeToURL(fileUrl, atomically = true)
-                    val share = UIActivityViewController(activityItems = listOf(fileUrl), applicationActivities = null)
-                    topViewController()?.presentViewController(share, animated = true, completion = null)
+                    presentShareSheet(listOf(fileUrl))
                     currentMessage(AppStrings.current.importExport.exportSuccessful)
                 } catch (_: Exception) {
                     currentMessage(AppStrings.current.importExport.exportFailed)

@@ -44,6 +44,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
+actual val supportsCampScheduleCapture: Boolean = true
+
 private sealed class CaptureStep {
     data object Idle : CaptureStep()
     data object Processing : CaptureStep()

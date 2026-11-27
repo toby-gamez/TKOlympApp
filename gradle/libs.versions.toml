@@ -20,6 +20,7 @@ compose-android-bom = "2026.09.00"
 ksafe = "3.3.0"
 kotlinx-coroutines = "1.11.0"
 coil = "2.7.0"
+coil3 = "3.6.3"
 glance = "1.2.0"
 workmanager = "2.12.0"
 google-services = "4.5.0"
@@ -62,6 +63,8 @@ ksafe = { module = "eu.anifantakis:ksafe", version.ref = "ksafe" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coil" }
+coil3-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil3" }
+coil3-network-ktor = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil3" }
 glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
 glance-material3 = { module = "androidx.glance:glance-material3", version.ref = "glance" }
 workmanager-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "workmanager" }

@@ -7,6 +7,10 @@ import platform.posix.time
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionBadge
 import platform.UserNotifications.UNAuthorizationOptionSound
+import platform.UserNotifications.UNAuthorizationStatusAuthorized
+import platform.UserNotifications.UNAuthorizationStatusEphemeral
+import platform.UserNotifications.UNAuthorizationStatusNotDetermined
+import platform.UserNotifications.UNAuthorizationStatusProvisional
 import platform.UserNotifications.UNMutableNotificationContent
 import platform.UserNotifications.UNNotificationRequest
 import platform.UserNotifications.UNTimeIntervalNotificationTrigger
@@ -36,6 +40,9 @@ class NotificationSchedulerIos : INotificationScheduler {
         if (triggerEpochMillis <= nowMillis) return null
 
         val delaySeconds = (triggerEpochMillis - nowMillis).toDouble() / 1000.0
+
+        // Ask in context: the first reminder the user sets triggers the system prompt.
+        if (!ensureAuthorized()) return null
 
         val content = UNMutableNotificationContent().apply {
             if (title != null) setTitle(title)
@@ -74,6 +81,20 @@ class NotificationSchedulerIos : INotificationScheduler {
     override suspend fun cancelAllNotifications() {
         center.removeAllPendingNotificationRequests()
         center.removeAllDeliveredNotifications()
+    }
+
+    /** Authorized (or provisional) → true; not asked yet → asks now; denied → false. */
+    private suspend fun ensureAuthorized(): Boolean {
+        val status = suspendCancellableCoroutine { cont ->
+            center.getNotificationSettingsWithCompletionHandler { settings ->
+                cont.resume(settings?.authorizationStatus ?: UNAuthorizationStatusNotDetermined)
+            }
+        }
+        return when (status) {
+            UNAuthorizationStatusAuthorized, UNAuthorizationStatusProvisional, UNAuthorizationStatusEphemeral -> true
+            UNAuthorizationStatusNotDetermined -> requestPermissions()
+            else -> false
+        }
     }
 
     override suspend fun requestPermissions(): Boolean {

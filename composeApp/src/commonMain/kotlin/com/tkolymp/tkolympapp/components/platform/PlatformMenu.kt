@@ -25,3 +25,18 @@ expect fun PlatformDropdownMenu(
     title: String? = null,
     material: @Composable () -> Unit
 )
+
+/**
+ * A button that shows its current [label] and opens a menu of [items] anchored to itself.
+ * iOS: a native UIButton (Liquid Glass capsule on iOS 26+, grey capsule before) whose tap opens a
+ * stock UIMenu pull-down with a checkmark on [selectedIndex]. Android: OutlinedButton + DropdownMenu.
+ * Items' onClick runs on selection; there is no expanded state for the caller to manage.
+ */
+@Composable
+expect fun PlatformMenuButton(
+    label: String,
+    items: List<MenuItem>,
+    modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,
+    selectedIndex: Int? = null,
+    title: String? = null,
+)

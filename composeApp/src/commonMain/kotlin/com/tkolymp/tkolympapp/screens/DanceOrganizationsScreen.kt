@@ -2,6 +2,7 @@ package com.tkolymp.tkolympapp.screens
 
 import com.tkolymp.tkolympapp.components.platform.MenuItem
 import com.tkolymp.tkolympapp.components.platform.PlatformDropdownMenu
+import com.tkolymp.tkolympapp.components.platform.PlatformMenuButton
 import com.tkolymp.tkolympapp.components.PlatformTopBar
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonList
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonRows
@@ -291,25 +292,17 @@ private fun HighlightRow(highlight: FederationHighlight, byCompetitor: Boolean, 
 
 @Composable
 private fun YearPicker(years: List<Int>, selected: Int?, allowAll: Boolean, onSelect: (Int?) -> Unit, modifier: Modifier = Modifier) {
-    var open by remember { mutableStateOf(false) }
     val strings = AppStrings.current.danceOrg
+    // "All years" (null) first when allowed, then the years; the checkmark follows the current choice.
+    val options: List<Int?> = (if (allowAll) listOf<Int?>(null) else emptyList()) + years
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(strings.yearLabel, style = MaterialTheme.typography.bodyMedium)
-        Box {
-            OutlinedButton(onClick = { open = true }) { Text(selected?.toString() ?: strings.allYears) }
-            PlatformDropdownMenu(
-                expanded = open,
-                onDismissRequest = { open = false },
-                title = strings.yearLabel,
-                items = (if (allowAll) listOf(MenuItem(strings.allYears) { open = false; onSelect(null) }) else emptyList()) +
-                    years.map { y -> MenuItem(y.toString()) { open = false; onSelect(y) } },
-            ) {
-                DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                    if (allowAll) DropdownMenuItem(text = { Text(strings.allYears) }, onClick = { open = false; onSelect(null) })
-                    years.forEach { y -> DropdownMenuItem(text = { Text(y.toString()) }, onClick = { open = false; onSelect(y) }) }
-                }
-            }
-        }
+        PlatformMenuButton(
+            label = selected?.toString() ?: strings.allYears,
+            title = strings.yearLabel,
+            selectedIndex = options.indexOf(selected).takeIf { it >= 0 },
+            items = options.map { y -> MenuItem(y?.toString() ?: strings.allYears) { onSelect(y) } },
+        )
     }
 }
 

@@ -58,6 +58,12 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -145,7 +151,9 @@ fun LoginScreen(onSuccess: () -> Unit = {}) {
                         value = state.username,
                         onValueChange = { credentialFromPicker = false; viewModel.updateUsername(it) },
                         icon = Icons.Filled.Person,
-                        isError = hasError
+                        isError = hasError,
+                        contentType = ContentType.Username + ContentType.EmailAddress,
+                        keyboardType = KeyboardType.Email
                     )
 
                     LoginFieldLabel(AppStrings.current.auth.password, topPadding = 16.dp)
@@ -154,6 +162,8 @@ fun LoginScreen(onSuccess: () -> Unit = {}) {
                         onValueChange = { credentialFromPicker = false; viewModel.updatePassword(it) },
                         icon = Icons.Filled.Lock,
                         isError = hasError,
+                        contentType = ContentType.Password,
+                        keyboardType = KeyboardType.Password,
                         visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                         trailing = {
                             IconButton(onClick = { showPassword = !showPassword }) {
@@ -233,16 +243,21 @@ private fun LoginField(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     isError: Boolean,
     visualTransformation: VisualTransformation = VisualTransformation.None,
-    trailing: (@Composable () -> Unit)? = null
+    trailing: (@Composable () -> Unit)? = null,
+    contentType: ContentType? = null,
+    keyboardType: KeyboardType = KeyboardType.Text
 ) {
     val shape = RoundedCornerShape(14.dp)
     TextField(
         value = value,
         onValueChange = onValueChange,
+        // contentType drives password AutoFill (iCloud Keychain on iOS, autofill services on Android).
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .border(1.dp, if (isError) brandLightPrimary() else Color.Transparent, shape),
+            .border(1.dp, if (isError) brandLightPrimary() else Color.Transparent, shape)
+            .then(if (contentType != null) Modifier.semantics { this.contentType = contentType } else Modifier),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
         shape = shape,
         singleLine = true,
         visualTransformation = visualTransformation,

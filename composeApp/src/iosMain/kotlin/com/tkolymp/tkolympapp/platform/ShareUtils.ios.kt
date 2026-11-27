@@ -21,8 +21,6 @@ import platform.Foundation.NSURL
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.writeToFile
-import platform.UIKit.UIActivityViewController
-import platform.UIKit.UIApplication
 import platform.UIKit.UIGraphicsBeginImageContextWithOptions
 import platform.UIKit.UIGraphicsEndImageContext
 import platform.UIKit.UIGraphicsGetCurrentContext
@@ -94,12 +92,7 @@ private fun shareImageBitmapOnMainThread(bitmap: ImageBitmap, fileBaseName: Stri
             pngData.writeToFile(filePath, atomically = true)
             val fileUrl = NSURL.fileURLWithPath(filePath)
 
-            val activityVc = UIActivityViewController(
-                activityItems = listOf(fileUrl),
-                applicationActivities = null
-            )
-            UIApplication.sharedApplication.keyWindow?.rootViewController
-                ?.presentViewController(activityVc, animated = true, completion = null)
+            presentShareSheet(listOf(fileUrl))
         }
     } catch (_: Exception) {}
 }

@@ -1,6 +1,8 @@
 package com.tkolymp.tkolympapp.platform
 
 import androidx.compose.ui.graphics.luminance
+import kotlinx.cinterop.useContents
+import platform.UIKit.popoverPresentationController
 import platform.UIKit.UIApplication
 import platform.UIKit.UIDevice
 import platform.UIKit.UIViewController
@@ -21,6 +23,27 @@ internal fun topViewController(): UIViewController? {
 }
 
 /** iOS major version, for gating Liquid Glass–only API (iOS 26+). Everything else is plain UIKit. */
+/**
+ * Presents a share sheet for [items]. On iPad UIActivityViewController is a popover and UIKit
+ * throws if it has no anchor, so it is centred on the presenter's view with no arrow (same as
+ * the action-sheet menus in PlatformMenu.ios.kt).
+ */
+@OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+internal fun presentShareSheet(items: List<Any>) {
+    val presenter = topViewController() ?: return
+    val share = platform.UIKit.UIActivityViewController(activityItems = items, applicationActivities = null)
+    share.popoverPresentationController?.let { popover ->
+        presenter.view.let { root ->
+            popover.sourceView = root
+            root.bounds.useContents {
+                popover.sourceRect = platform.CoreGraphics.CGRectMake(size.width / 2, size.height / 2, 0.0, 0.0)
+            }
+            popover.permittedArrowDirections = 0u
+        }
+    }
+    presenter.presentViewController(share, animated = true, completion = null)
+}
+
 internal val iosMajorVersion: Int by lazy {
     UIDevice.currentDevice.systemVersion.substringBefore('.').toIntOrNull() ?: 0
 }

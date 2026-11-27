@@ -69,6 +69,13 @@ kotlin {
             implementation(libs.qrcode.kotlin)
             implementation(projects.shared)
         }
+        iosMain.dependencies {
+            // Android stays on Coil 2 (androidMain); iOS uses Coil 3, which is multiplatform.
+            implementation(libs.coil3.compose)
+            implementation(libs.coil3.network.ktor)
+            implementation(libs.ktor.core)
+            implementation(libs.ktor.darwin)
+        }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }

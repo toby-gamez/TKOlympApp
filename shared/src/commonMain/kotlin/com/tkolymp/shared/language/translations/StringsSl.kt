@@ -860,7 +860,6 @@ val StringsSl = Strings(
         reminderMinutesLabel = "Opomnik pred treningom",
         mySchedule = "Moj urnik",
         nowLabel = "Zdaj",
-        notAvailableOnIos = "Nalaganje fotografij urnika je trenutno na voljo samo na Androidu.",
     ),
     achievements = com.tkolymp.shared.language.AchievementStrings(
         screenTitle = "Dosežki",

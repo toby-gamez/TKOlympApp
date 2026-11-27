@@ -861,7 +861,6 @@ val StringsBrainrot = Strings(
         reminderMinutesLabel = "Training reminder fr fr",
         mySchedule = "My Schedule (bussin)",
         nowLabel = "Rn",
-        notAvailableOnIos = "Uploading schedule pics only works on Android rn, iOS ratio'd fr.",
     ),
     achievements = com.tkolymp.shared.language.AchievementStrings(
         screenTitle = "W's",

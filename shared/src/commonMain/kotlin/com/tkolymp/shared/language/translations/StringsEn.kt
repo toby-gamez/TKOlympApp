@@ -871,7 +871,6 @@ val StringsEn = Strings(
         reminderMinutesLabel = "Training reminder in advance",
         mySchedule = "My schedule",
         nowLabel = "Now",
-        notAvailableOnIos = "Uploading schedule photos is currently only available on Android.",
     ),
     achievements = com.tkolymp.shared.language.AchievementStrings(
         screenTitle = "Achievements",
