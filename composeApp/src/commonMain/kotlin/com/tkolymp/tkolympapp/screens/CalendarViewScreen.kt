@@ -1,5 +1,7 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.components.BarAction
+import com.tkolymp.tkolympapp.components.PlatformTopBar
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -62,19 +64,19 @@ import androidx.compose.material3.AssistChipDefaults
 import com.tkolymp.tkolympapp.components.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import com.tkolymp.tkolympapp.components.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
+import com.tkolymp.tkolympapp.components.FilterChip
+import com.tkolymp.tkolympapp.components.HorizontalDivider
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.tkolymp.tkolympapp.components.Icon
+import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.TopAppBar
 import androidx.compose.runtime.Composable
 import com.tkolymp.tkolympapp.util.SkeletonCrossfade
@@ -173,21 +175,15 @@ fun CalendarViewScreen(
     Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
         topBar = {
-            AppTopBar(
+            PlatformTopBar(
                 title = if (onSwitchToBlocks != null) AppStrings.current.navigation.calendar else AppStrings.current.timeline.timeline,
                 subtitle = viewModel.getDateLabel(),
                 onBack = onBack,
-                actions = {
-                    IconButton(onClick = { scope.launch { viewModel.navigatePrevious() } }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = AppStrings.current.calendarView.previous)
-                    }
-                    IconButton(onClick = { scope.launch { viewModel.navigateNext() } }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = AppStrings.current.calendarView.next)
-                    }
-                    IconButton(onClick = { showBottomSheet.value = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = AppStrings.current.commonActions.options)
-                    }
-                }
+                actions = listOf(
+                    BarAction(Icons.AutoMirrored.Filled.KeyboardArrowLeft, AppStrings.current.calendarView.previous) { scope.launch { viewModel.navigatePrevious() } },
+                    BarAction(Icons.AutoMirrored.Filled.KeyboardArrowRight, AppStrings.current.calendarView.next) { scope.launch { viewModel.navigateNext() } },
+                    BarAction(Icons.Default.MoreVert, AppStrings.current.commonActions.options) { showBottomSheet.value = true }
+                )
             )
         }
     ) { padding ->

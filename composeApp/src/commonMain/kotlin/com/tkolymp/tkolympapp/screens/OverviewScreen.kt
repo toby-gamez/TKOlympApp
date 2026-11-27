@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.HorizontalDivider
+import com.tkolymp.tkolympapp.components.HorizontalDivider
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonTimelineRows
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonAnnouncementTiles
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonContainer
@@ -56,13 +56,14 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Icon
+import com.tkolymp.tkolympapp.components.LinearProgressIndicator
+import com.tkolymp.tkolympapp.components.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.AppTopBar
+import com.tkolymp.tkolympapp.components.PlatformTopBar
 import com.tkolymp.tkolympapp.components.CampCard
 import com.tkolymp.tkolympapp.components.InfoBanner
 import com.tkolymp.tkolympapp.components.TimelineDot
@@ -146,7 +147,7 @@ fun OverviewScreen(
 ) {
     Scaffold(
         topBar = {
-            AppTopBar(
+            PlatformTopBar(
                 title = AppStrings.current.navigation.overview,
                 subtitle = remember { overviewSubtitle() }
             )
@@ -214,11 +215,12 @@ fun OverviewScreen(
         SwipeToReload(
             isRefreshing = state.isLoading,
             onRefresh = { scope.launch { viewModel.loadOverview(forceRefresh = true) } },
-            modifier = Modifier.padding(top = padding.calculateTopPadding(), bottom = bottomPadding)
+            modifier = Modifier.padding(top = padding.calculateTopPadding())
         ) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = bottomPadding),
                 verticalArrangement = Arrangement.Top,
                 horizontalAlignment = Alignment.Start
             ) {

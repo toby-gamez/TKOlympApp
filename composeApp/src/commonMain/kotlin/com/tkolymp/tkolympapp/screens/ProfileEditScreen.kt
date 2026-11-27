@@ -1,5 +1,14 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.components.DropdownTrailingIcon
+import com.tkolymp.tkolympapp.components.platform.PlatformBottomSheet
+import com.tkolymp.tkolympapp.components.platform.MenuItem
+import com.tkolymp.tkolympapp.components.platform.PlatformDropdownMenu
+import com.tkolymp.tkolympapp.components.platform.PlatformDatePickerDialog
+import com.tkolymp.tkolympapp.components.platform.DialogAction
+import com.tkolymp.tkolympapp.components.platform.PlatformAlertDialog
+import com.tkolymp.tkolympapp.components.BarAction
+import com.tkolymp.tkolympapp.components.PlatformTopBar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,7 +40,7 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.AlertDialog
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonForm
 import com.tkolymp.tkolympapp.components.Button
-import androidx.compose.material3.CircularProgressIndicator
+import com.tkolymp.tkolympapp.components.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
@@ -39,18 +48,18 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.tkolymp.tkolympapp.components.HorizontalDivider
+import com.tkolymp.tkolympapp.components.Icon
+import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import com.tkolymp.tkolympapp.components.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
+import com.tkolymp.tkolympapp.components.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
@@ -243,20 +252,10 @@ fun ProfileEditScreen(onSaved: () -> Unit, onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(strings.editPersonalData) },
-                navigationIcon = {
-                    IconButton(onClick = ::requestBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.commonActions.back)
-                    }
-                },
-                actions = {
-                    if (saving) {
-                        CircularProgressIndicator(modifier = Modifier.padding(end = 16.dp).size(24.dp), strokeWidth = 2.dp)
-                    } else {
-                        TextButton(onClick = ::save, enabled = dirty) { Text(strings.save) }
-                    }
-                }
+            PlatformTopBar(
+                title = strings.editPersonalData,
+                onBack = ::requestBack,
+                actions = listOf(BarAction(icon = null, contentDescription = strings.save, enabled = dirty && !saving, onClick = ::save))
             )
         },
         snackbarHost = { SnackbarHost(snackbar) }
@@ -335,22 +334,28 @@ fun ProfileEditScreen(onSaved: () -> Unit, onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
             )
             if (showDatePicker) {
-                val pickerState = rememberDatePickerState(
-                    initialSelectedDateMillis = parseBirthDate(birthIso)?.let {
-                        LocalDateTime(it, LocalTime(0, 0)).toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds()
-                    }
-                )
-                DatePickerDialog(
-                    onDismissRequest = { showDatePicker = false },
-                    confirmButton = {
-                        Button(onClick = {
-                            pickerState.selectedDateMillis?.let {
-                                birthIso = Instant.fromEpochMilliseconds(it).toLocalDateTime(TimeZone.currentSystemDefault()).date.toString()
-                            }
-                            showDatePicker = false
-                        }) { Text(strings.ok) }
-                    }
-                ) { DatePicker(state = pickerState) }
+                PlatformDatePickerDialog(
+                initialDate = parseBirthDate(birthIso),
+                onConfirm = { birthIso = it.toString(); showDatePicker = false },
+                onDismiss = { showDatePicker = false },
+            ) {
+                    val pickerState = rememberDatePickerState(
+                        initialSelectedDateMillis = parseBirthDate(birthIso)?.let {
+                            LocalDateTime(it, LocalTime(0, 0)).toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds()
+                        }
+                    )
+                    DatePickerDialog(
+                        onDismissRequest = { showDatePicker = false },
+                        confirmButton = {
+                            Button(onClick = {
+                                pickerState.selectedDateMillis?.let {
+                                    birthIso = Instant.fromEpochMilliseconds(it).toLocalDateTime(TimeZone.currentSystemDefault()).date.toString()
+                                }
+                                showDatePicker = false
+                            }) { Text(strings.ok) }
+                        }
+                    ) { DatePicker(state = pickerState) }
+                }
             }
 
             // Gender (stored as MAN / WOMAN / UNSPECIFIED, shown localized)
@@ -363,12 +368,18 @@ fun ProfileEditScreen(onSaved: () -> Unit, onBack: () -> Unit) {
                     label = { Text(strings.profile.gender) },
                     readOnly = true,
                     singleLine = true,
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = genderExpanded) },
+                    trailingIcon = { DropdownTrailingIcon(expanded = genderExpanded) },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                 )
-                ExposedDropdownMenu(expanded = genderExpanded, onDismissRequest = { genderExpanded = false }) {
-                    genderLabels.forEach { (iso, label) ->
-                        DropdownMenuItem(text = { Text(label) }, onClick = { genderIso = iso; genderExpanded = false })
+                PlatformDropdownMenu(
+                    expanded = genderExpanded,
+                    onDismissRequest = { genderExpanded = false },
+                    items = genderLabels.map { (iso, label) -> MenuItem(label) { genderIso = iso; genderExpanded = false } },
+                ) {
+                    ExposedDropdownMenu(expanded = genderExpanded, onDismissRequest = { genderExpanded = false }) {
+                        genderLabels.forEach { (iso, label) ->
+                            DropdownMenuItem(text = { Text(label) }, onClick = { genderIso = iso; genderExpanded = false })
+                        }
                     }
                 }
             }
@@ -383,7 +394,7 @@ fun ProfileEditScreen(onSaved: () -> Unit, onBack: () -> Unit) {
                     label = { Text(strings.nationality) },
                     readOnly = true,
                     singleLine = true,
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = nationalityExpanded) },
+                    trailingIcon = { DropdownTrailingIcon(expanded = nationalityExpanded) },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                 )
                 ExposedDropdownMenu(expanded = nationalityExpanded, onDismissRequest = { nationalityExpanded = false }) {
@@ -437,7 +448,7 @@ fun ProfileEditScreen(onSaved: () -> Unit, onBack: () -> Unit) {
     }
 
     if (showPhotoSheet && avatarPicker != null) {
-        ModalBottomSheet(onDismissRequest = { showPhotoSheet = false }) {
+        PlatformBottomSheet(onDismissRequest = { showPhotoSheet = false }) {
             Column(modifier = Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
                 ListItem(
                     headlineContent = { Text(strings.profile.takePhoto) },
@@ -470,12 +481,12 @@ fun ProfileEditScreen(onSaved: () -> Unit, onBack: () -> Unit) {
     }
 
     if (showDiscard) {
-        AlertDialog(
+        PlatformAlertDialog(
             onDismissRequest = { showDiscard = false },
-            title = { Text(strings.profile.discardChangesTitle) },
-            text = { Text(strings.profile.discardChangesText) },
-            confirmButton = { TextButton(onClick = { showDiscard = false; onBack() }) { Text(strings.profile.discard) } },
-            dismissButton = { TextButton(onClick = { showDiscard = false }) { Text(strings.profile.keepEditing) } }
+            title = strings.profile.discardChangesTitle,
+            text = strings.profile.discardChangesText,
+            confirm = DialogAction(strings.profile.discard) { showDiscard = false; onBack() },
+            dismiss = DialogAction(strings.profile.keepEditing) { showDiscard = false }
         )
     }
 }

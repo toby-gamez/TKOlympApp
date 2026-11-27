@@ -17,8 +17,10 @@ fun AppTheme(
         colorScheme = colors,
         typography = AppTypography,
         content = {
-            Surface(color = colors.background) {
-                content()
+            PlatformThemeLayer {
+                Surface(color = colors.background) {
+                    content()
+                }
             }
         }
     )

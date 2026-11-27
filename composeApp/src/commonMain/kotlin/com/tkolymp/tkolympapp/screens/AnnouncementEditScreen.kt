@@ -1,5 +1,9 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.components.SegmentedToggle
+import com.tkolymp.tkolympapp.ui.theme.isAppleStyle
+import com.tkolymp.tkolympapp.components.BarAction
+import com.tkolymp.tkolympapp.components.PlatformTopBar
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonForm
 import com.tkolymp.tkolympapp.components.cardLineBorder
 import com.tkolymp.tkolympapp.components.surfaceCardColors
@@ -16,10 +20,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
+import com.tkolymp.tkolympapp.components.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.tkolymp.tkolympapp.components.Icon
+import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.tkolymp.tkolympapp.components.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -74,22 +78,12 @@ fun AnnouncementEditScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(if (state.isEditing) strings.editAnnouncement else strings.newAnnouncement) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = AppStrings.current.commonActions.back)
-                    }
-                },
-                actions = {
-                    if (state.isSaving) {
-                        CircularProgressIndicator(modifier = Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
-                    } else {
-                        IconButton(onClick = { viewModel.save(bodyEditor.currentHtml()) }, enabled = !state.isLoading) {
-                            Icon(Icons.Filled.Check, contentDescription = AppStrings.current.commonActions.save)
-                        }
-                    }
-                },
+            PlatformTopBar(
+                title = if (state.isEditing) strings.editAnnouncement else strings.newAnnouncement,
+                onBack = onBack,
+                actions = listOf(
+                    BarAction(Icons.Filled.Check, AppStrings.current.commonActions.save, enabled = !state.isLoading && !state.isSaving) { viewModel.save(bodyEditor.currentHtml()) }
+                )
             )
         },
     ) { padding ->
@@ -129,21 +123,38 @@ fun AnnouncementEditScreen(
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(strings.status, style = MaterialTheme.typography.titleSmall)
                     val statuses = ManagedAnnouncementStatus.entries
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        statuses.forEachIndexed { index, status ->
-                            SegmentedButton(
-                                selected = draft.status == status,
-                                onClick = { viewModel.updateDraft { it.copy(status = status) } },
-                                shape = SegmentedButtonDefaults.itemShape(index = index, count = statuses.size),
-                            ) {
-                                Text(
-                                    when (status) {
-                                        ManagedAnnouncementStatus.PUBLISHED -> strings.statusPublished
-                                        ManagedAnnouncementStatus.DRAFT -> strings.statusDraft
-                                        ManagedAnnouncementStatus.ARCHIVED -> strings.statusArchived
-                                    },
-                                    style = MaterialTheme.typography.labelMedium,
-                                )
+                    if (isAppleStyle) {
+                        // iOS: native segmented control (UISegmentedControl) instead of Material segmented buttons.
+                        SegmentedToggle(
+                            labels = statuses.map {
+                                when (it) {
+                                    ManagedAnnouncementStatus.PUBLISHED -> strings.statusPublished
+                                    ManagedAnnouncementStatus.DRAFT -> strings.statusDraft
+                                    ManagedAnnouncementStatus.ARCHIVED -> strings.statusArchived
+                                }
+                            },
+                            selectedIndex = statuses.indexOf(draft.status),
+                            onSelect = { i -> viewModel.updateDraft { it.copy(status = statuses[i]) } },
+                            fillWidth = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                            statuses.forEachIndexed { index, status ->
+                                SegmentedButton(
+                                    selected = draft.status == status,
+                                    onClick = { viewModel.updateDraft { it.copy(status = status) } },
+                                    shape = SegmentedButtonDefaults.itemShape(index = index, count = statuses.size),
+                                ) {
+                                    Text(
+                                        when (status) {
+                                            ManagedAnnouncementStatus.PUBLISHED -> strings.statusPublished
+                                            ManagedAnnouncementStatus.DRAFT -> strings.statusDraft
+                                            ManagedAnnouncementStatus.ARCHIVED -> strings.statusArchived
+                                        },
+                                        style = MaterialTheme.typography.labelMedium,
+                                    )
+                                }
                             }
                         }
                     }

@@ -1,9 +1,12 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.components.platform.MenuItem
+import com.tkolymp.tkolympapp.components.platform.PlatformDropdownMenu
+import com.tkolymp.tkolympapp.components.PlatformTopBar
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.TextField
+import com.tkolymp.tkolympapp.components.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -53,18 +56,18 @@ import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
+import com.tkolymp.tkolympapp.components.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.tkolymp.tkolympapp.components.FilterChip
+import com.tkolymp.tkolympapp.components.Icon
+import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.tkolymp.tkolympapp.components.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.TopAppBar
 import androidx.compose.runtime.Composable
 import com.tkolymp.tkolympapp.util.cozyItem
@@ -153,7 +156,7 @@ fun FederationEventsScreen(
 
     Scaffold(
         topBar = {
-            AppTopBar(
+            PlatformTopBar(
                 title = state.federationName.ifBlank { federationLabel(code) },
                 subtitle = strings.dataTitle,
                 onBack = onBack
@@ -373,8 +376,14 @@ private fun RegionPicker(region: MapRegion, onSelect: (MapRegion) -> Unit) {
                 Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
             }
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            MapRegion.entries.forEach { r -> DropdownMenuItem(text = { Text(label(r)) }, onClick = { onSelect(r); open = false }) }
+        PlatformDropdownMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            items = MapRegion.entries.map { r -> MenuItem(label(r)) { onSelect(r); open = false } },
+        ) {
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                MapRegion.entries.forEach { r -> DropdownMenuItem(text = { Text(label(r)) }, onClick = { onSelect(r); open = false }) }
+            }
         }
     }
 }

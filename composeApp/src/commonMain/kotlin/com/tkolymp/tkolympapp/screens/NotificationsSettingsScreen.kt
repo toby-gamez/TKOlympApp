@@ -1,5 +1,11 @@
 package com.tkolymp.tkolympapp.screens
 
+import androidx.compose.material.icons.filled.MoreVert
+import com.tkolymp.tkolympapp.components.BarAction
+import com.tkolymp.tkolympapp.components.PlatformTopBar
+import com.tkolymp.tkolympapp.components.platform.DialogAction
+import com.tkolymp.tkolympapp.components.platform.PlatformAlertDialog
+import com.tkolymp.tkolympapp.components.platform.PlatformSwitch
 import com.tkolymp.tkolympapp.components.cardLineBorder
 import com.tkolymp.tkolympapp.components.surfaceCardColors
 import androidx.compose.foundation.background
@@ -30,24 +36,24 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.AlertDialog
 import com.tkolymp.tkolympapp.components.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
+import com.tkolymp.tkolympapp.components.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.tkolymp.tkolympapp.components.FilterChip
+import com.tkolymp.tkolympapp.components.FloatingActionButton
+import com.tkolymp.tkolympapp.components.HorizontalDivider
+import com.tkolymp.tkolympapp.components.Icon
+import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.tkolymp.tkolympapp.components.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.SnackbarHost
+import com.tkolymp.tkolympapp.components.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TextButton
+import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.AppTopBar
 import com.tkolymp.tkolympapp.components.SegmentedToggle
 import com.tkolymp.tkolympapp.components.accentColor
@@ -83,7 +89,7 @@ import com.tkolymp.shared.notification.NotificationSettings
 import com.tkolymp.shared.utils.formatTimeAgo
 import com.tkolymp.shared.viewmodels.NotificationsSettingsViewModel
 import com.tkolymp.tkolympapp.SwipeToReload
-import com.tkolymp.tkolympapp.platform.NotificationExportImportButton
+import com.tkolymp.tkolympapp.platform.rememberNotificationFileMenu
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -160,22 +166,29 @@ fun NotificationsSettingsScreen(onBack: () -> Unit = {}, initialTab: Int = 0, on
         vmState.error?.let { snackbarHostState.showSnackbar(it.message) }
     }
 
+    // Registered unconditionally (Android file launchers must be); shown only on the rules tab.
+    val fileMenu = rememberNotificationFileMenu(
+        onGetExportJson = {
+            json.encodeToString(NotificationSettings(globalEnabled = vmState.globalEnabled, rules = vmState.rules))
+        },
+        onImportJson = { jsonStr ->
+            val imported = json.decodeFromString<NotificationSettings>(jsonStr)
+            scope.launch { viewModel.importSettings(imported) }
+        },
+        onMessage = {}
+    )
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = { AppTopBar(title = AppStrings.current.otherScreen.notificationSettings, onBack = onBack, actions = {
-            if (selectedTab == 0) {
-                NotificationExportImportButton(
-                    onGetExportJson = {
-                        json.encodeToString(NotificationSettings(globalEnabled = vmState.globalEnabled, rules = vmState.rules))
-                    },
-                    onImportJson = { jsonStr ->
-                        val imported = json.decodeFromString<NotificationSettings>(jsonStr)
-                        scope.launch { viewModel.importSettings(imported) }
-                    },
-                    onMessage = {}
-                )
-            }
-        }) },
+        topBar = {
+            PlatformTopBar(
+                title = AppStrings.current.otherScreen.notificationSettings,
+                onBack = onBack,
+                actions = if (selectedTab == 0) {
+                    listOf(BarAction(Icons.Default.MoreVert, AppStrings.current.commonActions.options, menu = fileMenu))
+                } else emptyList()
+            )
+        },
         floatingActionButton = {
             if (selectedTab == 0) {
                 FloatingActionButton(onClick = { onEditRule(null) }) {
@@ -231,7 +244,7 @@ fun NotificationsSettingsScreen(onBack: () -> Unit = {}, initialTab: Int = 0, on
                                         style = MaterialTheme.typography.bodyLarge,
                                         fontWeight = FontWeight.Medium
                                     )
-                                    Switch(
+                                    PlatformSwitch(
                                         checked = vmState.globalEnabled,
                                         onCheckedChange = { scope.launch { viewModel.setGlobalEnabled(it) } })
                                 }
@@ -374,19 +387,15 @@ fun NotificationsSettingsScreen(onBack: () -> Unit = {}, initialTab: Int = 0, on
                                     }
                                 }
                                 deletingReminder?.let { toDelete ->
-                                    AlertDialog(
+                                    PlatformAlertDialog(
                                         onDismissRequest = { deletingReminder = null },
-                                        title = { Text(AppStrings.current.notifications.deleteRuleConfirmTitle) },
-                                        text = { Text(AppStrings.current.notifications.deleteRuleConfirmText) },
-                                        confirmButton = {
-                                            Button(onClick = {
-                                                scope.launch { viewModel.deleteReminder(toDelete.id) }
-                                                deletingReminder = null
-                                            }) { Text(AppStrings.current.commonActions.delete) }
+                                        title = AppStrings.current.notifications.deleteRuleConfirmTitle,
+                                        text = AppStrings.current.notifications.deleteRuleConfirmText,
+                                        confirm = DialogAction(AppStrings.current.commonActions.delete, prominent = true) {
+                                            scope.launch { viewModel.deleteReminder(toDelete.id) }
+                                            deletingReminder = null
                                         },
-                                        dismissButton = {
-                                            TextButton(onClick = { deletingReminder = null }) { Text(AppStrings.current.commonActions.cancel) }
-                                        }
+                                        dismiss = DialogAction(AppStrings.current.commonActions.cancel) { deletingReminder = null }
                                     )
                                 }
                                 editingReminder?.let { editing ->
@@ -447,7 +456,7 @@ fun NotificationsSettingsScreen(onBack: () -> Unit = {}, initialTab: Int = 0, on
                                                     Text(text = timeDisplay, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
                                                 }
                                                 Row {
-                                                    Switch(checked = r.enabled, onCheckedChange = { new ->
+                                                    PlatformSwitch(checked = r.enabled, onCheckedChange = { new ->
                                                         scope.launch { viewModel.toggleRule(r.id, new) }
                                                     })
                                                     IconButton(onClick = { onEditRule(r.id) }) {
@@ -480,19 +489,15 @@ fun NotificationsSettingsScreen(onBack: () -> Unit = {}, initialTab: Int = 0, on
 
         if (showDeleteConfirm) {
             val toDeleteId = deletingRuleId
-            AlertDialog(
+            PlatformAlertDialog(
                 onDismissRequest = { showDeleteConfirm = false; deletingRuleId = null },
-                title = { Text(AppStrings.current.notifications.deleteRuleConfirmTitle) },
-                text = { Text(AppStrings.current.notifications.deleteRuleConfirmText) },
-                confirmButton = {
-                    Button(onClick = {
-                        if (toDeleteId != null) scope.launch { viewModel.deleteRule(toDeleteId) }
-                        showDeleteConfirm = false; deletingRuleId = null
-                    }) { Text(AppStrings.current.commonActions.delete) }
+                title = AppStrings.current.notifications.deleteRuleConfirmTitle,
+                text = AppStrings.current.notifications.deleteRuleConfirmText,
+                confirm = DialogAction(AppStrings.current.commonActions.delete, prominent = true) {
+                    if (toDeleteId != null) scope.launch { viewModel.deleteRule(toDeleteId) }
+                    showDeleteConfirm = false; deletingRuleId = null
                 },
-                dismissButton = {
-                    TextButton(onClick = { showDeleteConfirm = false; deletingRuleId = null }) { Text(AppStrings.current.commonActions.cancel) }
-                }
+                dismiss = DialogAction(AppStrings.current.commonActions.cancel) { showDeleteConfirm = false; deletingRuleId = null }
             )
         }
     }

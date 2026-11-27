@@ -11,6 +11,7 @@ import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import com.tkolymp.tkolympapp.util.cozyContentSize
+import com.tkolymp.tkolympapp.ui.theme.isAppleStyle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -47,6 +48,13 @@ fun OutlinedTextField(
     shape: Shape = RoundedCornerShape(14.dp),
     @Suppress("UNUSED_PARAMETER") colors: TextFieldColors? = null
 ) {
+    if (isAppleStyle) {
+        AppleTextField(
+            value, onValueChange, modifier, enabled, readOnly, textStyle, label, placeholder, leadingIcon, trailingIcon,
+            supportingText, isError, visualTransformation, keyboardOptions, keyboardActions, singleLine, maxLines, minLines, interactionSource
+        )
+        return
+    }
     val container = MaterialTheme.colorScheme.surfaceVariant
     TextField(
         value = value,
@@ -108,6 +116,13 @@ fun OutlinedTextField(
     minLines: Int = 1,
     shape: Shape = RoundedCornerShape(14.dp)
 ) {
+    if (isAppleStyle) {
+        AppleTextField(
+            value, onValueChange, modifier, enabled, readOnly, textStyle, label, placeholder, leadingIcon, trailingIcon,
+            supportingText, isError, visualTransformation, keyboardOptions, keyboardActions, singleLine, maxLines, minLines, null
+        )
+        return
+    }
     val container = MaterialTheme.colorScheme.surfaceVariant
     TextField(
         value = value,

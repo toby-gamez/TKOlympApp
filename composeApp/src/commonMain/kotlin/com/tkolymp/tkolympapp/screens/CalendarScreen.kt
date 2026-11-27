@@ -1,6 +1,12 @@
 
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.components.platform.PlatformBottomSheet
+import com.tkolymp.tkolympapp.components.platform.DialogAction
+import com.tkolymp.tkolympapp.components.platform.PlatformAlertDialog
+import com.tkolymp.tkolympapp.components.rememberManageCreateAction
+import com.tkolymp.tkolympapp.components.BarAction
+import com.tkolymp.tkolympapp.components.PlatformTopBar
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -99,17 +105,17 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.tkolymp.tkolympapp.components.FilterChip
+import com.tkolymp.tkolympapp.components.HorizontalDivider
+import com.tkolymp.tkolympapp.components.Icon
+import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.TopAppBar
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -336,50 +342,30 @@ fun CalendarScreen(
     val sheetMaxHeight = maxHeight * 0.88f
     Scaffold(
         topBar = {
-            AppTopBar(
+            PlatformTopBar(
                 title = AppStrings.current.navigation.calendar,
                 subtitle = weekRangeLabel(calState.visibleDates),
-                actions = {
-                    com.tkolymp.tkolympapp.components.ManageCreateAction(
-                        label = AppStrings.current.management.newEvent,
-                        onClick = onCreateEvent
+                actions = listOfNotNull(
+                    rememberManageCreateAction(AppStrings.current.management.newEvent, onCreateEvent),
+                    if (localWeekOffset != 0 || customStartDate != null) BarAction(Icons.Filled.Today, AppStrings.current.calendarView.resetToToday) {
+                        customStartDate = null
+                        localWeekOffset = 0
+                        onWeekOffsetChange(0)
+                        selectedDateIso = null
+                    } else null,
+                    BarAction(Icons.AutoMirrored.Filled.KeyboardArrowLeft, AppStrings.current.calendarView.previous) { shiftWeek(-1) },
+                    BarAction(Icons.AutoMirrored.Filled.KeyboardArrowRight, AppStrings.current.calendarView.next) { shiftWeek(1) },
+                    BarAction(
+                        icon = Icons.Default.MoreVert,
+                        contentDescription = AppStrings.current.commonActions.options,
+                        badge = calState.hasCancelledMineToShow || selectedTrainers.isNotEmpty() || selectedLocations.isNotEmpty(),
+                        onPositioned = { b ->
+                            filterBounds = b
+                            if (tutorialActive && tutorialStep == 9) TutorialHighlight.rect = b
+                        },
+                        onClick = { showBottomSheet = true }
                     )
-                    if (localWeekOffset != 0 || customStartDate != null) {
-                        IconButton(onClick = {
-                            customStartDate = null
-                            localWeekOffset = 0
-                            onWeekOffsetChange(0)
-                            selectedDateIso = null
-                        }) { Icon(Icons.Filled.Today, contentDescription = AppStrings.current.calendarView.resetToToday) }
-                    }
-                    IconButton(onClick = { shiftWeek(-1) }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = AppStrings.current.calendarView.previous)
-                    }
-                    IconButton(onClick = { shiftWeek(1) }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = AppStrings.current.calendarView.next)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .padding(end = 4.dp)
-                            .onGloballyPositioned { coords ->
-                                val b = coords.boundsInRoot()
-                                filterBounds = b
-                                if (tutorialActive && tutorialStep == 9) TutorialHighlight.rect = b
-                            }
-                    ) {
-                        BadgedBox(
-                            badge = {
-                                if (calState.hasCancelledMineToShow || selectedTrainers.isNotEmpty() || selectedLocations.isNotEmpty()) {
-                                    Badge(modifier = Modifier.size(8.dp))
-                                }
-                            }
-                        ) {
-                            IconButton(onClick = { showBottomSheet = true }) {
-                                Icon(Icons.Default.MoreVert, contentDescription = AppStrings.current.commonActions.options)
-                            }
-                        }
-                    }
-                }
+                )
             )
         }
     ) { padding ->
@@ -390,7 +376,7 @@ fun CalendarScreen(
                     calendarViewModel.load(localWeekOffset, selectedTab == 0, forceRefresh = true, weekStartOverride = customStartDate)
                 }
             },
-            modifier = Modifier.padding(top = padding.calculateTopPadding(), bottom = bottomPadding)
+            modifier = Modifier.padding(top = padding.calculateTopPadding())
         ) {
             Column(
                 modifier = Modifier.fillMaxSize(),
@@ -524,7 +510,7 @@ fun CalendarScreen(
                             calStrings.freeCount.replace("%d", freeCount.toString()).takeIf { freeCount > 0 }
                         ).joinToString(" · ")
 
-                        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = Spacing.default)) {
+                        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = Spacing.default + bottomPadding)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(start = Spacing.default, end = Spacing.default, top = Spacing.medium, bottom = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -665,13 +651,11 @@ fun CalendarScreen(
         }
         
         calState.error?.let { err ->
-            AlertDialog(
+            PlatformAlertDialog(
                 onDismissRequest = { calendarViewModel.clearError() },
-                confirmButton = {
-                    TextButton(onClick = { calendarViewModel.clearError() }) { Text(AppStrings.current.commonActions.ok) }
-                },
-                title = { Text(AppStrings.current.events.errorLoadingEvents) },
-                text = { Text(err.message) }
+                title = AppStrings.current.events.errorLoadingEvents,
+                text = err.message,
+                confirm = DialogAction(AppStrings.current.commonActions.ok) { calendarViewModel.clearError() }
             )
         }
     }
@@ -955,7 +939,7 @@ private fun BirthdaySummary(birthdays: List<BirthdayEntry>, modifier: Modifier =
     }
 
     if (showSheet) {
-        ModalBottomSheet(onDismissRequest = { showSheet = false }) {
+        PlatformBottomSheet(onDismissRequest = { showSheet = false }) {
             Column(
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())

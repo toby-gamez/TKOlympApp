@@ -1,4 +1,9 @@
 package com.tkolymp.tkolympapp.screens
+import com.tkolymp.tkolympapp.components.platform.DialogAction
+import com.tkolymp.tkolympapp.components.platform.PlatformAlertDialog
+import com.tkolymp.tkolympapp.components.rememberManageCreateAction
+import com.tkolymp.tkolympapp.components.BarAction
+import com.tkolymp.tkolympapp.components.PlatformTopBar
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.itemsIndexed
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonNoticeList
@@ -34,7 +39,7 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,12 +50,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.material3.TextField
+import com.tkolymp.tkolympapp.components.TextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.tkolymp.tkolympapp.components.Icon
+import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -130,24 +135,22 @@ fun BoardScreen(bottomPadding: Dp = 0.dp, onOpenNotice: (Long) -> Unit = {}, onC
 
     Scaffold(
         topBar = {
-            AppTopBar(
+            PlatformTopBar(
                 title = AppStrings.current.navigation.board,
-                actions = {
-                    ManageCreateAction(
-                        label = AppStrings.current.management.newAnnouncement,
-                        onClick = onCreateNotice?.let { create -> { create(localSelectedTab == 1) } }
-                    )
-                    IconButton(onClick = { showSearch = !showSearch }) {
-                        Icon(imageVector = if (showSearch) Icons.Filled.Close else Icons.Filled.Search, contentDescription = AppStrings.current.commonActions.search)
-                    }
-                }
+                actions = listOfNotNull(
+                    rememberManageCreateAction(
+                        AppStrings.current.management.newAnnouncement,
+                        onCreateNotice?.let { create -> { create(localSelectedTab == 1) } }
+                    ),
+                    BarAction(if (showSearch) Icons.Filled.Close else Icons.Filled.Search, AppStrings.current.commonActions.search) { showSearch = !showSearch }
+                )
             )
         }
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = padding.calculateTopPadding(), bottom = bottomPadding),
+                .padding(top = padding.calculateTopPadding()),
             verticalArrangement = Arrangement.Top,
             horizontalAlignment = Alignment.Start
         ) {
@@ -223,7 +226,7 @@ fun BoardScreen(bottomPadding: Dp = 0.dp, onOpenNotice: (Long) -> Unit = {}, onC
                         val strings = AppStrings.current
                         LazyColumn(
                             modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(start = Spacing.default, end = Spacing.default, top = 14.dp, bottom = Spacing.default),
+                            contentPadding = PaddingValues(start = Spacing.default, end = Spacing.default, top = 14.dp, bottom = Spacing.default + bottomPadding),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             itemsIndexed(filtered, key = { _, a -> a.id }) { i, a ->
@@ -254,13 +257,11 @@ fun BoardScreen(bottomPadding: Dp = 0.dp, onOpenNotice: (Long) -> Unit = {}, onC
             }
 
             if (state.error != null) {
-                AlertDialog(
+                PlatformAlertDialog(
                     onDismissRequest = { viewModel.clearError() },
-                    confirmButton = {
-                        TextButton(onClick = { viewModel.clearError() }) { Text(AppStrings.current.commonActions.ok) }
-                    },
-                    title = { Text(AppStrings.current.announcements.errorLoadingAnnouncements) },
-                    text = { Text(state.error?.message ?: "Neznámá chyba") }
+                    title = AppStrings.current.announcements.errorLoadingAnnouncements,
+                    text = state.error?.message ?: "Neznámá chyba",
+                    confirm = DialogAction(AppStrings.current.commonActions.ok) { viewModel.clearError() }
                 )
             }
         }

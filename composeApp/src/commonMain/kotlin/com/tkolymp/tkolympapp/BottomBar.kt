@@ -13,7 +13,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Icon
+import com.tkolymp.tkolympapp.components.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -140,3 +140,17 @@ fun AppBottomBar(
         )
     }
 }
+
+/**
+ * The app's bottom navigation. Android renders the Material [AppBottomBar]; iOS renders a stock
+ * `UITabBar` (Liquid Glass on iOS 26+). Same contract as [AppBottomBar].
+ */
+@Composable
+expect fun PlatformBottomBar(
+    current: String,
+    onSelect: (String) -> Unit,
+    boardHasUnread: Boolean = false,
+    profileName: String? = null,
+    profileImageUrl: String? = null,
+    modifier: Modifier = Modifier
+)

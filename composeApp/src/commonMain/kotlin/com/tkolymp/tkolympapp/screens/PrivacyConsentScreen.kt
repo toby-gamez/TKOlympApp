@@ -1,5 +1,6 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.components.platform.PlatformSwitch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -14,7 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.tkolymp.tkolympapp.components.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
+import com.tkolymp.tkolympapp.components.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -116,7 +117,7 @@ fun PrivacyConsentScreen(
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
-            Switch(checked = errorReporting, onCheckedChange = { errorReporting = it })
+            PlatformSwitch(checked = errorReporting, onCheckedChange = { errorReporting = it })
         }
 
         Row(

@@ -16,12 +16,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
+import com.tkolymp.tkolympapp.components.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.tkolymp.tkolympapp.components.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -323,7 +323,7 @@ fun AppContent(
                             enter = slideInVertically(initialOffsetY = { it }, animationSpec = tween(300)),
                             exit = slideOutVertically(targetOffsetY = { it }, animationSpec = tween(300))
                         ) {
-                            AppBottomBar(current = currentRoute ?: "overview", boardHasUnread = boardHasUnread, profileName = navProfile?.first, profileImageUrl = navProfile?.second, onSelect = { route ->
+                            PlatformBottomBar(current = currentRoute ?: "overview", boardHasUnread = boardHasUnread, profileName = navProfile?.first, profileImageUrl = navProfile?.second, onSelect = { route ->
                                 val startId = navController.graph.findStartDestination().id
                                 // "overview" is both a bottom-bar tab and the graph's start
                                 // destination, so popUpTo(startId){saveState=true} never actually

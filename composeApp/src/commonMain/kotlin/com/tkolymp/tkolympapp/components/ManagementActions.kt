@@ -1,5 +1,10 @@
 package com.tkolymp.tkolympapp.components
 
+import com.tkolymp.tkolympapp.components.platform.MenuItem
+import com.tkolymp.tkolympapp.components.platform.PlatformDropdownMenu
+import com.tkolymp.tkolympapp.components.platform.DialogActionStyle
+import com.tkolymp.tkolympapp.components.platform.DialogAction
+import com.tkolymp.tkolympapp.components.platform.PlatformAlertDialog
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -13,12 +18,12 @@ import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.tkolymp.tkolympapp.components.Icon
+import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.tkolymp.tkolympapp.components.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -165,6 +170,109 @@ fun AnnouncementManageActions(
     ManagementErrorDialog(message = state.error?.message, onDismiss = vm::clearError)
 }
 
+/**
+ * Top-bar version of [EventManageActions]: one "…" [BarAction] whose pull-down menu (native UIMenu on
+ * iOS) holds edit / cancel-restore / delete; hosts the same confirm/error dialogs and effects.
+ * Returns `null` when the user may not edit the event.
+ */
+@Composable
+fun eventManageBarAction(
+    eventId: Long,
+    eventJson: JsonObject?,
+    isCancelled: Boolean,
+    onEdit: ((Long) -> Unit)?,
+    onDeleted: () -> Unit,
+    onMessage: (String) -> Unit,
+    onChanged: () -> Unit,
+): BarAction? {
+    val vm = rememberContentManagementViewModel()
+    val state by vm.state.collectAsStateWithLifecycle()
+    val strings = AppStrings.current.management
+    val currentOnDeleted by rememberUpdatedState(onDeleted)
+    val currentOnMessage by rememberUpdatedState(onMessage)
+    val currentOnChanged by rememberUpdatedState(onChanged)
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    LaunchedEffect(vm) {
+        vm.effects.collect { effect ->
+            when (effect) {
+                ContentManagementEffect.EventDeleted -> {
+                    currentOnMessage(strings.eventDeleted)
+                    currentOnDeleted()
+                }
+                is ContentManagementEffect.EventCancelledChanged -> {
+                    currentOnMessage(if (effect.cancelled) strings.eventCancelled else strings.eventRestored)
+                    currentOnChanged()
+                }
+                ContentManagementEffect.AnnouncementDeleted -> Unit
+            }
+        }
+    }
+
+    if (confirmDelete) {
+        ConfirmDeleteDialog(
+            title = strings.confirmDeleteEventTitle,
+            text = strings.confirmDeleteEventText,
+            onConfirm = { confirmDelete = false; vm.deleteEvent(eventId) },
+            onDismiss = { confirmDelete = false },
+        )
+    }
+    ManagementErrorDialog(message = state.error?.message, onDismiss = vm::clearError)
+
+    if (!state.permissions.canManage || !vm.canEditEvent(eventJson)) return null
+    return BarAction(
+        icon = Icons.Filled.MoreVert,
+        contentDescription = strings.manage,
+        enabled = !state.isWorking,
+        menu = listOfNotNull(
+            onEdit?.let { edit -> MenuItem(strings.edit) { edit(eventId) } },
+            MenuItem(if (isCancelled) strings.restoreEvent else strings.cancelEvent) { vm.setEventCancelled(eventId, !isCancelled) },
+            MenuItem(strings.delete, destructive = true) { confirmDelete = true },
+        )
+    )
+}
+
+/**
+ * Top-bar version of [AnnouncementManageActions]: returns edit/delete [BarAction]s for a
+ * [PlatformTopBar] (native bar buttons on iOS) and hosts the same confirm/error dialogs and effects.
+ * Returns an empty list when the user may not edit the announcement.
+ */
+@Composable
+fun announcementManageBarActions(
+    announcementId: Long,
+    authorId: String?,
+    onEdit: ((Long) -> Unit)?,
+    onDeleted: () -> Unit,
+): List<BarAction> {
+    val vm = rememberContentManagementViewModel()
+    val state by vm.state.collectAsStateWithLifecycle()
+    val strings = AppStrings.current.management
+    val currentOnDeleted by rememberUpdatedState(onDeleted)
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    LaunchedEffect(vm) {
+        vm.effects.collect { effect ->
+            if (effect == ContentManagementEffect.AnnouncementDeleted) currentOnDeleted()
+        }
+    }
+
+    if (confirmDelete) {
+        ConfirmDeleteDialog(
+            title = strings.confirmDeleteAnnouncementTitle,
+            text = strings.confirmDeleteAnnouncementText,
+            onConfirm = { confirmDelete = false; vm.deleteAnnouncement(announcementId) },
+            onDismiss = { confirmDelete = false },
+        )
+    }
+    ManagementErrorDialog(message = state.error?.message, onDismiss = vm::clearError)
+
+    if (!state.permissions.canEditAnnouncement(authorId)) return emptyList()
+    return listOfNotNull(
+        onEdit?.let { edit -> BarAction(Icons.Filled.Edit, strings.edit, enabled = !state.isWorking) { edit(announcementId) } },
+        BarAction(Icons.Filled.Delete, strings.delete, enabled = !state.isWorking) { confirmDelete = true },
+    )
+}
+
 /** "Trainer mode" / "Administrator mode" label, shown only to users who can manage content. */
 @Composable
 fun ManagementModeBadge(modifier: Modifier = Modifier) {
@@ -209,51 +317,58 @@ fun ManageOverflowMenu(
         IconButton(onClick = { expanded = true }, enabled = enabled) {
             Icon(Icons.Filled.MoreVert, contentDescription = strings.manage)
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            if (onEdit != null) {
+        PlatformDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            title = strings.manage,
+            items = listOfNotNull(
+                onEdit?.let { edit -> MenuItem(strings.edit) { expanded = false; edit() } },
+                MenuItem(if (isCancelled) strings.restoreEvent else strings.cancelEvent) { expanded = false; onToggleCancelled() },
+                MenuItem(strings.delete, destructive = true) { expanded = false; onDelete() },
+            ),
+        ) {
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                if (onEdit != null) {
+                    DropdownMenuItem(
+                        text = { Text(strings.edit) },
+                        leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                        onClick = { expanded = false; onEdit() },
+                    )
+                }
                 DropdownMenuItem(
-                    text = { Text(strings.edit) },
-                    leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
-                    onClick = { expanded = false; onEdit() },
+                    text = { Text(if (isCancelled) strings.restoreEvent else strings.cancelEvent) },
+                    leadingIcon = { Icon(if (isCancelled) Icons.Filled.Restore else Icons.Filled.EventBusy, contentDescription = null) },
+                    onClick = { expanded = false; onToggleCancelled() },
+                )
+                DropdownMenuItem(
+                    text = { Text(strings.delete, color = MaterialTheme.colorScheme.error) },
+                    leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                    onClick = { expanded = false; onDelete() },
                 )
             }
-            DropdownMenuItem(
-                text = { Text(if (isCancelled) strings.restoreEvent else strings.cancelEvent) },
-                leadingIcon = { Icon(if (isCancelled) Icons.Filled.Restore else Icons.Filled.EventBusy, contentDescription = null) },
-                onClick = { expanded = false; onToggleCancelled() },
-            )
-            DropdownMenuItem(
-                text = { Text(strings.delete, color = MaterialTheme.colorScheme.error) },
-                leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-                onClick = { expanded = false; onDelete() },
-            )
         }
     }
 }
 
 @Composable
 fun ConfirmDeleteDialog(title: String, text: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
+    PlatformAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(text) },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(AppStrings.current.management.delete, color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(AppStrings.current.commonActions.cancel) } },
+        title = title,
+        text = text,
+        confirm = DialogAction(AppStrings.current.management.delete, DialogActionStyle.Destructive, onClick = onConfirm),
+        dismiss = DialogAction(AppStrings.current.commonActions.cancel, onClick = onDismiss),
     )
 }
 
 @Composable
 private fun ManagementErrorDialog(message: String?, onDismiss: () -> Unit) {
     if (message == null) return
-    AlertDialog(
+    PlatformAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(AppStrings.current.commonActions.error) },
-        text = { Text(message) },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(AppStrings.current.commonActions.ok) } },
+        title = AppStrings.current.commonActions.error,
+        text = message,
+        confirm = DialogAction(AppStrings.current.commonActions.ok, onClick = onDismiss),
     )
 }
 

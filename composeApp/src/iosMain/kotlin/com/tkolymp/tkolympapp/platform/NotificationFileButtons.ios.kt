@@ -1,24 +1,16 @@
 package com.tkolymp.tkolympapp.platform
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
 import com.tkolymp.shared.language.AppStrings
+import com.tkolymp.tkolympapp.components.platform.MenuItem
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.launch
 import platform.Foundation.NSData
 import platform.Foundation.NSDocumentDirectory
-import platform.Foundation.NSFileManager
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSString
 import platform.Foundation.NSURL
@@ -28,86 +20,67 @@ import platform.Foundation.create
 import platform.Foundation.dataUsingEncoding
 import platform.Foundation.writeToURL
 import platform.UIKit.UIActivityViewController
-import platform.UIKit.UIApplication
+import platform.UIKit.UIDocumentPickerDelegateProtocol
 import platform.UIKit.UIDocumentPickerViewController
+import platform.UniformTypeIdentifiers.UTTypeJSON
+import platform.darwin.NSObject
+
+/** Receives the picked file. Held by the composition: UIDocumentPickerViewController keeps its delegate weakly. */
+private class JsonPickerDelegate(var onPicked: (NSURL) -> Unit) : NSObject(), UIDocumentPickerDelegateProtocol {
+    override fun documentPicker(controller: UIDocumentPickerViewController, didPickDocumentsAtURLs: List<*>) {
+        (didPickDocumentsAtURLs.firstOrNull() as? NSURL)?.let(onPicked)
+    }
+}
 
 @OptIn(ExperimentalForeignApi::class)
 @Composable
-actual fun NotificationExportImportButton(
+actual fun rememberNotificationFileMenu(
     onGetExportJson: () -> String,
     onImportJson: (String) -> Unit,
     onMessage: (String) -> Unit
-) {
-    var menuExpanded by remember { mutableStateOf(false) }
+): List<MenuItem> {
     val scope = rememberCoroutineScope()
+    val currentExport by rememberUpdatedState(onGetExportJson)
+    val currentImport by rememberUpdatedState(onImportJson)
+    val currentMessage by rememberUpdatedState(onMessage)
+    val pickerDelegate = remember {
+        JsonPickerDelegate { url ->
+            scope.launch {
+                try {
+                    url.startAccessingSecurityScopedResource()
+                    val data = NSData.create(contentsOfURL = url)
+                    url.stopAccessingSecurityScopedResource()
+                    val str = data?.let { NSString.create(it, NSUTF8StringEncoding)?.toString() } ?: return@launch
+                    currentImport(str)
+                } catch (_: Exception) {
+                    currentMessage(AppStrings.current.importExport.importFailed)
+                }
+            }
+        }
+    }
 
-    IconButton(onClick = { menuExpanded = true }) {
-        Icon(Icons.Default.MoreVert, contentDescription = "Více")
-    }
-    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-        DropdownMenuItem(
-            text = { Text(AppStrings.current.importExport.exportJson) },
-            onClick = {
-                menuExpanded = false
-                scope.launch {
-                    try {
-                        val jsonStr = onGetExportJson()
-                        val data = (jsonStr as NSString).dataUsingEncoding(NSUTF8StringEncoding) ?: return@launch
-                        val tmpDir = NSSearchPathForDirectoriesInDomains(
-                            NSDocumentDirectory, NSUserDomainMask, true
-                        ).firstOrNull() as? String ?: return@launch
-                        val filePath = "$tmpDir/notification_settings.json"
-                        data.writeToURL(
-                            NSURL.fileURLWithPath(filePath),
-                            atomically = true
-                        )
-                        val fileUrl = NSURL.fileURLWithPath(filePath)
-                        val activityVc = UIActivityViewController(
-                            activityItems = listOf(fileUrl),
-                            applicationActivities = null
-                        )
-                        UIApplication.sharedApplication.keyWindow?.rootViewController
-                            ?.presentViewController(activityVc, animated = true, completion = null)
-                        onMessage(AppStrings.current.importExport.exportSuccessful)
-                    } catch (_: Exception) {
-                        onMessage(AppStrings.current.importExport.exportFailed)
-                    }
+    val strings = AppStrings.current.importExport
+    return listOf(
+        MenuItem(strings.exportJson) {
+            scope.launch {
+                try {
+                    val data = (currentExport() as NSString).dataUsingEncoding(NSUTF8StringEncoding) ?: return@launch
+                    val dir = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).firstOrNull() as? String
+                        ?: return@launch
+                    val fileUrl = NSURL.fileURLWithPath("$dir/notification_settings.json")
+                    data.writeToURL(fileUrl, atomically = true)
+                    val share = UIActivityViewController(activityItems = listOf(fileUrl), applicationActivities = null)
+                    topViewController()?.presentViewController(share, animated = true, completion = null)
+                    currentMessage(AppStrings.current.importExport.exportSuccessful)
+                } catch (_: Exception) {
+                    currentMessage(AppStrings.current.importExport.exportFailed)
                 }
             }
-        )
-        DropdownMenuItem(
-            text = { Text(AppStrings.current.importExport.importJson) },
-            onClick = {
-                menuExpanded = false
-                val picker = UIDocumentPickerViewController(
-                    forOpeningContentTypes = listOf(
-                        platform.UniformTypeIdentifiers.UTTypeJSON
-                    )
-                )
-                val delegate = object : platform.darwin.NSObject(),
-                    platform.UIKit.UIDocumentPickerDelegateProtocol {
-                    override fun documentPicker(
-                        controller: UIDocumentPickerViewController,
-                        didPickDocumentsAtURLs: List<*>
-                    ) {
-                        val url = didPickDocumentsAtURLs.firstOrNull() as? NSURL ?: return
-                        scope.launch {
-                            try {
-                                url.startAccessingSecurityScopedResource()
-                                val data = NSData.create(contentsOfURL = url) ?: return@launch
-                                val str = NSString.create(data, NSUTF8StringEncoding)?.toString() ?: return@launch
-                                url.stopAccessingSecurityScopedResource()
-                                onImportJson(str)
-                            } catch (_: Exception) {
-                                onMessage(AppStrings.current.importExport.importFailed)
-                            }
-                        }
-                    }
-                }
-                picker.delegate = delegate
-                UIApplication.sharedApplication.keyWindow?.rootViewController
-                    ?.presentViewController(picker, animated = true, completion = null)
-            }
-        )
-    }
+        },
+        MenuItem(strings.importJson) {
+            val picker = UIDocumentPickerViewController(forOpeningContentTypes = listOf(UTTypeJSON))
+            picker.delegate = pickerDelegate
+            topViewController()?.presentViewController(picker, animated = true, completion = null)
+        },
+    )
 }

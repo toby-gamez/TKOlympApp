@@ -1,5 +1,10 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.components.DropdownTrailingIcon
+import com.tkolymp.tkolympapp.components.platform.MenuItem
+import com.tkolymp.tkolympapp.components.platform.PlatformDropdownMenu
+import com.tkolymp.tkolympapp.components.BarAction
+import com.tkolymp.tkolympapp.components.PlatformTopBar
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonForm
 import com.tkolymp.tkolympapp.components.cardLineBorder
 import com.tkolymp.tkolympapp.components.surfaceCardColors
@@ -19,15 +24,15 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
+import com.tkolymp.tkolympapp.components.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.tkolymp.tkolympapp.components.FilterChip
+import com.tkolymp.tkolympapp.components.Icon
+import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.tkolymp.tkolympapp.components.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -94,22 +99,12 @@ fun EventEditScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(if (state.isEditing) strings.editEvent else strings.newEvent) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = AppStrings.current.commonActions.back)
-                    }
-                },
-                actions = {
-                    if (state.isSaving) {
-                        CircularProgressIndicator(modifier = Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
-                    } else {
-                        IconButton(onClick = { viewModel.save(descriptionEditor.currentHtml()) }, enabled = !state.isLoading) {
-                            Icon(Icons.Filled.Check, contentDescription = AppStrings.current.commonActions.save)
-                        }
-                    }
-                },
+            PlatformTopBar(
+                title = if (state.isEditing) strings.editEvent else strings.newEvent,
+                onBack = onBack,
+                actions = listOf(
+                    BarAction(Icons.Filled.Check, AppStrings.current.commonActions.save, enabled = !state.isLoading && !state.isSaving) { viewModel.save(descriptionEditor.currentHtml()) }
+                )
             )
         },
     ) { padding ->
@@ -178,19 +173,26 @@ fun EventEditScreen(
                             singleLine = true,
                             label = { Text(strings.location) },
                             leadingIcon = { Icon(Icons.Filled.Place, contentDescription = null) },
-                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = locationExpanded) },
+                            trailingIcon = { DropdownTrailingIcon(expanded = locationExpanded) },
                             modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
                         )
-                        ExposedDropdownMenu(expanded = locationExpanded, onDismissRequest = { locationExpanded = false }) {
-                            DropdownMenuItem(
-                                text = { Text(strings.noLocation) },
-                                onClick = { viewModel.updateDraft { it.copy(locationId = null) }; locationExpanded = false },
-                            )
-                            state.options.locations.forEach { loc ->
+                        PlatformDropdownMenu(
+                            expanded = locationExpanded,
+                            onDismissRequest = { locationExpanded = false },
+                            items = listOf(MenuItem(strings.noLocation) { viewModel.updateDraft { it.copy(locationId = null) }; locationExpanded = false }) +
+                                state.options.locations.map { loc -> MenuItem(loc.name) { viewModel.updateDraft { it.copy(locationId = loc.id) }; locationExpanded = false } },
+                        ) {
+                            ExposedDropdownMenu(expanded = locationExpanded, onDismissRequest = { locationExpanded = false }) {
                                 DropdownMenuItem(
-                                    text = { Text(loc.name) },
-                                    onClick = { viewModel.updateDraft { it.copy(locationId = loc.id) }; locationExpanded = false },
+                                    text = { Text(strings.noLocation) },
+                                    onClick = { viewModel.updateDraft { it.copy(locationId = null) }; locationExpanded = false },
                                 )
+                                state.options.locations.forEach { loc ->
+                                    DropdownMenuItem(
+                                        text = { Text(loc.name) },
+                                        onClick = { viewModel.updateDraft { it.copy(locationId = loc.id) }; locationExpanded = false },
+                                    )
+                                }
                             }
                         }
                     }

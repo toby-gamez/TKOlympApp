@@ -21,10 +21,10 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Card
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import com.tkolymp.tkolympapp.components.HorizontalDivider
+import com.tkolymp.tkolympapp.components.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TextButton
+import com.tkolymp.tkolympapp.components.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.clickable

@@ -1,5 +1,6 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.components.PlatformTopBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,7 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
+import com.tkolymp.tkolympapp.components.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -107,7 +108,7 @@ fun NotificationRuleEditScreen(ruleId: String?, onBack: () -> Unit = {}) {
 
     Scaffold(
         topBar = {
-            AppTopBar(
+            PlatformTopBar(
                 title = if (ruleId == null) strings.notifications.addRule else strings.notifications.editRuleTitle,
                 onBack = onBack
             )

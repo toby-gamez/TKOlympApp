@@ -1,5 +1,7 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.components.platform.PlatformSwitch
+import com.tkolymp.tkolympapp.components.PlatformTopBar
 import androidx.compose.ui.unit.sp
 import com.tkolymp.tkolympapp.components.AppTopBar
 import com.tkolymp.tkolympapp.components.SegmentedToggle
@@ -47,11 +49,11 @@ import androidx.compose.material.icons.filled.ViewWeek
 import androidx.compose.material3.AlertDialog
 import com.tkolymp.tkolympapp.components.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
+import com.tkolymp.tkolympapp.components.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.IconButton
+import com.tkolymp.tkolympapp.components.Icon
+import com.tkolymp.tkolympapp.components.LinearProgressIndicator
+import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -122,7 +124,7 @@ fun SettingsScreen(
 
     Scaffold(
         topBar = {
-            AppTopBar(title = s.title, onBack = onBack)
+            PlatformTopBar(title = s.title, onBack = onBack)
         }
     ) { innerPadding ->
         Column(
@@ -643,7 +645,7 @@ private fun PrivacySettingsSection(
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 // Row handles the toggle (one accessible switch node), so the Switch itself is not clickable.
-                Switch(checked = errorReportingEnabled, onCheckedChange = null)
+                PlatformSwitch(checked = errorReportingEnabled, onCheckedChange = null)
             }
         }
         Card(

@@ -1,6 +1,11 @@
 package com.tkolymp.tkolympapp.screens
 
 // rememberDatePickerState imported above
+import com.tkolymp.tkolympapp.components.SegmentedToggle
+import com.tkolymp.tkolympapp.ui.theme.isAppleStyle
+import com.tkolymp.tkolympapp.components.platform.PlatformDatePickerDialog
+import com.tkolymp.tkolympapp.components.platform.PlatformTimePickerDialog
+import com.tkolymp.tkolympapp.components.PlatformTopBar
 import com.tkolymp.tkolympapp.components.cardLineBorder
 import com.tkolymp.tkolympapp.components.surfaceCardColors
 import androidx.compose.foundation.layout.Arrangement
@@ -16,14 +21,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Event
 import com.tkolymp.tkolympapp.components.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
+import com.tkolymp.tkolympapp.components.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import com.tkolymp.tkolympapp.components.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.tkolymp.tkolympapp.components.Icon
+import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.tkolymp.tkolympapp.components.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -110,10 +115,7 @@ fun PersonalEventEditScreen(eventId: String? = null, onSaved: () -> Unit = {}, o
     }
 
     Scaffold(topBar = {
-        TopAppBar(
-            title = { Text(if (eventId.isNullOrBlank()) AppStrings.current.personalEvents.newTraining else AppStrings.current.personalEvents.editTraining) },
-            navigationIcon = { IconButton(onClick = onBack) { Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = AppStrings.current.commonActions.back) } }
-        )
+        PlatformTopBar(title = if (eventId.isNullOrBlank()) AppStrings.current.personalEvents.newTraining else AppStrings.current.personalEvents.editTraining, onBack = onBack)
     }) { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding).settleIn().padding(horizontal = 12.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val focusManager = LocalFocusManager.current
@@ -128,20 +130,36 @@ fun PersonalEventEditScreen(eventId: String? = null, onSaved: () -> Unit = {}, o
                     )
 
                     Text(AppStrings.current.personalEvents.trainingTypeLabel, style = MaterialTheme.typography.bodyMedium)
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    if (isAppleStyle) {
+                        // iOS: native segmented control (UISegmentedControl) instead of Material segmented buttons.
                         val types = listOf(TrainingType.STT, TrainingType.LAT, TrainingType.GENERAL)
-                        val labels = listOf(
-                            AppStrings.current.personalEvents.trainingTypeSTT,
-                            AppStrings.current.personalEvents.trainingTypeLAT,
-                            AppStrings.current.personalEvents.trainingTypeGeneral
+                        SegmentedToggle(
+                            labels = listOf(
+                                AppStrings.current.personalEvents.trainingTypeSTT,
+                                AppStrings.current.personalEvents.trainingTypeLAT,
+                                AppStrings.current.personalEvents.trainingTypeGeneral
+                            ),
+                            selectedIndex = types.indexOf(trainingType.value),
+                            onSelect = { i -> trainingType.value = types[i] },
+                            fillWidth = true,
+                            modifier = Modifier.fillMaxWidth()
                         )
-                        types.forEachIndexed { index, t ->
-                            SegmentedButton(
-                                selected = (trainingType.value == t),
-                                onClick = { trainingType.value = t },
-                                shape = SegmentedButtonDefaults.itemShape(index = index, count = types.size),
-                                icon = {}
-                            ) { Text(labels[index], style = MaterialTheme.typography.labelSmall) }
+                    } else {
+                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                            val types = listOf(TrainingType.STT, TrainingType.LAT, TrainingType.GENERAL)
+                            val labels = listOf(
+                                AppStrings.current.personalEvents.trainingTypeSTT,
+                                AppStrings.current.personalEvents.trainingTypeLAT,
+                                AppStrings.current.personalEvents.trainingTypeGeneral
+                            )
+                            types.forEachIndexed { index, t ->
+                                SegmentedButton(
+                                    selected = (trainingType.value == t),
+                                    onClick = { trainingType.value = t },
+                                    shape = SegmentedButtonDefaults.itemShape(index = index, count = types.size),
+                                    icon = {}
+                                ) { Text(labels[index], style = MaterialTheme.typography.labelSmall) }
+                            }
                         }
                     }
 
@@ -157,21 +175,32 @@ fun PersonalEventEditScreen(eventId: String? = null, onSaved: () -> Unit = {}, o
                         leadingIcon = { Icon(imageVector = Icons.Default.AccessTime, contentDescription = null) }
                     )
                     if (showStartTimePicker) {
-                        val t = try { kotlin.time.Instant.parse(startIso.value).toLocalDateTime(TimeZone.currentSystemDefault()).time } catch (_: Exception) { LocalTime(0,0) }
-                        val timeState = rememberTimePickerState(initialHour = t.hour, initialMinute = t.minute)
-                        androidx.compose.material3.AlertDialog(
-                            onDismissRequest = { showStartTimePicker = false },
-                            confirmButton = {
-                                Button(onClick = {
-                                    val h = timeState.hour; val m = timeState.minute
-                                    val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
-                                    val iso = LocalDateTime(today, LocalTime(h,m)).toInstant(TimeZone.currentSystemDefault()).toString()
-                                    startIso.value = iso
-                                    showStartTimePicker = false
-                                }) { Text(AppStrings.current.ok) }
-                            },
-                            text = { TimePicker(state = timeState) }
-                        )
+                        PlatformTimePickerDialog(
+                        initialHour = (try { kotlin.time.Instant.parse(startIso.value).toLocalDateTime(TimeZone.currentSystemDefault()).time } catch (_: Exception) { LocalTime(0,0) }).hour,
+                        initialMinute = (try { kotlin.time.Instant.parse(startIso.value).toLocalDateTime(TimeZone.currentSystemDefault()).time } catch (_: Exception) { LocalTime(0,0) }).minute,
+                        onConfirm = { h, m ->
+                            val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
+                            startIso.value = LocalDateTime(today, LocalTime(h, m)).toInstant(TimeZone.currentSystemDefault()).toString()
+                            showStartTimePicker = false
+                        },
+                        onDismiss = { showStartTimePicker = false },
+                    ) {
+                            val t = try { kotlin.time.Instant.parse(startIso.value).toLocalDateTime(TimeZone.currentSystemDefault()).time } catch (_: Exception) { LocalTime(0,0) }
+                            val timeState = rememberTimePickerState(initialHour = t.hour, initialMinute = t.minute)
+                            androidx.compose.material3.AlertDialog(
+                                onDismissRequest = { showStartTimePicker = false },
+                                confirmButton = {
+                                    Button(onClick = {
+                                        val h = timeState.hour; val m = timeState.minute
+                                        val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
+                                        val iso = LocalDateTime(today, LocalTime(h,m)).toInstant(TimeZone.currentSystemDefault()).toString()
+                                        startIso.value = iso
+                                        showStartTimePicker = false
+                                    }) { Text(AppStrings.current.ok) }
+                                },
+                                text = { TimePicker(state = timeState) }
+                            )
+                        }
                     }
 
                     OutlinedTextField(
@@ -186,21 +215,32 @@ fun PersonalEventEditScreen(eventId: String? = null, onSaved: () -> Unit = {}, o
                         leadingIcon = { Icon(imageVector = Icons.Default.AccessTime, contentDescription = null) }
                     )
                     if (showEndTimePicker) {
-                        val t2 = try { Instant.parse(endIso.value).toLocalDateTime(TimeZone.currentSystemDefault()).time } catch (_: Exception) { LocalTime(0,0) }
-                        val timeState2 = rememberTimePickerState(initialHour = t2.hour, initialMinute = t2.minute)
-                        androidx.compose.material3.AlertDialog(
-                            onDismissRequest = { showEndTimePicker = false },
-                            confirmButton = {
-                                Button(onClick = {
-                                    val h = timeState2.hour; val m = timeState2.minute
-                                    val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
-                                    val iso = LocalDateTime(today, LocalTime(h,m)).toInstant(TimeZone.currentSystemDefault()).toString()
-                                    endIso.value = iso
-                                    showEndTimePicker = false
-                                }) { Text(AppStrings.current.ok) }
-                            },
-                            text = { TimePicker(state = timeState2) }
-                        )
+                        PlatformTimePickerDialog(
+                        initialHour = (try { Instant.parse(endIso.value).toLocalDateTime(TimeZone.currentSystemDefault()).time } catch (_: Exception) { LocalTime(0,0) }).hour,
+                        initialMinute = (try { Instant.parse(endIso.value).toLocalDateTime(TimeZone.currentSystemDefault()).time } catch (_: Exception) { LocalTime(0,0) }).minute,
+                        onConfirm = { h, m ->
+                            val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
+                            endIso.value = LocalDateTime(today, LocalTime(h, m)).toInstant(TimeZone.currentSystemDefault()).toString()
+                            showEndTimePicker = false
+                        },
+                        onDismiss = { showEndTimePicker = false },
+                    ) {
+                            val t2 = try { Instant.parse(endIso.value).toLocalDateTime(TimeZone.currentSystemDefault()).time } catch (_: Exception) { LocalTime(0,0) }
+                            val timeState2 = rememberTimePickerState(initialHour = t2.hour, initialMinute = t2.minute)
+                            androidx.compose.material3.AlertDialog(
+                                onDismissRequest = { showEndTimePicker = false },
+                                confirmButton = {
+                                    Button(onClick = {
+                                        val h = timeState2.hour; val m = timeState2.minute
+                                        val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
+                                        val iso = LocalDateTime(today, LocalTime(h,m)).toInstant(TimeZone.currentSystemDefault()).toString()
+                                        endIso.value = iso
+                                        showEndTimePicker = false
+                                    }) { Text(AppStrings.current.ok) }
+                                },
+                                text = { TimePicker(state = timeState2) }
+                            )
+                        }
                     }
 
                     Text(AppStrings.current.personalEvents.weekday)
@@ -281,16 +321,25 @@ fun PersonalEventEditScreen(eventId: String? = null, onSaved: () -> Unit = {}, o
                             )
                         }
                         if (showRecurrenceStartDatePicker) {
-                            DatePickerDialog(onDismissRequest = { showRecurrenceStartDatePicker = false }, confirmButton = {
-                                Button(onClick = {
-                                    val selMillis = recStartState.selectedDateMillis
-                                    if (selMillis != null) {
-                                        val sel = Instant.fromEpochMilliseconds(selMillis).toLocalDateTime(TimeZone.currentSystemDefault()).date
-                                        recurrenceStartIso.value = LocalDateTime(sel, LocalTime(0,0)).toInstant(TimeZone.currentSystemDefault()).toString()
-                                    }
-                                    showRecurrenceStartDatePicker = false
-                                }) { Text(AppStrings.current.ok) }
-                            }) { DatePicker(state = recStartState) }
+                            PlatformDatePickerDialog(
+                            initialDate = recStartDate,
+                            onConfirm = { sel ->
+                                recurrenceStartIso.value = LocalDateTime(sel, LocalTime(0,0)).toInstant(TimeZone.currentSystemDefault()).toString()
+                                showRecurrenceStartDatePicker = false
+                            },
+                            onDismiss = { showRecurrenceStartDatePicker = false },
+                        ) {
+                                DatePickerDialog(onDismissRequest = { showRecurrenceStartDatePicker = false }, confirmButton = {
+                                    Button(onClick = {
+                                        val selMillis = recStartState.selectedDateMillis
+                                        if (selMillis != null) {
+                                            val sel = Instant.fromEpochMilliseconds(selMillis).toLocalDateTime(TimeZone.currentSystemDefault()).date
+                                            recurrenceStartIso.value = LocalDateTime(sel, LocalTime(0,0)).toInstant(TimeZone.currentSystemDefault()).toString()
+                                        }
+                                        showRecurrenceStartDatePicker = false
+                                    }) { Text(AppStrings.current.ok) }
+                                }) { DatePicker(state = recStartState) }
+                            }
                         }
 
                         val recEndDate = try { if (recurrenceEndIso.value.isBlank()) null else Instant.parse(recurrenceEndIso.value).toLocalDateTime(TimeZone.currentSystemDefault()).date } catch (_: Exception) { null }
@@ -316,16 +365,25 @@ fun PersonalEventEditScreen(eventId: String? = null, onSaved: () -> Unit = {}, o
                             )
                         }
                         if (showRecurrenceEndDatePicker) {
-                            DatePickerDialog(onDismissRequest = { showRecurrenceEndDatePicker = false }, confirmButton = {
-                                Button(onClick = {
-                                    val selMillis = recEndState.selectedDateMillis
-                                    if (selMillis != null) {
-                                        val sel = Instant.fromEpochMilliseconds(selMillis).toLocalDateTime(TimeZone.currentSystemDefault()).date
-                                        recurrenceEndIso.value = LocalDateTime(sel, LocalTime(0,0)).toInstant(TimeZone.currentSystemDefault()).toString()
-                                    }
-                                    showRecurrenceEndDatePicker = false
-                                }) { Text(AppStrings.current.ok) }
-                            }) { DatePicker(state = recEndState) }
+                            PlatformDatePickerDialog(
+                            initialDate = recEndDate,
+                            onConfirm = { sel ->
+                                recurrenceEndIso.value = LocalDateTime(sel, LocalTime(0,0)).toInstant(TimeZone.currentSystemDefault()).toString()
+                                showRecurrenceEndDatePicker = false
+                            },
+                            onDismiss = { showRecurrenceEndDatePicker = false },
+                        ) {
+                                DatePickerDialog(onDismissRequest = { showRecurrenceEndDatePicker = false }, confirmButton = {
+                                    Button(onClick = {
+                                        val selMillis = recEndState.selectedDateMillis
+                                        if (selMillis != null) {
+                                            val sel = Instant.fromEpochMilliseconds(selMillis).toLocalDateTime(TimeZone.currentSystemDefault()).date
+                                            recurrenceEndIso.value = LocalDateTime(sel, LocalTime(0,0)).toInstant(TimeZone.currentSystemDefault()).toString()
+                                        }
+                                        showRecurrenceEndDatePicker = false
+                                    }) { Text(AppStrings.current.ok) }
+                                }) { DatePicker(state = recEndState) }
+                            }
                         }
                     }
                 }

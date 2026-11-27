@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.tkolymp.tkolympapp.ui.theme.BrandLightPrimary
+import com.tkolymp.tkolympapp.ui.theme.isAppleStyle
 import com.tkolymp.tkolympapp.util.cozyPress
 
 /**
@@ -34,6 +35,18 @@ fun Button(
     contentPadding: PaddingValues = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
     content: @Composable RowScope.() -> Unit
 ) {
+    if (isAppleStyle) {
+        // iOS `.borderedProminent` large capsule: same colours, dims on press instead of a ripple.
+        AppleButtonFrame(
+            onClick = onClick,
+            modifier = modifier.heightIn(min = 50.dp),
+            enabled = enabled,
+            container = if (enabled) colors.containerColor else colors.disabledContainerColor,
+            contentColor = if (enabled) colors.contentColor else colors.disabledContentColor,
+            content = content
+        )
+        return
+    }
     androidx.compose.material3.Button(
         onClick = onClick,
         modifier = modifier.heightIn(min = 50.dp).cozyPress(0.97f, enabled),

@@ -1,5 +1,11 @@
 package com.tkolymp.tkolympapp.components
 
+import com.tkolymp.tkolympapp.ui.theme.isAppleStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.pager.HorizontalPager
@@ -36,7 +42,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material3.Card
-import androidx.compose.material3.Icon
+import com.tkolymp.tkolympapp.components.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.animation.AnimatedVisibility
@@ -164,11 +170,21 @@ fun WeekStrip(days: List<WeekDayCell>, onSelect: (Int) -> Unit, modifier: Modifi
 internal fun BrandPrimary(): Color = com.tkolymp.tkolympapp.ui.theme.BrandLightPrimary
 
 /**
- * iOS-style segmented control: grey track, white (surface) selected segment.
+ * Segmented control. iOS renders a stock `UISegmentedControl`; Android draws [ComposeSegmentedToggle].
  * With [fillWidth] the segments split the available width equally (needs a bounded width, so not inside a scrolling row).
  */
 @Composable
 fun SegmentedToggle(
+    labels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    fillWidth: Boolean = false
+) = com.tkolymp.tkolympapp.components.platform.PlatformSegmentedControl(labels, selectedIndex, onSelect, modifier, fillWidth)
+
+/** iOS-style segmented control drawn in Compose: grey track, white (surface) selected segment. */
+@Composable
+fun ComposeSegmentedToggle(
     labels: List<String>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
@@ -226,6 +242,14 @@ fun SegmentedToggle(
 @Composable
 fun FilterButton(label: String, activeCount: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val active = activeCount > 0
+    if (isAppleStyle) {
+        AppleCapsule(selected = active, onClick = onClick, modifier = modifier) {
+            Icon(Icons.Filled.Tune, contentDescription = null, modifier = Modifier.size(17.dp))
+            Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            if (active) Text(activeCount.toString(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+        }
+        return
+    }
     Row(
         modifier = modifier
             .heightIn(min = 34.dp)
@@ -263,6 +287,15 @@ fun QuickChip(
     enabled: Boolean = true,
     leading: (@Composable () -> Unit)? = null
 ) {
+    if (isAppleStyle) {
+        // Apple toggle buttons show state with the fill alone: no checkmark, no outline.
+        AppleCapsule(selected = selected, onClick = onClick, modifier = modifier, enabled = enabled) {
+            leading?.invoke()
+            Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1)
+            if (removable) Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(14.dp))
+        }
+        return
+    }
     val tint = MaterialTheme.colorScheme.tertiaryContainer
     val fg = if (selected) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurface
     Row(
@@ -553,6 +586,14 @@ fun SheetChip(
     modifier: Modifier = Modifier,
     leading: (@Composable () -> Unit)? = null
 ) {
+    if (isAppleStyle) {
+        AppleCapsule(selected = selected, onClick = onClick, modifier = modifier, minHeight = 36.dp) {
+            leading?.invoke()
+            Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1)
+            Text(count.toString(), style = MaterialTheme.typography.bodySmall, color = LocalContentColor.current.copy(alpha = 0.6f))
+        }
+        return
+    }
     val shape = RoundedCornerShape(10.dp)
     val fg = if (selected) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurface
     Row(
@@ -609,3 +650,39 @@ fun SecondaryPillButton(text: String, onClick: () -> Unit, modifier: Modifier = 
         }
     }
 }
+
+/**
+ * iOS toggle/filter capsule (Apple style for chips): borderless system-grey fill, brand red with white
+ * content when [selected], press dims like UIKit buttons. Content colour comes via LocalContentColor.
+ */
+@Composable
+internal fun AppleCapsule(
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    minHeight: Dp = 34.dp,
+    content: @Composable RowScope.() -> Unit
+) {
+    val background = if (selected) BrandPrimary() else appleFill()
+    val foreground = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
+    CompositionLocalProvider(LocalContentColor provides foreground) {
+        Row(
+            modifier = modifier
+                .heightIn(min = minHeight)
+                .alpha(if (enabled) 1f else 0.4f)
+                .clip(CircleShape)
+                .background(background)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            content = content
+        )
+    }
+}
+
+/** UIKit `tertiarySystemFill`: the neutral fill behind iOS capsule buttons and search fields. */
+@Composable
+internal fun appleFill(): Color =
+    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0x3D767680) else Color(0x1F767680)

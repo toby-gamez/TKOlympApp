@@ -1,5 +1,6 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.components.PlatformTopBar
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonDetail
 import com.tkolymp.tkolympapp.components.cardLineBorder
 import com.tkolymp.tkolympapp.components.surfaceCardColors
@@ -23,11 +24,11 @@ import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.tkolymp.tkolympapp.components.Icon
+import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SuggestionChip
+import com.tkolymp.tkolympapp.components.SuggestionChip
 import androidx.compose.material3.Text
 import com.tkolymp.tkolympapp.components.TopAppBar
 import androidx.compose.runtime.Composable
@@ -76,14 +77,7 @@ fun CohortScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(cohort?.name ?: AppStrings.current.otherScreen.trainingGroups) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = AppStrings.current.commonActions.back)
-                    }
-                }
-            )
+            PlatformTopBar(title = cohort?.name ?: AppStrings.current.otherScreen.trainingGroups, onBack = onBack)
         }
     ) { padding ->
         SwipeToReload(

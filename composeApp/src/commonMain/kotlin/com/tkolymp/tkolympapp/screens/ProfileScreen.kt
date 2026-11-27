@@ -1,6 +1,9 @@
 package com.tkolymp.tkolympapp.screens
 
 // Biometric support removed — no FragmentActivity import
+import com.tkolymp.tkolympapp.components.platform.DialogAction
+import com.tkolymp.tkolympapp.components.platform.PlatformAlertDialog
+import com.tkolymp.tkolympapp.components.PlatformTopBar
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.text.font.FontWeight
@@ -46,13 +49,13 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.ElevatedSuggestionChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.tkolymp.tkolympapp.components.HorizontalDivider
+import com.tkolymp.tkolympapp.components.Icon
+import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.TopAppBar
 import androidx.compose.runtime.Composable
 import com.tkolymp.tkolympapp.util.SkeletonCrossfade
@@ -153,16 +156,7 @@ fun ProfileScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(AppStrings.current.profile.myProfile) },
-                navigationIcon = {
-                    onBack?.let {
-                        IconButton(onClick = it) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = AppStrings.current.commonActions.back)
-                        }
-                    }
-                }
-            )
+            PlatformTopBar(title = AppStrings.current.profile.myProfile, onBack = onBack)
         }
     ) { padding ->
         SwipeToReload(
@@ -558,22 +552,18 @@ fun ProfileScreen(
                 var showLogoutConfirm by remember { mutableStateOf(false) }
 
                 if (showLogoutConfirm) {
-                    AlertDialog(
+                    PlatformAlertDialog(
                         onDismissRequest = { showLogoutConfirm = false },
-                        title = { Text(AppStrings.current.commonActions.logout) },
-                        text = { Text(AppStrings.current.commonActions.confirmLogoutText) },
-                        confirmButton = {
-                            Button(onClick = {
-                                showLogoutConfirm = false
-                                scope.launch {
-                                    profileViewModel.logout()
-                                    onLogout()
-                                }
-                            }) { Text(AppStrings.current.commonActions.logout) }
+                        title = AppStrings.current.commonActions.logout,
+                        text = AppStrings.current.commonActions.confirmLogoutText,
+                        confirm = DialogAction(AppStrings.current.commonActions.logout, prominent = true) {
+                            showLogoutConfirm = false
+                            scope.launch {
+                                profileViewModel.logout()
+                                onLogout()
+                            }
                         },
-                        dismissButton = {
-                            TextButton(onClick = { showLogoutConfirm = false }) { Text(AppStrings.current.commonActions.cancel) }
-                        }
+                        dismiss = DialogAction(AppStrings.current.commonActions.cancel) { showLogoutConfirm = false }
                     )
                 }
 

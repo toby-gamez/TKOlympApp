@@ -1,5 +1,6 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.components.PlatformTopBar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -36,10 +37,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import com.tkolymp.tkolympapp.components.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
+import com.tkolymp.tkolympapp.components.FilterChip
+import com.tkolymp.tkolympapp.components.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -99,7 +100,7 @@ fun LeaderboardScreen(onBack: () -> Unit = {}, onOpenPerson: ((String) -> Unit)?
     }
 
     Scaffold(
-        topBar = { AppTopBar(title = AppStrings.current.leaderboard.leaderboardTitle, onBack = onBack) }
+        topBar = { PlatformTopBar(title = AppStrings.current.leaderboard.leaderboardTitle, onBack = onBack) }
     ) { padding ->
         SwipeToReload(
             isRefreshing = state.isLoading,

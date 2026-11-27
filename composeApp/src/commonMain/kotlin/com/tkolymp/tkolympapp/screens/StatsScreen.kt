@@ -1,5 +1,7 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.components.BarAction
+import com.tkolymp.tkolympapp.components.PlatformTopBar
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonStats
 import com.tkolymp.tkolympapp.components.SegmentedToggle
 import androidx.compose.foundation.layout.Arrangement
@@ -19,10 +21,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
+import com.tkolymp.tkolympapp.components.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.tkolymp.tkolympapp.components.Icon
+import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
@@ -105,30 +107,13 @@ fun StatsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(if (compareMode) strings.seasonComparison else strings.statsTitle) },
-                navigationIcon = {
-                    IconButton(onClick = { if (compareMode) compareMode = false else onBack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = AppStrings.current.commonActions.back)
-                    }
-                },
-                actions = {
-                    if (!compareMode && totalSessions > 0) {
-                        IconButton(onClick = { showShareDialog = true }) {
-                            Icon(
-                                Icons.Default.Share,
-                                contentDescription = AppStrings.current.commonActions.options
-                            )
-                        }
-                    }
-                    IconButton(onClick = { compareMode = !compareMode }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.CompareArrows,
-                            contentDescription = strings.seasonComparison,
-                            tint = if (compareMode) MaterialTheme.colorScheme.primary else LocalContentColor.current
-                        )
-                    }
-                }
+            PlatformTopBar(
+                title = if (compareMode) strings.seasonComparison else strings.statsTitle,
+                onBack = { if (compareMode) compareMode = false else onBack() },
+                actions = listOfNotNull(
+                    if (!compareMode && totalSessions > 0) BarAction(Icons.Default.Share, AppStrings.current.commonActions.options) { showShareDialog = true } else null,
+                    BarAction(Icons.AutoMirrored.Filled.CompareArrows, strings.seasonComparison) { compareMode = !compareMode }
+                )
             )
         }
     ) { padding ->

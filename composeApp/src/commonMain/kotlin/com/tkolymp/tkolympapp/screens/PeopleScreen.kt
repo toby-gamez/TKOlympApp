@@ -2,6 +2,8 @@ package com.tkolymp.tkolympapp.screens
 
 // no manual refresh button
  
+import com.tkolymp.tkolympapp.components.BarAction
+import com.tkolymp.tkolympapp.components.PlatformTopBar
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
@@ -57,16 +59,16 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
+import com.tkolymp.tkolympapp.components.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.tkolymp.tkolympapp.components.FilterChip
+import com.tkolymp.tkolympapp.components.Icon
+import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
+import com.tkolymp.tkolympapp.components.TextButton
+import com.tkolymp.tkolympapp.components.TextField
 import com.tkolymp.tkolympapp.components.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -177,17 +179,13 @@ fun PeopleScreen(onPersonClick: (String) -> Unit = {}, onBack: () -> Unit = {}, 
     LaunchedEffect(state.people) { if (state.people.isNotEmpty()) cardsVisible = true }
 
     Scaffold(topBar = {
-        AppTopBar(
+        PlatformTopBar(
             title = AppStrings.current.otherScreen.people,
             onBack = onBack,
-            actions = {
-                IconButton(onClick = onBirthdayNotificationsClick) {
-                    Icon(imageVector = Icons.Filled.Notifications, contentDescription = AppStrings.current.notifications.birthdayNotificationsTitle)
-                }
-                IconButton(onClick = { showSearch = !showSearch }) {
-                    Icon(imageVector = Icons.Filled.Search, contentDescription = AppStrings.current.commonActions.search)
-                }
-            }
+            actions = listOf(
+                BarAction(Icons.Filled.Notifications, AppStrings.current.notifications.birthdayNotificationsTitle, onClick = onBirthdayNotificationsClick),
+                BarAction(Icons.Filled.Search, AppStrings.current.commonActions.search) { showSearch = !showSearch }
+            )
         )
     }) { padding ->
         val scope = rememberCoroutineScope()

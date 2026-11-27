@@ -1,5 +1,8 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.components.platform.MenuItem
+import com.tkolymp.tkolympapp.components.platform.PlatformDropdownMenu
+import com.tkolymp.tkolympapp.components.PlatformTopBar
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonList
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonRows
 import com.tkolymp.tkolympapp.components.AppTopBar
@@ -9,8 +12,8 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedButton
+import com.tkolymp.tkolympapp.components.FilterChip
+import com.tkolymp.tkolympapp.components.OutlinedButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,10 +44,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.CircularProgressIndicator
+import com.tkolymp.tkolympapp.components.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.tkolymp.tkolympapp.components.Icon
+import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -91,7 +94,7 @@ fun DanceOrganizationsScreen(
 
     Scaffold(
         topBar = {
-            AppTopBar(title = AppStrings.current.danceOrg.title, subtitle = AppStrings.current.danceOrg.dataTitle, onBack = onBack)
+            PlatformTopBar(title = AppStrings.current.danceOrg.title, subtitle = AppStrings.current.danceOrg.dataTitle, onBack = onBack)
         }
     ) { padding ->
         SwipeToReload(
@@ -294,9 +297,17 @@ private fun YearPicker(years: List<Int>, selected: Int?, allowAll: Boolean, onSe
         Text(strings.yearLabel, style = MaterialTheme.typography.bodyMedium)
         Box {
             OutlinedButton(onClick = { open = true }) { Text(selected?.toString() ?: strings.allYears) }
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                if (allowAll) DropdownMenuItem(text = { Text(strings.allYears) }, onClick = { open = false; onSelect(null) })
-                years.forEach { y -> DropdownMenuItem(text = { Text(y.toString()) }, onClick = { open = false; onSelect(y) }) }
+            PlatformDropdownMenu(
+                expanded = open,
+                onDismissRequest = { open = false },
+                title = strings.yearLabel,
+                items = (if (allowAll) listOf(MenuItem(strings.allYears) { open = false; onSelect(null) }) else emptyList()) +
+                    years.map { y -> MenuItem(y.toString()) { open = false; onSelect(y) } },
+            ) {
+                DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                    if (allowAll) DropdownMenuItem(text = { Text(strings.allYears) }, onClick = { open = false; onSelect(null) })
+                    years.forEach { y -> DropdownMenuItem(text = { Text(y.toString()) }, onClick = { open = false; onSelect(y) }) }
+                }
             }
         }
     }

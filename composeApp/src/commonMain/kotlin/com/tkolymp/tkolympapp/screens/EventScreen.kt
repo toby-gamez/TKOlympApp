@@ -1,5 +1,10 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.components.eventManageBarAction
+import com.tkolymp.tkolympapp.components.BarAction
+import com.tkolymp.tkolympapp.components.PlatformTopBar
+import com.tkolymp.tkolympapp.components.platform.DialogAction
+import com.tkolymp.tkolympapp.components.platform.PlatformAlertDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
@@ -94,23 +99,23 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.tkolymp.tkolympapp.components.HorizontalDivider
+import com.tkolymp.tkolympapp.components.Icon
+import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
+import com.tkolymp.tkolympapp.components.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.SuggestionChip
+import com.tkolymp.tkolympapp.components.SuggestionChip
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -228,34 +233,23 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             // The bar is the top of the red hero, so everything on it is white.
-            TopAppBar(
-                title = {},
-                navigationIcon = {
-                    onBack?.let {
-                        IconButton(onClick = it) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = AppStrings.current.commonActions.back)
-                        }
-                    }
-                },
-                actions = {
+            PlatformTopBar(
+                title = "",
+                onBack = onBack,
+                actions = listOfNotNull(
                     if (!state.isPast && state.firstInstanceIso != null) {
-                        IconButton(onClick = { showReminderDialog = true }) {
-                            Icon(Icons.Default.Notifications, contentDescription = AppStrings.current.notifications.remindMe)
+                        BarAction(Icons.Default.Notifications, AppStrings.current.notifications.remindMe) { showReminderDialog = true }
+                    } else null,
+                    if (!state.isPast && state.firstInstanceIso != null && state.reminderId != null) {
+                        BarAction(Icons.Default.NotificationsOff, AppStrings.current.notifications.reminderRemoveAction) {
+                            scope.launch { viewModel.removeReminder(eventId) }
                         }
-                        if (state.reminderId != null) {
-                            IconButton(onClick = { scope.launch { viewModel.removeReminder(eventId) } }) {
-                                Icon(Icons.Default.NotificationsOff, contentDescription = AppStrings.current.notifications.reminderRemoveAction)
-                            }
-                        }
-                    }
-                    IconButton(
-                        onClick = { scope.launch { viewModel.addToCalendar(eventId) } },
-                        enabled = !state.isAddedToCalendar
-                    ) {
-                        Icon(Icons.Default.CalendarMonth, contentDescription = AppStrings.current.events.addToCalendar)
-                    }
+                    } else null,
+                    BarAction(Icons.Default.CalendarMonth, AppStrings.current.events.addToCalendar, enabled = !state.isAddedToCalendar) {
+                        scope.launch { viewModel.addToCalendar(eventId) }
+                    },
                     if (!state.isOffline) {
-                        com.tkolymp.tkolympapp.components.EventManageActions(
+                        eventManageBarAction(
                             eventId = eventId,
                             eventJson = ev,
                             // Acts on the event itself (eventId), not on a selected child instance.
@@ -265,14 +259,10 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
                             onMessage = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } },
                             onChanged = { scope.launch { viewModel.loadEvent(eventId, instanceId = instanceId, forceRefresh = true) } }
                         )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = BrandLightPrimary,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White,
-                    actionIconContentColor = Color.White
-                )
+                    } else null,
+                ),
+                containerColor = BrandLightPrimary,
+                contentColor = Color.White
             )
         }
     ) { padding ->
@@ -515,19 +505,15 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
     }
 
     if (showDeleteConfirm) {
-        AlertDialog(
+        PlatformAlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text(AppStrings.current.registration.deleteRegistrationConfirmTitle) },
-            text = { Text(AppStrings.current.registration.deleteRegistrationConfirmText) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showDeleteConfirm = false
-                    scope.launch { viewModel.deleteOnlyRegistration(eventId) }
-                }) { Text(AppStrings.current.commonActions.delete) }
+            title = AppStrings.current.registration.deleteRegistrationConfirmTitle,
+            text = AppStrings.current.registration.deleteRegistrationConfirmText,
+            confirm = DialogAction(AppStrings.current.commonActions.delete) {
+                showDeleteConfirm = false
+                scope.launch { viewModel.deleteOnlyRegistration(eventId) }
             },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text(AppStrings.current.commonActions.cancel) }
-            }
+            dismiss = DialogAction(AppStrings.current.commonActions.cancel) { showDeleteConfirm = false }
         )
     }
 

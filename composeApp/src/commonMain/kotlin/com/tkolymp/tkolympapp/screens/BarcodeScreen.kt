@@ -1,5 +1,9 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.components.platform.DialogAction
+import com.tkolymp.tkolympapp.components.platform.PlatformAlertDialog
+import com.tkolymp.tkolympapp.components.BarAction
+import com.tkolymp.tkolympapp.components.PlatformTopBar
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -16,12 +20,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.tkolymp.tkolympapp.components.Icon
+import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -99,30 +103,20 @@ fun BarcodeScreen(onBack: () -> Unit = {}, personId: String? = null) {
     }
 
     if (showInfo) {
-        AlertDialog(
+        PlatformAlertDialog(
             onDismissRequest = { showInfo = false },
-            title = { Text(AppStrings.current.dialogs.barcodeInfoTitle) },
-            text = { Text(AppStrings.current.dialogs.barcodeInfoText) },
-            confirmButton = {
-                TextButton(onClick = { showInfo = false }) { Text(AppStrings.current.ok) }
-            }
+            title = AppStrings.current.dialogs.barcodeInfoTitle,
+            text = AppStrings.current.dialogs.barcodeInfoText,
+            confirm = DialogAction(AppStrings.current.ok) { showInfo = false }
         )
     }
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(AppStrings.current.profile.cstsId) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = AppStrings.current.commonActions.back)
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { showInfo = true }) {
-                        Icon(Icons.Filled.Info, contentDescription = "Info")
-                    }
-                }
+            PlatformTopBar(
+                title = AppStrings.current.profile.cstsId,
+                onBack = onBack,
+                actions = listOf(BarAction(Icons.Filled.Info, "Info") { showInfo = true })
             )
         }
     ) { innerPadding ->

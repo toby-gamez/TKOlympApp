@@ -1,5 +1,8 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.components.platform.DialogAction
+import com.tkolymp.tkolympapp.components.platform.PlatformAlertDialog
+import com.tkolymp.tkolympapp.components.PlatformTopBar
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
@@ -33,16 +36,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material3.FloatingActionButton
+import com.tkolymp.tkolympapp.components.FloatingActionButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.tkolymp.tkolympapp.components.Icon
+import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -107,10 +110,7 @@ fun PersonalEventsScreen(
 
     Scaffold(
         topBar = {
-        TopAppBar(
-            title = { Text(AppStrings.current.personalEvents.myTrainings) },
-            navigationIcon = { IconButton(onClick = onBack) { Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = AppStrings.current.commonActions.back) } }
-        )
+        PlatformTopBar(title = AppStrings.current.personalEvents.myTrainings, onBack = onBack)
     }) { innerPadding ->
         val error = state.error
         if (error != null && state.events.isEmpty()) {
@@ -195,19 +195,17 @@ fun PersonalEventsScreen(
         }
 
         if (showConfirm) {
-            AlertDialog(
+            PlatformAlertDialog(
                 onDismissRequest = { showConfirm = false; selectedId = null },
-                confirmButton = {
-                    TextButton(onClick = {
-                        val id = selectedId
-                        showConfirm = false
-                        selectedId = null
-                        if (id != null) scope.launch { vm.delete(id) }
-                    }) { Text(AppStrings.current.commonActions.delete) }
+                title = AppStrings.current.commonActions.confirm,
+                text = AppStrings.current.personalEvents.confirmDelete,
+                confirm = DialogAction(AppStrings.current.commonActions.delete) {
+                    val id = selectedId
+                    showConfirm = false
+                    selectedId = null
+                    if (id != null) scope.launch { vm.delete(id) }
                 },
-                dismissButton = { TextButton(onClick = { showConfirm = false; selectedId = null }) { Text(AppStrings.current.commonActions.cancel) } },
-                title = { Text(AppStrings.current.commonActions.confirm) },
-                text = { Text(AppStrings.current.personalEvents.confirmDelete) }
+                dismiss = DialogAction(AppStrings.current.commonActions.cancel) { showConfirm = false; selectedId = null }
             )
         }
         }

@@ -18,10 +18,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.SaveAlt
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
+import com.tkolymp.tkolympapp.components.DefaultButton as Button // Material-default on Android, Apple capsule on iOS
+import com.tkolymp.tkolympapp.components.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.tkolymp.tkolympapp.components.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember

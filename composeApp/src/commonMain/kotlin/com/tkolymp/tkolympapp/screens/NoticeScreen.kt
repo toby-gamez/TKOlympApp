@@ -1,4 +1,8 @@
 package com.tkolymp.tkolympapp.screens
+import com.tkolymp.tkolympapp.components.announcementManageBarActions
+import com.tkolymp.tkolympapp.components.PlatformTopBar
+import com.tkolymp.tkolympapp.components.platform.DialogAction
+import com.tkolymp.tkolympapp.components.platform.PlatformAlertDialog
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonDetail
 import com.tkolymp.shared.utils.daysSince
 import com.tkolymp.tkolympapp.components.AppTopBar
@@ -35,12 +39,12 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.tkolymp.tkolympapp.components.Icon
+import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.TopAppBar
 import androidx.compose.runtime.Composable
 import com.tkolymp.tkolympapp.util.SkeletonCrossfade
@@ -89,19 +93,17 @@ fun NoticeScreen(announcementId: Long, onBack: (() -> Unit)? = null, onEdit: ((L
 
     Scaffold(
         topBar = {
-            AppTopBar(
+            PlatformTopBar(
                 title = AppStrings.current.announcements.announcement,
                 onBack = onBack,
-                actions = {
-                    if (a != null && !state.isOffline) {
-                        AnnouncementManageActions(
-                            announcementId = announcementId,
-                            authorId = a.author?.id,
-                            onEdit = onEdit,
-                            onDeleted = { onBack?.invoke() }
-                        )
-                    }
-                }
+                actions = if (a != null && !state.isOffline) {
+                    announcementManageBarActions(
+                        announcementId = announcementId,
+                        authorId = a.author?.id,
+                        onEdit = onEdit,
+                        onDeleted = { onBack?.invoke() }
+                    )
+                } else emptyList()
             )
         }
     ) { padding ->
@@ -210,11 +212,11 @@ fun NoticeScreen(announcementId: Long, onBack: (() -> Unit)? = null, onEdit: ((L
         }
 
         state.error?.let { err ->
-            AlertDialog(
+            PlatformAlertDialog(
                 onDismissRequest = { viewModel.clearError() },
-                confirmButton = { TextButton(onClick = { viewModel.clearError() }) { Text(AppStrings.current.commonActions.ok) } },
-                title = { Text(AppStrings.current.commonActions.error) },
-                text = { Text(err.message) }
+                title = AppStrings.current.commonActions.error,
+                text = err.message,
+                confirm = DialogAction(AppStrings.current.commonActions.ok) { viewModel.clearError() }
             )
         }
     }

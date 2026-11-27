@@ -1,5 +1,7 @@
 package com.tkolymp.tkolympapp.components
 
+import com.tkolymp.tkolympapp.components.platform.MenuItem
+import com.tkolymp.tkolympapp.components.platform.PlatformDropdownMenu
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,7 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material3.Icon
+import com.tkolymp.tkolympapp.components.Icon
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
@@ -79,22 +81,28 @@ fun QuantityInput(
                 Text(unit, style = MaterialTheme.typography.bodyLarge)
                 Icon(Icons.Filled.ArrowDropDown, contentDescription = null, modifier = Modifier.size(20.dp))
             }
-            DropdownMenu(
+PlatformDropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
-                modifier = Modifier.widthIn(min = 80.dp)
+                items = units.map { u -> MenuItem(u) { unit = u; expanded = false; onValueChange(number, unit) } },
             ) {
-                units.forEach { u ->
-                    DropdownMenuItem(
-                        text = { Text(u) },
-                        onClick = {
-                            unit = u
-                            expanded = false
-                            onValueChange(number, unit)
-                        }
-                    )
+                DropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false },
+                    modifier = Modifier.widthIn(min = 80.dp)
+                ) {
+                    units.forEach { u ->
+                        DropdownMenuItem(
+                            text = { Text(u) },
+                            onClick = {
+                                unit = u
+                                expanded = false
+                                onValueChange(number, unit)
+                            }
+                        )
+                    }
                 }
-            }
+}
         }
     }
 }

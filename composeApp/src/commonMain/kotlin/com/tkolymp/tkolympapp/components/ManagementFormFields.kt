@@ -1,5 +1,8 @@
 package com.tkolymp.tkolympapp.components
 
+import com.tkolymp.tkolympapp.components.platform.PlatformTimePickerDialog
+import com.tkolymp.tkolympapp.components.platform.PlatformDatePickerDialog
+import com.tkolymp.tkolympapp.components.platform.PlatformSwitch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,13 +19,13 @@ import androidx.compose.material.icons.filled.Event
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
+import com.tkolymp.tkolympapp.components.FilterChip
+import com.tkolymp.tkolympapp.components.Icon
 import androidx.compose.material3.MaterialTheme
 import com.tkolymp.tkolympapp.components.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.tkolymp.tkolympapp.components.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.rememberDatePickerState
@@ -108,37 +111,51 @@ fun DateTimeFields(
     }
 
     if (showDate) {
-        // DatePicker works in UTC-midnight milliseconds.
-        val pickerState = rememberDatePickerState(
-            initialSelectedDateMillis = value?.date?.atStartOfDayIn(TimeZone.UTC)?.toEpochMilliseconds()
-        )
-        DatePickerDialog(
-            onDismissRequest = { showDate = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    pickerState.selectedDateMillis?.let { ms ->
-                        onDateChange(Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.UTC).date)
-                    }
-                    showDate = false
-                }) { Text(AppStrings.current.commonActions.ok) }
-            },
-            dismissButton = { TextButton(onClick = { showDate = false }) { Text(AppStrings.current.commonActions.cancel) } },
-        ) { DatePicker(state = pickerState) }
+        PlatformDatePickerDialog(
+            initialDate = value?.date,
+            onConfirm = { onDateChange(it); showDate = false },
+            onDismiss = { showDate = false },
+        ) {
+            // DatePicker works in UTC-midnight milliseconds.
+            val pickerState = rememberDatePickerState(
+                initialSelectedDateMillis = value?.date?.atStartOfDayIn(TimeZone.UTC)?.toEpochMilliseconds()
+            )
+            DatePickerDialog(
+                onDismissRequest = { showDate = false },
+                confirmButton = {
+                    TextButton(onClick = {
+                        pickerState.selectedDateMillis?.let { ms ->
+                            onDateChange(Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.UTC).date)
+                        }
+                        showDate = false
+                    }) { Text(AppStrings.current.commonActions.ok) }
+                },
+                dismissButton = { TextButton(onClick = { showDate = false }) { Text(AppStrings.current.commonActions.cancel) } },
+            ) { DatePicker(state = pickerState) }
+        }
     }
 
     if (showTime) {
-        val timeState = rememberTimePickerState(initialHour = value?.hour ?: 0, initialMinute = value?.minute ?: 0, is24Hour = true)
-        AlertDialog(
-            onDismissRequest = { showTime = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    onTimeChange(timeState.hour, timeState.minute)
-                    showTime = false
-                }) { Text(AppStrings.current.commonActions.ok) }
-            },
-            dismissButton = { TextButton(onClick = { showTime = false }) { Text(AppStrings.current.commonActions.cancel) } },
-            text = { TimePicker(state = timeState) },
-        )
+        PlatformTimePickerDialog(
+            initialHour = value?.hour ?: 0,
+            initialMinute = value?.minute ?: 0,
+            onConfirm = { h, m -> onTimeChange(h, m); showTime = false },
+            onDismiss = { showTime = false },
+            is24Hour = true,
+        ) {
+            val timeState = rememberTimePickerState(initialHour = value?.hour ?: 0, initialMinute = value?.minute ?: 0, is24Hour = true)
+            AlertDialog(
+                onDismissRequest = { showTime = false },
+                confirmButton = {
+                    TextButton(onClick = {
+                        onTimeChange(timeState.hour, timeState.minute)
+                        showTime = false
+                    }) { Text(AppStrings.current.commonActions.ok) }
+                },
+                dismissButton = { TextButton(onClick = { showTime = false }) { Text(AppStrings.current.commonActions.cancel) } },
+                text = { TimePicker(state = timeState) },
+            )
+        }
     }
 }
 
@@ -152,7 +169,7 @@ fun SwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Uni
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(end = 12.dp))
-        Switch(checked = checked, onCheckedChange = null)
+        PlatformSwitch(checked = checked, onCheckedChange = null)
     }
 }
 

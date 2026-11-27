@@ -1,5 +1,9 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.components.platform.PlatformBottomSheet
+import com.tkolymp.tkolympapp.components.managementModeLabel
+import com.tkolymp.tkolympapp.components.BarAction
+import com.tkolymp.tkolympapp.components.PlatformTopBar
 import com.tkolymp.tkolympapp.components.AppTopBar
 import com.tkolymp.tkolympapp.components.MenuRow
 import com.tkolymp.tkolympapp.components.QuickTile
@@ -43,12 +47,12 @@ import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.WorkspacePremium
-import androidx.compose.material3.IconButton
+import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
+import com.tkolymp.tkolympapp.components.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
+import com.tkolymp.tkolympapp.components.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -247,7 +251,7 @@ fun OtherScreen(
     }
 
     if (showPersonSwitcher) {
-        ModalBottomSheet(onDismissRequest = { showPersonSwitcher = false }) {
+        PlatformBottomSheet(onDismissRequest = { showPersonSwitcher = false }) {
             Column(
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
@@ -290,27 +294,13 @@ fun OtherScreen(
 
     Scaffold(
         topBar = {
-            AppTopBar(
+            PlatformTopBar(
                 title = AppStrings.current.navigation.profile,
-                actions = {
-                    com.tkolymp.tkolympapp.components.ManagementModeBadge(
-                        modifier = Modifier.align(Alignment.CenterVertically)
-                    )
-                    if (state.linkedPersons.size > 1) {
-                        IconButton(onClick = { showPersonSwitcher = true }) {
-                            Icon(
-                                imageVector = Icons.Filled.SwapHoriz,
-                                contentDescription = AppStrings.current.otherScreen.switchPerson
-                            )
-                        }
-                    }
-                    IconButton(onClick = onSettingsClick) {
-                        Icon(
-                            imageVector = Icons.Filled.Settings,
-                            contentDescription = AppStrings.current.otherScreen.settings
-                        )
-                    }
-                }
+                subtitle = managementModeLabel(),
+                actions = listOfNotNull(
+                    if (state.linkedPersons.size > 1) BarAction(Icons.Filled.SwapHoriz, AppStrings.current.otherScreen.switchPerson) { showPersonSwitcher = true } else null,
+                    BarAction(Icons.Filled.Settings, AppStrings.current.otherScreen.settings, onClick = onSettingsClick)
+                )
             )
         }
     ) { innerPadding ->
