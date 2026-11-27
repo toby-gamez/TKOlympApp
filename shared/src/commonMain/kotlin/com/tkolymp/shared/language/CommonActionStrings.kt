@@ -27,6 +27,7 @@ data class CommonActionStrings(
     val openInWeb: String = "Open in web",
     val showPassword: String = "Show password",
     val hidePassword: String = "Hide password",
+    val close: String = "Close",
     val next: String = "Next",
     val moveUp: String = "Move up",
     val moveDown: String = "Move down",

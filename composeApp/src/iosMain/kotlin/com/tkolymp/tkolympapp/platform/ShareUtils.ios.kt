@@ -16,10 +16,8 @@ import platform.CoreGraphics.CGColorSpaceCreateDeviceRGB
 import platform.CoreGraphics.CGImageAlphaInfo
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSizeMake
-import platform.Foundation.NSDocumentDirectory
+import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
-import platform.Foundation.NSSearchPathForDirectoriesInDomains
-import platform.Foundation.NSUserDomainMask
 import platform.Foundation.writeToFile
 import platform.UIKit.UIGraphicsBeginImageContextWithOptions
 import platform.UIKit.UIGraphicsEndImageContext
@@ -85,10 +83,8 @@ private fun shareImageBitmapOnMainThread(bitmap: ImageBitmap, fileBaseName: Stri
             UIGraphicsEndImageContext()
 
             val pngData = UIImagePNGRepresentation(finalImage ?: uiImage) ?: return
-            val tmpDir = NSSearchPathForDirectoriesInDomains(
-                NSDocumentDirectory, NSUserDomainMask, true
-            ).firstOrNull() as? String ?: return
-            val filePath = "$tmpDir/$fileBaseName.png"
+            // Temp dir: the system purges it and it is not backed up to iCloud.
+            val filePath = NSTemporaryDirectory().trimEnd('/') + "/$fileBaseName.png"
             pngData.writeToFile(filePath, atomically = true)
             val fileUrl = NSURL.fileURLWithPath(filePath)
 

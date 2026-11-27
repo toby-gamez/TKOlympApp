@@ -1,5 +1,7 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.ui.theme.isAppleStyle
+
 import androidx.compose.material.icons.filled.MoreVert
 import com.tkolymp.tkolympapp.components.BarAction
 import com.tkolymp.tkolympapp.components.PlatformTopBar
@@ -185,12 +187,16 @@ fun NotificationsSettingsScreen(onBack: () -> Unit = {}, initialTab: Int = 0, on
                 title = AppStrings.current.otherScreen.notificationSettings,
                 onBack = onBack,
                 actions = if (selectedTab == 0) {
-                    listOf(BarAction(Icons.Default.MoreVert, AppStrings.current.commonActions.options, menu = fileMenu))
+                    // iOS: "+" lives in the nav bar as a Liquid Glass button instead of a floating button.
+                    listOfNotNull(
+                        if (isAppleStyle) BarAction(Icons.Default.Add, AppStrings.current.notifications.addRule) { onEditRule(null) } else null,
+                        BarAction(Icons.Default.MoreVert, AppStrings.current.commonActions.options, menu = fileMenu),
+                    )
                 } else emptyList()
             )
         },
         floatingActionButton = {
-            if (selectedTab == 0) {
+            if (selectedTab == 0 && !isAppleStyle) {
                 FloatingActionButton(onClick = { onEditRule(null) }) {
                     Icon(Icons.Default.Add, contentDescription = AppStrings.current.notifications.addRule)
                 }

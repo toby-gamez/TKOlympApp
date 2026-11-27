@@ -69,6 +69,7 @@ val StringsCs = Strings(
         filterTrainer = "trenér",
     ),
     commonActions = CommonActionStrings(
+        close = "Zavřít",
         back = "Zpět",
         save = "Uložit",
         saveChanges = "Uložit změny",

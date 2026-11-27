@@ -10,12 +10,10 @@ import com.tkolymp.tkolympapp.components.platform.MenuItem
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.launch
 import platform.Foundation.NSData
-import platform.Foundation.NSDocumentDirectory
-import platform.Foundation.NSSearchPathForDirectoriesInDomains
+import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSString
 import platform.Foundation.NSURL
 import platform.Foundation.NSUTF8StringEncoding
-import platform.Foundation.NSUserDomainMask
 import platform.Foundation.create
 import platform.Foundation.dataUsingEncoding
 import platform.Foundation.writeToURL
@@ -64,9 +62,8 @@ actual fun rememberNotificationFileMenu(
             scope.launch {
                 try {
                     val data = (currentExport() as NSString).dataUsingEncoding(NSUTF8StringEncoding) ?: return@launch
-                    val dir = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).firstOrNull() as? String
-                        ?: return@launch
-                    val fileUrl = NSURL.fileURLWithPath("$dir/notification_settings.json")
+                    // Temp dir: the system purges it and it is not backed up to iCloud.
+                    val fileUrl = NSURL.fileURLWithPath(NSTemporaryDirectory().trimEnd('/') + "/notification_settings.json")
                     data.writeToURL(fileUrl, atomically = true)
                     presentShareSheet(listOf(fileUrl))
                     currentMessage(AppStrings.current.importExport.exportSuccessful)

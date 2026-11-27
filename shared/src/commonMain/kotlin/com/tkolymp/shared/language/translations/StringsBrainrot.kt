@@ -70,6 +70,7 @@ val StringsBrainrot = Strings(
         filterTrainer = "gymbro",
     ),
     commonActions = CommonActionStrings(
+        close = "Yeet outta here",
         back = "Go Back fr",
         save = "Lock In",
         saveChanges = "Lock In Changes",

@@ -6,6 +6,9 @@ import platform.UIKit.popoverPresentationController
 import platform.UIKit.UIApplication
 import platform.UIKit.UIDevice
 import platform.UIKit.UIViewController
+import platform.UIKit.UISceneActivationStateForegroundActive
+import platform.UIKit.UIWindow
+import platform.UIKit.UIWindowScene
 
 /**
  * The view controller native modals (alerts, action sheets, picker sheets) are presented from:
@@ -13,7 +16,7 @@ import platform.UIKit.UIViewController
  * modal opened from inside a sheet stacks on the sheet instead of failing silently.
  */
 internal fun topViewController(): UIViewController? {
-    var vc = UIApplication.sharedApplication.keyWindow?.rootViewController ?: return null
+    var vc = activeKeyWindow()?.rootViewController ?: return null
     while (true) {
         val presented = vc.presentedViewController ?: break
         if (presented.isBeingDismissed()) break
@@ -23,6 +26,17 @@ internal fun topViewController(): UIViewController? {
 }
 
 /** iOS major version, for gating Liquid Glass–only API (iOS 26+). Everything else is plain UIKit. */
+/**
+ * Key window of the foreground scene. UIApplication.keyWindow is deprecated and, with several
+ * iPad windows open, can return a window from a scene the user isn't looking at.
+ */
+internal fun activeKeyWindow(): UIWindow? {
+    val scenes = UIApplication.sharedApplication.connectedScenes.filterIsInstance<UIWindowScene>()
+    val scene = scenes.firstOrNull { it.activationState == UISceneActivationStateForegroundActive }
+        ?: scenes.firstOrNull()
+    return scene?.keyWindow ?: scene?.windows?.filterIsInstance<UIWindow>()?.firstOrNull()
+}
+
 /**
  * Presents a share sheet for [items]. On iPad UIActivityViewController is a popover and UIKit
  * throws if it has no anchor, so it is centred on the presenter's view with no arrow (same as

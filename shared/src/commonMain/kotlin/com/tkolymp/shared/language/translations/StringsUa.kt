@@ -69,6 +69,7 @@ val StringsUa = Strings(
         filterTrainer = "тренер",
     ),
     commonActions = CommonActionStrings(
+        close = "Закрити",
         back = "Назад",
         save = "Зберегти",
         saveChanges = "Зберегти зміни",

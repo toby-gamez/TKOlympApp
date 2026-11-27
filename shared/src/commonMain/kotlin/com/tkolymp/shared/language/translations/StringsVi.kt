@@ -69,6 +69,7 @@ val StringsVi = Strings(
         filterTrainer = "huấn luyện viên",
     ),
     commonActions = CommonActionStrings(
+        close = "Đóng",
         back = "Quay lại",
         save = "Lưu",
         saveChanges = "Lưu thay đổi",
