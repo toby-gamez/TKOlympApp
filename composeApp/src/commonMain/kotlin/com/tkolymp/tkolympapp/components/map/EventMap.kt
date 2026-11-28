@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.Remove
 import com.tkolymp.tkolympapp.components.Icon
 import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import com.tkolymp.tkolympapp.components.platform.PlatformGlassIconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

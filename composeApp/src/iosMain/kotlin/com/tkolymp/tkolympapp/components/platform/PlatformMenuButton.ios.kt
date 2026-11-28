@@ -18,8 +18,7 @@ import androidx.compose.ui.viewinterop.UIKitView
 import com.tkolymp.tkolympapp.platform.NativeBrandTint
 import com.tkolymp.tkolympapp.platform.NativeControlInteropProperties
 import com.tkolymp.tkolympapp.platform.isComposeThemeDark
-import com.tkolymp.tkolympapp.platform.rememberNativeOverlayVisible
-import com.tkolymp.tkolympapp.platform.syncOverlayVisibility
+import com.tkolymp.tkolympapp.platform.NativeOverlaySlot
 import com.tkolymp.tkolympapp.platform.matchComposeTheme
 import com.tkolymp.tkolympapp.platform.sfSymbolImage
 import com.tkolymp.tkolympapp.platform.supportsLiquidGlass
@@ -66,11 +65,14 @@ actual fun PlatformMenuButton(
 ) {
     val currentItems by rememberUpdatedState(items)
     val isDark = isComposeThemeDark()
-    val overlayVisible = rememberNativeOverlayVisible()
     val iconOnly = icon != null && label.isBlank()
     // Compose has to reserve the native button's size; measured from UIKit after each update.
     var size by remember { mutableStateOf(Pair(0.0, 0.0)) }
 
+    val slotModifier = modifier
+        .width(if (size.first > 0) size.first.dp else if (iconOnly) 44.dp else 96.dp)
+        .height(if (size.second > 0) size.second.dp else 44.dp)
+    NativeOverlaySlot(slotModifier) {
     UIKitView(
         factory = {
             val config = if (glass) baseConfiguration() else UIButtonConfiguration.plainButtonConfiguration()
@@ -79,11 +81,8 @@ actual fun PlatformMenuButton(
                 backgroundColor = UIColor.clearColor
             }
         },
-        modifier = modifier
-            .width(if (size.first > 0) size.first.dp else if (iconOnly) 44.dp else 96.dp)
-            .height(if (size.second > 0) size.second.dp else 44.dp),
+        modifier = slotModifier,
         update = { button ->
-            button.syncOverlayVisibility(overlayVisible.value)
             button.matchComposeTheme(isDark)
             button.tintColor = NativeBrandTint
             button.enabled = enabled
@@ -98,6 +97,8 @@ actual fun PlatformMenuButton(
                     )
                 } else {
                     setTitle(label)
+                    // One line, truncated if it ever has to be: a pop-up button never wraps its value.
+                    setTitleLineBreakMode(platform.UIKit.NSLineBreakByTruncatingTail)
                     setImage(sfSymbolImage("chevron.up.chevron.down"))
                     setImagePlacement(NSDirectionalRectEdgeTrailing)
                     setImagePadding(6.0)
@@ -123,7 +124,9 @@ actual fun PlatformMenuButton(
             }
             button.menu = UIMenu.menuWithTitle(title ?: "", children = actions)
 
-            val measured = button.intrinsicContentSize.useContents {
+            // Natural one-line size, capped so a very long value truncates instead of crowding out the row's label.
+            // (intrinsicContentSize would report the title as wrapped to the current 96 dp placeholder width.)
+            val measured = button.sizeThatFits(platform.CoreGraphics.CGSizeMake(MaxMenuButtonWidth, 1000.0)).useContents {
                 // Icon-only buttons stay circular: width = height.
                 if (iconOnly) maxOf(width, height) to maxOf(width, height) else width to height
             }
@@ -131,6 +134,7 @@ actual fun PlatformMenuButton(
         },
         properties = NativeControlInteropProperties
     )
+    }
 }
 
 /** Target for UIControl events (Kotlin lambdas can't be added as UIKit targets directly). */
@@ -148,11 +152,11 @@ actual fun PlatformGlassIconButton(
     modifier: Modifier,
 ) {
     val isDark = isComposeThemeDark()
-    val overlayVisible = rememberNativeOverlayVisible()
     val target = remember { ButtonTarget(onClick) }
     target.onTap = onClick
     // 48dp touch target, 40pt glass circle centred in it.
     Box(modifier.size(48.dp), contentAlignment = Alignment.Center) {
+        NativeOverlaySlot(Modifier.size(40.dp)) {
         UIKitView(
             factory = {
                 UIButton.buttonWithConfiguration(baseConfiguration(), primaryAction = null).apply {
@@ -162,7 +166,6 @@ actual fun PlatformGlassIconButton(
             },
             modifier = Modifier.size(40.dp),
             update = { button ->
-                button.syncOverlayVisibility(overlayVisible.value)
                 button.matchComposeTheme(isDark)
                 button.tintColor = NativeBrandTint
                 button.accessibilityLabel = contentDescription
@@ -177,5 +180,9 @@ actual fun PlatformGlassIconButton(
             },
             properties = NativeControlInteropProperties
         )
+        }
     }
 }
+
+/** Widest a labelled pop-up button gets before its value truncates. */
+private const val MaxMenuButtonWidth = 320.0

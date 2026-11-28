@@ -6,6 +6,7 @@ import com.tkolymp.tkolympapp.util.popEnter
 import com.tkolymp.tkolympapp.util.popExit
 import com.tkolymp.tkolympapp.util.tabEnter
 import com.tkolymp.tkolympapp.util.tabExit
+import com.tkolymp.tkolympapp.util.tabPopEnter
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -496,7 +497,9 @@ fun AppNavHost(
         composable(
             route = "overview",
             enterTransition = { tabEnter() },
-            exitTransition = { tabExit() }
+            exitTransition = { tabExit() },
+            popEnterTransition = { tabPopEnter() },
+            popExitTransition = { tabExit() }
         ) {
             OverviewScreen(
                 bottomPadding = bottomPadding,
@@ -516,7 +519,9 @@ fun AppNavHost(
         composable(
             route = "calendar",
             enterTransition = { tabEnter() },
-            exitTransition = { tabExit() }
+            exitTransition = { tabExit() },
+            popEnterTransition = { tabPopEnter() },
+            popExitTransition = { tabExit() }
         ) {
             var isTimelineView by remember { mutableStateOf(preferTimeline) }
 
@@ -543,7 +548,9 @@ fun AppNavHost(
         composable(
             route = "board",
             enterTransition = { tabEnter() },
-            exitTransition = { tabExit() }
+            exitTransition = { tabExit() },
+            popEnterTransition = { tabPopEnter() },
+            popExitTransition = { tabExit() }
         ) {
             BoardScreen(
                 bottomPadding = bottomPadding,
@@ -555,7 +562,9 @@ fun AppNavHost(
         composable(
             route = "events",
             enterTransition = { tabEnter() },
-            exitTransition = { tabExit() }
+            exitTransition = { tabExit() },
+            popEnterTransition = { tabPopEnter() },
+            popExitTransition = { tabExit() }
         ) {
             EventsScreen(
                 bottomPadding = bottomPadding,
@@ -568,7 +577,9 @@ fun AppNavHost(
         composable(
             route = "other",
             enterTransition = { tabEnter() },
-            exitTransition = { tabExit() }
+            exitTransition = { tabExit() },
+            popEnterTransition = { tabPopEnter() },
+            popExitTransition = { tabExit() }
         ) {
             OtherScreen(
                 onProfileClick = { navController.navigate("profile") },

@@ -48,10 +48,25 @@ fun NavScope.popExit(androidMs: Int = 400): ExitTransition =
     if (isAppleStyle) slideOutHorizontally(iosSpec()) { it }
     else slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Right, tween(androidMs))
 
-/** Tab root appearing (bottom bar switch). */
+/** The bottom-bar roots (see AppContent); switching between them is instant on iOS. */
+private val TabRoutes = setOf("overview", "calendar", "board", "events", "other")
+
+private fun NavBackStackEntry.isTabRoot(): Boolean = destination.route in TabRoutes
+
+/** Tab root appearing by navigation (bottom bar tap): instant on iOS, as UITabBarController. */
 fun NavScope.tabEnter(): EnterTransition =
     if (isAppleStyle) EnterTransition.None else fadeIn(tween(300))
 
-/** Tab root disappearing (bottom bar switch). */
+/**
+ * Tab root left by navigation. iOS: instant when switching to another tab, but a push from the tab
+ * (e.g. board → notice) gets the normal push, so the tab shifts away underneath instead of staying
+ * on screen beneath the new one.
+ */
 fun NavScope.tabExit(): ExitTransition =
-    if (isAppleStyle) ExitTransition.None else fadeOut(tween(300))
+    if (!isAppleStyle) fadeOut(tween(300))
+    else if (targetState.isTabRoot()) ExitTransition.None
+    else pushExit()
+
+/** Tab root revealed by back from a pushed screen. iOS: the normal pop; Android: the fade it always had. */
+fun NavScope.tabPopEnter(): EnterTransition =
+    if (isAppleStyle) popEnter() else fadeIn(tween(300))

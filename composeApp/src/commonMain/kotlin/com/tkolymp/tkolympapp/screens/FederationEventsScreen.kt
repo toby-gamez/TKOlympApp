@@ -28,9 +28,7 @@ import com.tkolymp.tkolympapp.components.surfaceCardColors
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material3.CardDefaults
 import com.tkolymp.tkolympapp.components.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import com.tkolymp.tkolympapp.components.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.background

@@ -15,8 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.UIKitView
 import com.tkolymp.tkolympapp.platform.NativeControlInteropProperties
 import com.tkolymp.tkolympapp.platform.isComposeThemeDark
-import com.tkolymp.tkolympapp.platform.rememberNativeOverlayVisible
-import com.tkolymp.tkolympapp.platform.syncOverlayVisibility
+import com.tkolymp.tkolympapp.platform.NativeOverlaySlot
 import com.tkolymp.tkolympapp.platform.matchComposeTheme
 import com.tkolymp.tkolympapp.platform.NativeBrandTint
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -27,9 +26,14 @@ import platform.UIKit.UIControlEventValueChanged
 import platform.UIKit.UISegmentedControl
 import platform.UIKit.UISwitch
 
-/** UISwitch's fixed intrinsic size (points == dp). */
-private val SwitchWidth = 51.dp
-private val SwitchHeight = 31.dp
+/**
+ * UISwitch's fixed intrinsic size (points == dp), read from UIKit once: 51×31 before iOS 26, 63×28 with
+ * Liquid Glass. A hard-coded 51pt let the wider iOS 26 switch spill past its slot onto the card border.
+ */
+@OptIn(ExperimentalForeignApi::class)
+private val switchSize by lazy {
+    UISwitch().intrinsicContentSize.useContents { width.dp to height.dp }
+}
 
 /** Default UISegmentedControl height. */
 private val SegmentedHeight = 32.dp
@@ -40,16 +44,15 @@ actual fun PlatformSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)
     val currentOnChange by rememberUpdatedState(onCheckedChange)
     val tint = NativeBrandTint
     val isDark = isComposeThemeDark()
-    val overlayVisible = rememberNativeOverlayVisible()
+    NativeOverlaySlot(modifier.size(switchSize.first, switchSize.second)) {
     UIKitView(
         factory = {
             UISwitch().apply {
                 addAction(UIAction.actionWithHandler { _ -> currentOnChange?.invoke(on) }, forControlEvents = UIControlEventValueChanged)
             }
         },
-        modifier = modifier.size(SwitchWidth, SwitchHeight),
+        modifier = modifier.size(switchSize.first, switchSize.second),
         update = { sw ->
-            sw.syncOverlayVisibility(overlayVisible.value)
             sw.matchComposeTheme(isDark)
             sw.onTintColor = tint
             sw.enabled = enabled
@@ -59,6 +62,7 @@ actual fun PlatformSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)
         },
         properties = NativeControlInteropProperties
     )
+    }
 }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -66,11 +70,11 @@ actual fun PlatformSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)
 actual fun PlatformSegmentedControl(labels: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier, fillWidth: Boolean) {
     val currentOnSelect by rememberUpdatedState(onSelect)
     val isDark = isComposeThemeDark()
-    val overlayVisible = rememberNativeOverlayVisible()
     // Without fillWidth the control hugs its segments, so measure UIKit's preferred width.
     var intrinsicWidth by remember { mutableStateOf(0.dp) }
     val sizeModifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier.width(intrinsicWidth)
 
+    NativeOverlaySlot(modifier.then(sizeModifier).height(SegmentedHeight)) {
     UIKitView(
         factory = {
             UISegmentedControl(items = labels).apply {
@@ -82,7 +86,6 @@ actual fun PlatformSegmentedControl(labels: List<String>, selectedIndex: Int, on
         },
         modifier = modifier.then(sizeModifier).height(SegmentedHeight),
         update = { control ->
-            control.syncOverlayVisibility(overlayVisible.value)
             control.matchComposeTheme(isDark)
             val current = (0 until control.numberOfSegments.toInt()).map { control.titleForSegmentAtIndex(it.toULong()) }
             if (current != labels) {
@@ -97,4 +100,5 @@ actual fun PlatformSegmentedControl(labels: List<String>, selectedIndex: Int, on
         },
         properties = NativeControlInteropProperties
     )
+    }
 }

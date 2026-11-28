@@ -1,5 +1,6 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.components.readableColumn
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.tkolymp.tkolympapp.util.failure
 import com.tkolymp.tkolympapp.util.success
@@ -18,7 +19,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.HowToReg
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
@@ -99,24 +99,16 @@ import androidx.compose.material.icons.filled.Schedule
 import com.tkolymp.tkolympapp.components.AlertDialog
 import com.tkolymp.tkolympapp.components.Button
 import com.tkolymp.tkolympapp.components.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import com.tkolymp.tkolympapp.components.HorizontalDivider
 import com.tkolymp.tkolympapp.components.Icon
 import com.tkolymp.tkolympapp.components.IconButton
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
 import com.tkolymp.tkolympapp.components.Scaffold
 import com.tkolymp.tkolympapp.components.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SplitButtonDefaults
-import androidx.compose.material3.SplitButtonLayout
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import com.tkolymp.tkolympapp.components.SuggestionChip
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.TopAppBar
@@ -236,6 +228,8 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
     val showRegistrationBar = (state.registerButtonVisible || state.registrationActionsRowVisible) && onOpenRegistration != null
 
     Scaffold(
+        // The red header runs edge to edge on iPad; its text and the body use readableColumn() instead.
+        readableWidth = false,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             // The bar is the top of the red hero, so everything on it is white.
@@ -291,7 +285,10 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
                 SwipeToReload(
                     isRefreshing = state.isLoading,
                     onRefresh = { scope.launch { viewModel.loadEvent(eventId, instanceId = instanceId, forceRefresh = true) } },
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
+                    // The red hero seems to stretch into the pulled gap (iOS), white spinner on it.
+                    revealColor = BrandLightPrimary,
+                    indicatorColor = Color.White
                 ) {
                     SkeletonCrossfade(ev == null && state.error == null) { showSkeleton ->
                     if (showSkeleton) {
@@ -311,7 +308,7 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
                                 // The red header stays put; only the body below it settles in.
                                 EventHeader(state, today, true, uriHandler)
                                 StaggeredItem(index = 0, visible = contentVisible, durationMs = 250) {
-                                Column(modifier = Modifier.fillMaxWidth().fadeSwitch(tabSwitch).cozyContentSize()) {
+                                Column(modifier = Modifier.readableColumn().fadeSwitch(tabSwitch).cozyContentSize()) {
 
                                 if (state.userRegistered) {
                                     InfoBanner(
@@ -755,7 +752,7 @@ private fun EventHeader(
     val place = state.locationName?.takeIf { it.isNotBlank() }
 
     Box(Modifier.fillMaxWidth().background(BrandLightPrimary)) {
-        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 26.dp)) {
+        Column(Modifier.readableColumn().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 26.dp)) {
             if (overline.isNotBlank()) Text(overline.uppercase(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = Color.White)
             if (loaded && big.isNotBlank()) {
                 Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
@@ -805,7 +802,7 @@ private fun RegistrationBar(
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
         RowDivider()
         Row(
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(start = Spacing.default, end = Spacing.default, top = Spacing.medium, bottom = 14.dp),
+            modifier = Modifier.readableColumn().navigationBarsPadding().padding(start = Spacing.default, end = Spacing.default, top = Spacing.medium, bottom = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Security
 import com.tkolymp.tkolympapp.components.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.tkolymp.tkolympapp.components.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api

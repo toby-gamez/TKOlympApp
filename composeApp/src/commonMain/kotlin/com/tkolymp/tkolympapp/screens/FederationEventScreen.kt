@@ -1,5 +1,6 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.components.readableColumn
 import com.tkolymp.tkolympapp.components.PlatformTopBar
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -117,6 +118,8 @@ fun FederationEventScreen(
     val signUp = remember(event) { event?.let { signUpUrl(it) } }
 
     Scaffold(
+        // The sign-up bar runs edge to edge on iPad; the content and its button use readableColumn().
+        readableWidth = false,
         topBar = {
             PlatformTopBar(title = event?.name ?: strings.event, onBack = onBack)
         }
@@ -125,7 +128,7 @@ fun FederationEventScreen(
             SwipeToReload(
                 isRefreshing = state.isLoading,
                 onRefresh = { scope.launch { viewModel.load(eventId) } },
-                modifier = Modifier.weight(1f).fillMaxWidth()
+                modifier = Modifier.weight(1f).readableColumn()
             ) {
                 SkeletonCrossfade(event == null && state.isLoading) { showSkeleton ->
                 when {
@@ -143,7 +146,7 @@ fun FederationEventScreen(
                     SheetPrimaryButton(
                         text = strings.signUp,
                         onClick = { uriHandler.openUri(signUp) },
-                        modifier = Modifier.navigationBarsPadding().padding(start = Spacing.default, end = Spacing.default, top = Spacing.medium, bottom = 14.dp),
+                        modifier = Modifier.readableColumn().navigationBarsPadding().padding(start = Spacing.default, end = Spacing.default, top = Spacing.medium, bottom = 14.dp),
                         icon = Icons.Default.HowToReg
                     )
                 }

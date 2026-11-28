@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
@@ -30,8 +31,7 @@ import androidx.compose.ui.viewinterop.UIKitView
 import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.tkolympapp.platform.NativeControlInteropProperties
 import com.tkolymp.tkolympapp.platform.isComposeThemeDark
-import com.tkolymp.tkolympapp.platform.rememberNativeOverlayVisible
-import com.tkolymp.tkolympapp.platform.syncOverlayVisibility
+import com.tkolymp.tkolympapp.platform.NativeOverlaySlot
 import com.tkolymp.tkolympapp.platform.matchComposeTheme
 import com.tkolymp.tkolympapp.platform.sfSymbolImage
 import com.tkolymp.tkolympapp.platform.supportsLiquidGlass
@@ -47,7 +47,6 @@ import platform.UIKit.UIMenu
 import platform.UIKit.UIMenuElementAttributesDestructive
 import platform.UIKit.UIBarButtonItemBadge
 import platform.UIKit.UINavigationBar
-import platform.UIKit.NSDirectionalEdgeInsetsMake
 import platform.UIKit.UINavigationBarAppearance
 import platform.UIKit.UINavigationItem
 import platform.UIKit.UINavigationItemLargeTitleDisplayMode
@@ -76,7 +75,6 @@ actual fun PlatformTopBar(
     val currentActions by rememberUpdatedState(actions)
     val large = onBack == null
     val isDark = isComposeThemeDark()
-    val overlayVisible = rememberNativeOverlayVisible()
     val tint = if (contentColor.isSpecified) contentColor.toUIColor() else NativeBrandTint
     val background = if (containerColor.isSpecified) containerColor else MaterialTheme.colorScheme.background
     val titleColor = if (contentColor.isSpecified) contentColor.toUIColor() else null
@@ -95,8 +93,16 @@ actual fun PlatformTopBar(
             .background(background)
             .windowInsetsPadding(WindowInsets.statusBars)
     ) {
+        // Outside a UINavigationController the bar's internal content view gets 0pt layout margins
+        // (setting the bar's own margins doesn't reach it): the back button sat flush on the screen edge
+        // and the large title 8pt in. The trailing side already lands on UIKit's 16pt. Inset the leading
+        // edge so both match a stock navigation bar; with a back button this also re-centres the title.
+        val leadingInset = if (large) 8.dp else 16.dp
+        NativeOverlaySlot(Modifier.fillMaxWidth().height(barHeight)) {
         UIKitView(
             factory = {
+                // A recreated bar (screen back on top) needs its items rebuilt.
+                state.builtFor = null
                 UINavigationBar().apply {
                     // Blend into the Compose page background, like the Material bar did. On iOS 26+
                     // the bar buttons still get their own Liquid Glass capsules.
@@ -104,22 +110,16 @@ actual fun PlatformTopBar(
                     standardAppearance = appearance
                     scrollEdgeAppearance = appearance
                     compactAppearance = appearance
-                    // A bare UINavigationBar inside the Compose interop container inherits no layout
-                    // margins, so the leading back button sat flush against the screen edge. Pin the
-                    // standard 16pt side margins UINavigationController would give it.
-                    preservesSuperviewLayoutMargins = false
-                    insetsLayoutMarginsFromSafeArea = false
-                    directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0.0, BarEdgeInset.toDouble(), 0.0, BarEdgeInset.toDouble())
                     setItems(listOf(UINavigationItem(title = title)), animated = false)
                 }
             },
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(start = leadingInset)
                 .height(barHeight)
                 .onGloballyPositioned { coords -> reportActionBounds(coords.boundsInRoot(), large, actions) },
             update = { bar ->
                 // Light content over a coloured header: dark interface style gives glass buttons light glyphs.
-                bar.syncOverlayVisibility(overlayVisible.value)
                 bar.matchComposeTheme(isDark || (contentColor.isSpecified && contentColor.luminance() > 0.5f))
                 bar.tintColor = tint
                 titleColor?.let { color ->
@@ -188,6 +188,7 @@ actual fun PlatformTopBar(
             },
             properties = NativeControlInteropProperties
         )
+        }
     }
 }
 

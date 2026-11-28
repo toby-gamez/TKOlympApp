@@ -5,9 +5,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
 /**
- * Platform-specific HTML content rendering composable.
- * On Android: renders using a TextView with Html.fromHtml and clickable links.
- * On other platforms: renders plain text after stripping HTML tags.
+ * Renders sanitised club HTML (notices, event descriptions, bios).
+ * iOS: native Compose text + images via [NativeHtmlText] (no WebView).
+ * Android: still a WebView; switching it to [NativeHtmlText] is a one-line change, to be done and tested on Linux.
  */
 @Composable
 expect fun HtmlText(

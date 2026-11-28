@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ScaffoldDefaults
@@ -43,6 +44,11 @@ fun Scaffold(
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
     /** false keeps the Material type scale on iOS (Overview, whose design is fixed). */
     appleTypography: Boolean = true,
+    /**
+     * false: no page-wide width cap, for screens with full-bleed parts (EventScreen's red header) that cap
+     * their own text with [readableColumn].
+     */
+    readableWidth: Boolean = true,
     content: @Composable (PaddingValues) -> Unit
 ) {
     androidx.compose.material3.Scaffold(
@@ -56,7 +62,7 @@ fun Scaffold(
         contentColor = contentColor,
         contentWindowInsets = contentWindowInsets,
     ) { padding ->
-        ReadableWidth(appleTypography) { content(padding) }
+        ReadableWidth(appleTypography, capWidth = readableWidth) { content(padding) }
     }
 }
 
@@ -65,7 +71,7 @@ fun Scaffold(
  * Android. On iOS also applies [AppleTypography] unless [appleTypography] is false. For full-screen flows that don't use [Scaffold] (login, consent, person picker).
  */
 @Composable
-fun ReadableWidth(appleTypography: Boolean = true, content: @Composable () -> Unit) {
+fun ReadableWidth(appleTypography: Boolean = true, capWidth: Boolean = true, content: @Composable () -> Unit) {
     if (!isAppleStyle) {
         content()
         return
@@ -74,7 +80,7 @@ fun ReadableWidth(appleTypography: Boolean = true, content: @Composable () -> Un
         { MaterialTheme(colorScheme = MaterialTheme.colorScheme, shapes = MaterialTheme.shapes, typography = AppleTypography, content = content) }
     } else content
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        if (maxWidth <= ReadableContentWidth) {
+        if (!capWidth || maxWidth <= ReadableContentWidth) {
             inner()
         } else {
             Box(Modifier.widthIn(max = ReadableContentWidth).fillMaxWidth().fillMaxHeight()) {
@@ -83,3 +89,11 @@ fun ReadableWidth(appleTypography: Boolean = true, content: @Composable () -> Un
         }
     }
 }
+
+/**
+ * Centres this element at the readable width on wide iOS windows, for screens that opt out of the page-wide
+ * cap (`Scaffold(readableWidth = false)`) because part of them is full-bleed. No-op on Android.
+ */
+fun Modifier.readableColumn(): Modifier =
+    if (!isAppleStyle) this
+    else this.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = ReadableContentWidth).fillMaxWidth()

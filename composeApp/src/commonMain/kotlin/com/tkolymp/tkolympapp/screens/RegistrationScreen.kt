@@ -231,6 +231,13 @@ fun RegistrationScreen(
                 .background(MaterialTheme.colorScheme.background)
                 .padding(12.dp)
             ) {
+        // iOS shows the pull-to-refresh spinner only for a user's pull, so the initial load gets its own
+        // inline activity indicator (UIKit style) above the form.
+        if (com.tkolymp.tkolympapp.ui.theme.isAppleStyle && regState.isLoading) {
+            Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                com.tkolymp.tkolympapp.components.AppleActivityIndicator(Modifier.size(20.dp))
+            }
+        }
 
         when (mode) {
             is RegMode.Register -> {

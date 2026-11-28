@@ -23,11 +23,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CardElevation
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
@@ -38,7 +36,6 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SegmentedButtonColors
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRowScope
-import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -125,6 +122,12 @@ fun Card(
 
 // ---------------------------------------------------------------- AlertDialog
 
+/** Which action slot of an iOS alert a button sits in; null everywhere else. */
+internal enum class AlertActionRole { Cancel, Preferred }
+
+/** Set by [AlertDialog] around its button slots so the app's buttons draw as UIAlertController actions. */
+internal val LocalAlertActionRole = androidx.compose.runtime.staticCompositionLocalOf<AlertActionRole?> { null }
+
 /** UIKit alert background (the opaque fallback of its blur material). */
 @Composable
 private fun appleAlertBackground(): Color =
@@ -179,11 +182,13 @@ fun AlertDialog(
             Box(Modifier.fillMaxWidth().height(0.5.dp).background(separator))
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 if (dismissButton != null) {
-                    Box(Modifier.weight(1f).heightIn(min = 44.dp), contentAlignment = Alignment.Center) { dismissButton() }
+                    Box(Modifier.weight(1f).heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
+                        CompositionLocalProvider(LocalAlertActionRole provides AlertActionRole.Cancel) { dismissButton() }
+                    }
                     Box(Modifier.width(0.5.dp).fillMaxHeight().background(separator))
                 }
                 Box(Modifier.weight(1f).heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
-                    ProvideTextStyle(MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)) { confirmButton() }
+                    CompositionLocalProvider(LocalAlertActionRole provides AlertActionRole.Preferred) { confirmButton() }
                 }
             }
         }
@@ -327,7 +332,10 @@ fun SingleChoiceSegmentedButtonRowScope.SegmentedButton(
 
 // ---------------------------------------------------------------- List item
 
-/** iOS: a plain 44 pt table row — tinted leading icon, 17 pt title, no Material surface. */
+/**
+ * iOS: the app's own prototype row (as GroupedRow / ProfileScreen) — 14/12 dp padding, the leading
+ * icon in a 36 dp rounded tinted box, medium-weight title — instead of a Material ListItem surface.
+ */
 @Composable
 fun ListItem(
     headlineContent: @Composable () -> Unit,
@@ -343,13 +351,18 @@ fun ListItem(
         return
     }
     Row(
-        modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         leadingContent?.let {
-            CompositionLocalProvider(LocalContentColor provides appleTint()) {
-                Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { it() }
+            Box(
+                Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.tertiaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                CompositionLocalProvider(LocalContentColor provides accentColor()) {
+                    Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) { it() }
+                }
             }
         }
         Column(Modifier.weight(1f)) {
@@ -357,10 +370,10 @@ fun ListItem(
                 overlineContent?.let { ProvideTextStyle(MaterialTheme.typography.labelSmall) { it() } }
             }
             CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-                ProvideTextStyle(MaterialTheme.typography.bodyLarge) { headlineContent() }
+                ProvideTextStyle(MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)) { headlineContent() }
             }
             CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
-                supportingContent?.let { ProvideTextStyle(MaterialTheme.typography.bodyMedium) { it() } }
+                supportingContent?.let { ProvideTextStyle(MaterialTheme.typography.bodySmall) { it() } }
             }
         }
         trailingContent?.invoke()

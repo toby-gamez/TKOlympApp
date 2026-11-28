@@ -126,20 +126,22 @@ internal fun rememberNativeOverlayVisible(): androidx.compose.runtime.State<Bool
             val resumed = current.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
             if (resumed) wasResumed[0] = true
             val visible = resumed || (current.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) && !wasResumed[0])
-            println("TKOVERLAY lifecycle=${current.name} visible=$visible")
             visible
         }
     }
 }
 
-/** Shows/hides a native overlay control, fading it back in so it doesn't pop when a screen settles. */
-internal fun platform.UIKit.UIView.syncOverlayVisibility(visible: Boolean) {
-    if (visible == !hidden) return
-    if (visible) {
-        alpha = 0.0
-        hidden = false
-        platform.UIKit.UIView.animateWithDuration(0.15) { alpha = 1.0 }
-    } else {
-        hidden = true
-    }
+/**
+ * Composes a native overlay control only while its screen is on top ([rememberNativeOverlayVisible]);
+ * otherwise a same-size [placeholder] keeps the layout still. Setting `hidden` on the UIKit view was not
+ * enough: the covered board's UISegmentedControl still showed over the pushed screen. Removing the
+ * interop view from composition takes it out of the UIKit hierarchy entirely.
+ */
+@androidx.compose.runtime.Composable
+internal fun NativeOverlaySlot(
+    placeholder: androidx.compose.ui.Modifier,
+    content: @androidx.compose.runtime.Composable () -> Unit
+) {
+    if (rememberNativeOverlayVisible().value) content()
+    else androidx.compose.foundation.layout.Spacer(placeholder)
 }

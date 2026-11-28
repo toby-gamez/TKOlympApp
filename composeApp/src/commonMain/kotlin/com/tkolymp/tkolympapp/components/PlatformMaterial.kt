@@ -42,7 +42,6 @@ import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonElevation
 import androidx.compose.material3.ChipColors
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChipDefaults
@@ -59,7 +58,6 @@ import androidx.compose.material3.SelectableChipColors
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -176,12 +174,23 @@ internal fun AppleButtonFrame(
     horizontalPadding: Dp = 18.dp,
     weight: FontWeight = FontWeight.SemiBold
 ) {
+    // Inside an iOS alert's action row every button is a plain text action (see AlertDialog in
+    // PlatformMaterialExtras.kt): no capsule, tinted label, bold only for the preferred action.
+    val alertRole = LocalAlertActionRole.current
+    val container = if (alertRole != null) Color.Transparent else container
+    val contentColor = if (alertRole != null && contentColor == Color.White) appleTint() else contentColor
+    val weight = when (alertRole) {
+        AlertActionRole.Preferred -> FontWeight.SemiBold
+        AlertActionRole.Cancel -> FontWeight.Normal
+        null -> weight
+    }
     val source = remember { MutableInteractionSource() }
     val alpha = if (enabled) pressedAlpha(source) else 0.35f
     CompositionLocalProvider(LocalContentColor provides contentColor) {
         ProvideTextStyle(MaterialTheme.typography.bodyLarge.copy(fontWeight = weight, color = contentColor)) {
             Row(
                 modifier = modifier
+                    .then(if (alertRole != null) Modifier.fillMaxWidth() else Modifier)
                     .defaultMinSize(minHeight = AppleMinTouch)
                     .alpha(alpha)
                     .clip(CircleShape)
