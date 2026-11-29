@@ -21,6 +21,10 @@ import com.tkolymp.tkolympapp.components.successColor
 import com.tkolymp.tkolympapp.components.successContainerColor
 import com.tkolymp.tkolympapp.ui.theme.BrandLightPrimary
 import com.tkolymp.tkolympapp.ui.theme.Spacing
+import com.tkolymp.tkolympapp.components.platform.PlatformBottomSheet
+import androidx.compose.foundation.layout.ColumnScope
+import com.tkolymp.tkolympapp.components.sheetBottomInset
+import com.tkolymp.tkolympapp.ui.theme.isAppleStyle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -254,86 +258,96 @@ fun CalendarViewScreen(
             }
             }
         }
-        TimelineLegend()
+        // The tab bar floats over this screen; [padding] only covers the home indicator.
+        TimelineLegend(Modifier.padding(bottom = (bottomPadding - padding.calculateBottomPadding()).coerceAtLeast(0.dp)))
     }
     }
 
-    // Scrim
-    AnimatedVisibility(
-        visible = showBottomSheet.value,
-        enter = fadeIn(tween(200)),
-        exit = fadeOut(tween(200))
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.32f))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
-                ) { showBottomSheet.value = false }
+    val sheetContent: @Composable ColumnScope.() -> Unit = {
+        TimelineBottomSheetContent(
+            viewMode = state.viewMode,
+            onViewModeChange = { mode -> scope.launch { viewModel.setViewMode(mode) } },
+            onSwitchToBlocks = onSwitchToBlocks?.let { sw -> { showBottomSheet.value = false; sw() } },
+            onNavigateToday = { showBottomSheet.value = false; scope.launch { viewModel.navigateToday() } },
+            onClose = { showBottomSheet.value = false }
         )
     }
 
-    // Inline bottom sheet — same window as Scaffold, no keyboard flash
-    AnimatedVisibility(
-        visible = showBottomSheet.value,
-        enter = slideInVertically(tween(300)) { it } + fadeIn(tween(200)),
-        exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200)),
-        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-    ) {
-        Surface(
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .offset { IntOffset(0, sheetDragOffset.value.toInt().coerceAtLeast(0)) }
-                .pointerInput(Unit) {
-                    val dismissThreshold = 100.dp.toPx()
-                    detectVerticalDragGestures(
-                        onDragEnd = {
-                            if (sheetDragOffset.value > dismissThreshold) {
-                                showBottomSheet.value = false
-                            } else {
-                                scope.launch { sheetDragOffset.animateTo(0f, spring()) }
-                            }
-                        },
-                        onDragCancel = { scope.launch { sheetDragOffset.animateTo(0f, spring()) } },
-                        onVerticalDrag = { change, dragAmount ->
-                            change.consume()
-                            scope.launch { sheetDragOffset.snapTo(sheetDragOffset.value + dragAmount) }
-                        }
-                    )
-                }
+    if (isAppleStyle) {
+        // Stock UIKit sheet: covers the tab bar and brings its own dimming, detents and gestures.
+        if (showBottomSheet.value) PlatformBottomSheet(onDismissRequest = { showBottomSheet.value = false }, content = sheetContent)
+    } else {
+        // Scrim
+        AnimatedVisibility(
+            visible = showBottomSheet.value,
+            enter = fadeIn(tween(200)),
+            exit = fadeOut(tween(200))
         ) {
-            Column {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) { showBottomSheet.value = false }
-                        .padding(top = 10.dp, bottom = 2.dp),
-                    contentAlignment = Alignment.Center
-                ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.32f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { showBottomSheet.value = false }
+            )
+        }
+
+        // Inline bottom sheet — same window as Scaffold, no keyboard flash
+        AnimatedVisibility(
+            visible = showBottomSheet.value,
+            enter = slideInVertically(tween(300)) { it } + fadeIn(tween(200)),
+            exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200)),
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+        ) {
+            Surface(
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .offset { IntOffset(0, sheetDragOffset.value.toInt().coerceAtLeast(0)) }
+                    .pointerInput(Unit) {
+                        val dismissThreshold = 100.dp.toPx()
+                        detectVerticalDragGestures(
+                            onDragEnd = {
+                                if (sheetDragOffset.value > dismissThreshold) {
+                                    showBottomSheet.value = false
+                                } else {
+                                    scope.launch { sheetDragOffset.animateTo(0f, spring()) }
+                                }
+                            },
+                            onDragCancel = { scope.launch { sheetDragOffset.animateTo(0f, spring()) } },
+                            onVerticalDrag = { change, dragAmount ->
+                                change.consume()
+                                scope.launch { sheetDragOffset.snapTo(sheetDragOffset.value + dragAmount) }
+                            }
+                        )
+                    }
+            ) {
+                Column {
                     Box(
                         modifier = Modifier
-                            .width(36.dp)
-                            .height(4.dp)
-                            .background(
-                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f),
-                                RoundedCornerShape(2.dp)
-                            )
-                    )
+                            .fillMaxWidth()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { showBottomSheet.value = false }
+                            .padding(top = 10.dp, bottom = 2.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(36.dp)
+                                .height(4.dp)
+                                .background(
+                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f),
+                                    RoundedCornerShape(2.dp)
+                                )
+                        )
+                    }
+                    sheetContent()
                 }
-                TimelineBottomSheetContent(
-                    viewMode = state.viewMode,
-                    onViewModeChange = { mode -> scope.launch { viewModel.setViewMode(mode) } },
-                    onSwitchToBlocks = onSwitchToBlocks?.let { sw -> { showBottomSheet.value = false; sw() } },
-                    onNavigateToday = { showBottomSheet.value = false; scope.launch { viewModel.navigateToday() } },
-                    onClose = { showBottomSheet.value = false }
-                )
             }
         }
     }
@@ -383,16 +397,28 @@ private fun TimelineBottomSheetContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (isAppleStyle) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+            .sheetBottomInset()
             .padding(horizontal = 20.dp)
-            .padding(bottom = LocalBottomBarPadding.current + Spacing.default)
+            .padding(bottom = Spacing.default)
     ) {
         Text(strings.calendarOptionsTitle, modifier = Modifier.padding(top = Spacing.small), fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
 
         if (onSwitchToBlocks != null) {
             SheetSectionLabel(strings.layoutSection)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                LayoutCard(Icons.Default.ViewAgenda, strings.viewList, false, { onSwitchToBlocks() }, Modifier.weight(1f))
-                LayoutCard(Icons.Default.ViewTimeline, strings.viewAxis, true, {}, Modifier.weight(1f))
+            if (isAppleStyle) {
+                SegmentedToggle(
+                    labels = listOf(strings.viewList, strings.viewAxis),
+                    selectedIndex = 1,
+                    onSelect = { if (it == 0) onSwitchToBlocks() },
+                    modifier = Modifier.fillMaxWidth(),
+                    fillWidth = true
+                )
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                    LayoutCard(Icons.Default.ViewAgenda, strings.viewList, false, { onSwitchToBlocks() }, Modifier.weight(1f))
+                    LayoutCard(Icons.Default.ViewTimeline, strings.viewAxis, true, {}, Modifier.weight(1f))
+                }
             }
         }
 
@@ -559,7 +585,8 @@ internal fun MultiDayTimelineView(
     val minuteHeight = 0.8.dp // Slightly compressed for multi-day view
     val hourHeight = 48.dp
     val totalHeight = hourHeight * 24
-    val dayWidth = 200.dp
+    val minDayWidth = 200.dp
+    val hourColumnWidth = 50.dp
     val dayHeaderHeight = 40.dp // Fixed height for day headers
 
     val today = remember { kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault()) }
@@ -568,6 +595,8 @@ internal fun MultiDayTimelineView(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
     val viewportHeightPx = with(density) { maxHeight.toPx() }
+    // Wide windows (iPad): the days share the spare width instead of leaving it empty. The 1 dp is each day's divider.
+    val dayWidth = maxOf(minDayWidth, (maxWidth - hourColumnWidth) / dates.size.coerceAtLeast(1) - 1.dp)
 
     // Auto-scroll only on initial load; preserve position when navigating
     LaunchedEffect(Unit) {
@@ -593,7 +622,7 @@ internal fun MultiDayTimelineView(
     ) {
         // Hour labels (fixed column)
         Column(
-            modifier = Modifier.width(50.dp)
+            modifier = Modifier.width(hourColumnWidth)
         ) {
             // Spacer to align with day headers
             Spacer(modifier = Modifier.height(dayHeaderHeight))
@@ -601,7 +630,7 @@ internal fun MultiDayTimelineView(
             // Hour markers
             HourMarkersColumn(
                 modifier = Modifier
-                    .width(50.dp)
+                    .width(hourColumnWidth)
                     .height(totalHeight)
                     .verticalScroll(verticalScrollState, enabled = false),
                 compact = true,

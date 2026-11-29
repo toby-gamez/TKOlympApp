@@ -196,6 +196,8 @@ Post each block as a note on its task (`POST /api/todos/<id>/notes {"content": �
 | --- | --- | --- | --- |
 | `local-1` | iOS calendar: Čas/Trenéři switcher scrolls and shows over the week strip | issue | verification |
 | `local-2` | iOS: unit selector not centred on the field in QuantityInput (reminder dialog) | issue | done |
+| `local-3` | iPad calendar: readable-width list, axis fills the screen, legend clear of the tab bar | issue | verification |
+| `local-4` | iOS: native bottom sheet for calendar filters and timeline options | issue | verification |
 
 **`local-1`** description (2026-11-29; the owner authorised this file in this session: "použij to offline"):
 
@@ -238,6 +240,52 @@ Post each block as a note on its task (`POST /api/todos/<id>/notes {"content": �
   > Android build (Linux).
 
 - [ ] **`local-2`** state: verification → done (owner confirmed 2026-11-29: "nice, it is done").
+
+**`local-3`** description (2026-11-29; the owner authorised this file in this session: "jj, můžeš, použuj offline taskino"):
+
+> Owner report with screenshots (iPad): the calendar list stretches edge to edge while other screens use the readable
+> column, and the 3-day axis leaves the right side empty. Scope: (1) CalendarScreen list, week strip and filters in the
+> 680 dp column, typography unchanged; (2) MultiDayTimelineView: 200 dp per day is a minimum, spare width is shared;
+> (3) TimelineLegend must not sit under the tab bar. Related: `964e6407` (H5 iPad).
+
+- [ ] **`local-3`** state: in_progress → verification; note:
+
+  > CalendarScreen.kt uses components.Scaffold (appleTypography = false), so strip, filters and list sit in the 680 dp
+  > column on iPad. MultiDayTimelineView: day width = max(200 dp, (width - hour column) / days - 1 dp divider).
+  > TimelineLegend gets the bottom bar height minus the inset the inner Scaffold already applies. PlatformScaffold.kt:
+  > comment only. The legend padding is common code, so it can change Android too; the axis width also applies there.
+  > Verified: compileKotlinIosSimulatorArm64 OK; xcodebuild iosApp BUILD SUCCEEDED (framework relinked; working tree
+  > included local-4's uncommitted changes).
+  > NOT verified: runtime on the iPad (needs a logged-in account), iPhone layout, landscape, unit tests (not run),
+  > Android build (Linux).
+
+- [ ] **`local-3`** note:
+
+  > Owner feedback 2026-11-29: "nice, funguje to". Individual checks were not named. Android build and unit tests still
+  > open (Linux). State stays verification until the owner says done.
+
+**`local-4`** description (2026-11-29; the owner authorised this file in this session: "offline taskino", "máš taskino md file"):
+> On iOS the calendar filter panel and the timeline options panel are hand-drawn Compose sheets that look like Android
+> and sit under the tab bar. Use PlatformBottomSheet (UIKit sheet) there, with a native segmented control for the layout,
+> native switches and the results button pinned at the bottom. Android unchanged. Files: CalendarScreen, CalendarViewScreen,
+> CalendarComponents. Edits started before this row was written (the file was overlooked).
+
+- [ ] **`local-4`** state: in_progress → verification; note:
+
+  > On iOS the calendar filters and timeline options use PlatformBottomSheet, a native segmented control (layout) and
+  > native switches; results button pinned at the bottom. Android keeps the old panel behind !isAppleStyle.
+  > Scope addition, affects every PlatformBottomSheet on iOS: the sheet now follows the app theme (was light glass and
+  > black text in dark mode) and drops the Material ripple. Files: local-4 list + PlatformBottomSheet.ios.kt.
+  > Verified: compileKotlinIosSimulatorArm64 OK on the working tree (with local-3 edits). The real sheet content in a scratch harness
+  > on private sims, iOS 27.2: iPhone 17e filters light, timeline light (before the theme fix), close from code and
+  > reopen; iPad mini filters light and dark.
+  > NOT verified: inside the real app (tab bar covered, switch to the axis, swipe dismissal, taps), iPhone dark after the fix
+  > (screenshot blank), timeline dark, other sheets, unit tests (shared untouched), Android build (Linux).
+
+- [ ] **`local-4`** note:
+
+  > Owner feedback 2026-11-29: "nice, dobře to funguje". Individual checks (tab bar, axis switch, swipe, dark mode) were
+  > not named. Android build and unit tests still open (Linux). State stays verification until the owner says done.
 
 ## Developer Journal (pending sync)
 

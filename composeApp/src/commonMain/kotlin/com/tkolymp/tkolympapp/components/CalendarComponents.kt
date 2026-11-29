@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tkolymp.tkolympapp.ui.theme.AppTheme
 import com.tkolymp.tkolympapp.ui.theme.Spacing
+import androidx.compose.foundation.layout.navigationBarsPadding
 
 /** One cell of the [WeekStrip]. */
 data class WeekDayCell(val abbr: String, val number: Int, val count: Int, val selected: Boolean, val isToday: Boolean)
@@ -516,6 +517,11 @@ private fun CalendarComponentsPreviewBody() {
     }
 }
 
+/** Bottom clearance of the calendar sheets: the home indicator in the native iOS sheet, the app's bottom bar elsewhere. */
+@Composable
+fun Modifier.sheetBottomInset(): Modifier =
+    if (isAppleStyle) navigationBarsPadding() else padding(bottom = com.tkolymp.tkolympapp.LocalBottomBarPadding.current)
+
 /** Uppercase muted section label used inside the filter sheet. */
 @Composable
 fun SheetSectionLabel(text: String, modifier: Modifier = Modifier, note: String? = null) {
@@ -561,18 +567,22 @@ fun SheetSwitchRow(title: String, description: String, checked: Boolean, onCheck
             Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
             Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        androidx.compose.material3.Switch(
-            checked = checked,
-            onCheckedChange = null,
-            colors = androidx.compose.material3.SwitchDefaults.colors(
-                checkedTrackColor = BrandPrimary(),
-                checkedThumbColor = Color.White,
-                checkedBorderColor = Color.Transparent,
-                uncheckedTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f),
-                uncheckedThumbColor = Color.White,
-                uncheckedBorderColor = Color.Transparent
+        if (isAppleStyle) {
+            com.tkolymp.tkolympapp.components.platform.PlatformSwitch(checked = checked, onCheckedChange = null)
+        } else {
+            androidx.compose.material3.Switch(
+                checked = checked,
+                onCheckedChange = null,
+                colors = androidx.compose.material3.SwitchDefaults.colors(
+                    checkedTrackColor = BrandPrimary(),
+                    checkedThumbColor = Color.White,
+                    checkedBorderColor = Color.Transparent,
+                    uncheckedTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f),
+                    uncheckedThumbColor = Color.White,
+                    uncheckedBorderColor = Color.Transparent
+                )
             )
-        )
+        }
     }
 }
 

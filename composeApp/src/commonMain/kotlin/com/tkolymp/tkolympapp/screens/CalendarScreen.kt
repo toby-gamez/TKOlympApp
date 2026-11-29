@@ -52,6 +52,9 @@ import com.tkolymp.tkolympapp.components.WeekStrip
 import com.tkolymp.tkolympapp.components.successColor
 import com.tkolymp.tkolympapp.components.timelineInfo
 import com.tkolymp.tkolympapp.ui.theme.Spacing
+import androidx.compose.foundation.layout.ColumnScope
+import com.tkolymp.tkolympapp.components.sheetBottomInset
+import com.tkolymp.tkolympapp.ui.theme.isAppleStyle
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import kotlinx.datetime.number
@@ -112,7 +115,7 @@ import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Scaffold
+import com.tkolymp.tkolympapp.components.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import com.tkolymp.tkolympapp.components.TextButton
@@ -341,6 +344,7 @@ fun CalendarScreen(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
     val sheetMaxHeight = maxHeight * 0.88f
     Scaffold(
+        appleTypography = false,
         topBar = {
             PlatformTopBar(
                 title = AppStrings.current.navigation.calendar,
@@ -668,118 +672,127 @@ fun CalendarScreen(
         }
     }
 
-    // Scrim — same window as Scaffold, no Dialog, no keyboard flash
-    AnimatedVisibility(
-        visible = showBottomSheet,
-        enter = fadeIn(tween(200)),
-        exit = fadeOut(tween(200))
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.32f))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
-                ) { showBottomSheet = false }
+    val sheetContent: @Composable ColumnScope.() -> Unit = {
+        val sheetTrainers = availableTrainers
+            .map { t -> t to rawDay.count { it.event?.eventTrainersList?.contains(t) == true } }
+            .sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first })
+        CalendarBottomSheetContent(
+            layout = when {
+                selectedTab == 1 && trainerView -> CalendarLayout.Trainers
+                else -> CalendarLayout.List
+            },
+            showTrainersLayout = selectedTab == 1,
+            onLayoutSelect = { l ->
+                when (l) {
+                    CalendarLayout.List -> scope.launch { viewSwitch.switchTo { trainerView = false } }
+                    CalendarLayout.Trainers -> scope.launch { viewSwitch.switchTo { trainerView = true } }
+                    CalendarLayout.Axis -> { showBottomSheet = false; onNavigateTimeline?.invoke() }
+                }
+            },
+            axisAvailable = onNavigateTimeline != null,
+            onlyFree = onlyFree,
+            onOnlyFreeChange = { onlyFree = it },
+            hideCancelled = hideCancelled,
+            onHideCancelledChange = { hideCancelled = it },
+            lessonCount = rawDay.count { it.event?.type.equals("lesson", ignoreCase = true) },
+            groupCount = rawDay.count { it.event?.type.equals("group", ignoreCase = true) },
+            selectedTypes = selectedTypes,
+            onTypeToggle = { t -> selectedTypes = if (t in selectedTypes) selectedTypes - t else selectedTypes + t },
+            locations = availableLocations.map { l -> l to rawDay.count { locationOf(it) == l } },
+            selectedLocations = selectedLocations,
+            onLocationToggle = { location ->
+                selectedLocations = if (location in selectedLocations) selectedLocations - location else selectedLocations + location
+            },
+            trainers = sheetTrainers,
+            selectedTrainers = selectedTrainers,
+            onTrainerToggle = { trainer ->
+                selectedTrainers = if (trainer in selectedTrainers) selectedTrainers - trainer else selectedTrainers + trainer
+            },
+            activeFilterCount = selectedTrainers.size + selectedLocations.size + selectedTypes.size + (if (onlyFree) 1 else 0) + (if (hideCancelled) 1 else 0),
+            onResetFilters = {
+                selectedTrainers = emptySet(); selectedLocations = emptySet(); selectedTypes = emptySet()
+                onlyFree = false; hideCancelled = false
+            },
+            resultCount = rawDay.count { passesFilters(it) },
+            onClose = { showBottomSheet = false }
         )
     }
 
-    AnimatedVisibility(
-        visible = showBottomSheet,
-        enter = slideInVertically(tween(300)) { it } + fadeIn(tween(200)),
-        exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200)),
-        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-    ) {
-        Surface(
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = sheetMaxHeight)
-                .offset { IntOffset(0, sheetDragOffset.value.toInt().coerceAtLeast(0)) }
-                .pointerInput(Unit) {
-                    val dismissThreshold = 100.dp.toPx()
-                    detectVerticalDragGestures(
-                        onDragEnd = {
-                            if (sheetDragOffset.value > dismissThreshold) {
-                                showBottomSheet = false
-                            } else {
-                                scope.launch { sheetDragOffset.animateTo(0f, spring()) }
-                            }
-                        },
-                        onDragCancel = { scope.launch { sheetDragOffset.animateTo(0f, spring()) } },
-                        onVerticalDrag = { change, dragAmount ->
-                            change.consume()
-                            scope.launch { sheetDragOffset.snapTo(sheetDragOffset.value + dragAmount) }
-                        }
-                    )
-                }
+    if (isAppleStyle) {
+        // Stock UIKit sheet: covers the tab bar and brings its own dimming, detents and gestures.
+        if (showBottomSheet) PlatformBottomSheet(onDismissRequest = { showBottomSheet = false }, content = sheetContent)
+    } else {
+        // Scrim — same window as Scaffold, no Dialog, no keyboard flash
+        AnimatedVisibility(
+            visible = showBottomSheet,
+            enter = fadeIn(tween(200)),
+            exit = fadeOut(tween(200))
         ) {
-            Column {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) { showBottomSheet = false }
-                        .padding(top = 10.dp, bottom = 2.dp),
-                    contentAlignment = Alignment.Center
-                ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.32f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { showBottomSheet = false }
+            )
+        }
+
+        AnimatedVisibility(
+            visible = showBottomSheet,
+            enter = slideInVertically(tween(300)) { it } + fadeIn(tween(200)),
+            exit = slideOutVertically(tween(300)) { it } + fadeOut(tween(200)),
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+        ) {
+            Surface(
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = sheetMaxHeight)
+                    .offset { IntOffset(0, sheetDragOffset.value.toInt().coerceAtLeast(0)) }
+                    .pointerInput(Unit) {
+                        val dismissThreshold = 100.dp.toPx()
+                        detectVerticalDragGestures(
+                            onDragEnd = {
+                                if (sheetDragOffset.value > dismissThreshold) {
+                                    showBottomSheet = false
+                                } else {
+                                    scope.launch { sheetDragOffset.animateTo(0f, spring()) }
+                                }
+                            },
+                            onDragCancel = { scope.launch { sheetDragOffset.animateTo(0f, spring()) } },
+                            onVerticalDrag = { change, dragAmount ->
+                                change.consume()
+                                scope.launch { sheetDragOffset.snapTo(sheetDragOffset.value + dragAmount) }
+                            }
+                        )
+                    }
+            ) {
+                Column {
                     Box(
                         modifier = Modifier
-                            .width(36.dp)
-                            .height(4.dp)
-                            .background(
-                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f),
-                                RoundedCornerShape(2.dp)
-                            )
-                    )
+                            .fillMaxWidth()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { showBottomSheet = false }
+                            .padding(top = 10.dp, bottom = 2.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(36.dp)
+                                .height(4.dp)
+                                .background(
+                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f),
+                                    RoundedCornerShape(2.dp)
+                                )
+                        )
+                    }
+                    sheetContent()
                 }
-                val sheetTrainers = availableTrainers
-                    .map { t -> t to rawDay.count { it.event?.eventTrainersList?.contains(t) == true } }
-                    .sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first })
-                CalendarBottomSheetContent(
-                    layout = when {
-                        selectedTab == 1 && trainerView -> CalendarLayout.Trainers
-                        else -> CalendarLayout.List
-                    },
-                    showTrainersLayout = selectedTab == 1,
-                    onLayoutSelect = { l ->
-                        when (l) {
-                            CalendarLayout.List -> scope.launch { viewSwitch.switchTo { trainerView = false } }
-                            CalendarLayout.Trainers -> scope.launch { viewSwitch.switchTo { trainerView = true } }
-                            CalendarLayout.Axis -> { showBottomSheet = false; onNavigateTimeline?.invoke() }
-                        }
-                    },
-                    axisAvailable = onNavigateTimeline != null,
-                    onlyFree = onlyFree,
-                    onOnlyFreeChange = { onlyFree = it },
-                    hideCancelled = hideCancelled,
-                    onHideCancelledChange = { hideCancelled = it },
-                    lessonCount = rawDay.count { it.event?.type.equals("lesson", ignoreCase = true) },
-                    groupCount = rawDay.count { it.event?.type.equals("group", ignoreCase = true) },
-                    selectedTypes = selectedTypes,
-                    onTypeToggle = { t -> selectedTypes = if (t in selectedTypes) selectedTypes - t else selectedTypes + t },
-                    locations = availableLocations.map { l -> l to rawDay.count { locationOf(it) == l } },
-                    selectedLocations = selectedLocations,
-                    onLocationToggle = { location ->
-                        selectedLocations = if (location in selectedLocations) selectedLocations - location else selectedLocations + location
-                    },
-                    trainers = sheetTrainers,
-                    selectedTrainers = selectedTrainers,
-                    onTrainerToggle = { trainer ->
-                        selectedTrainers = if (trainer in selectedTrainers) selectedTrainers - trainer else selectedTrainers + trainer
-                    },
-                    activeFilterCount = selectedTrainers.size + selectedLocations.size + selectedTypes.size + (if (onlyFree) 1 else 0) + (if (hideCancelled) 1 else 0),
-                    onResetFilters = {
-                        selectedTrainers = emptySet(); selectedLocations = emptySet(); selectedTypes = emptySet()
-                        onlyFree = false; hideCancelled = false
-                    },
-                    resultCount = rawDay.count { passesFilters(it) },
-                    onClose = { showBottomSheet = false }
-                )
             }
         }
     }
@@ -835,19 +848,34 @@ private fun CalendarBottomSheetContent(
 
         Column(
             modifier = Modifier
-                .weight(1f, fill = false)
+                .weight(1f, fill = isAppleStyle) // iOS: footer stays at the sheet's bottom edge
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = Spacing.small)
         ) {
             SheetSectionLabel(strings.layoutSection)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                LayoutCard(Icons.Default.ViewAgenda, strings.viewList, layout == CalendarLayout.List, { onLayoutSelect(CalendarLayout.List) }, Modifier.weight(1f))
-                if (showTrainersLayout) {
-                    LayoutCard(Icons.Default.Person, strings.viewTrainers, layout == CalendarLayout.Trainers, { onLayoutSelect(CalendarLayout.Trainers) }, Modifier.weight(1f))
+            if (isAppleStyle) {
+                val options = buildList {
+                    add(CalendarLayout.List to strings.viewList)
+                    if (showTrainersLayout) add(CalendarLayout.Trainers to strings.viewTrainers)
+                    if (axisAvailable) add(CalendarLayout.Axis to strings.viewAxis)
                 }
-                if (axisAvailable) {
-                    LayoutCard(Icons.Default.ViewTimeline, strings.viewAxis, false, { onLayoutSelect(CalendarLayout.Axis) }, Modifier.weight(1f))
+                SegmentedToggle(
+                    labels = options.map { it.second },
+                    selectedIndex = options.indexOfFirst { it.first == layout },
+                    onSelect = { onLayoutSelect(options[it].first) },
+                    modifier = Modifier.fillMaxWidth(),
+                    fillWidth = true
+                )
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                    LayoutCard(Icons.Default.ViewAgenda, strings.viewList, layout == CalendarLayout.List, { onLayoutSelect(CalendarLayout.List) }, Modifier.weight(1f))
+                    if (showTrainersLayout) {
+                        LayoutCard(Icons.Default.Person, strings.viewTrainers, layout == CalendarLayout.Trainers, { onLayoutSelect(CalendarLayout.Trainers) }, Modifier.weight(1f))
+                    }
+                    if (axisAvailable) {
+                        LayoutCard(Icons.Default.ViewTimeline, strings.viewAxis, false, { onLayoutSelect(CalendarLayout.Axis) }, Modifier.weight(1f))
+                    }
                 }
             }
 
@@ -881,7 +909,7 @@ private fun CalendarBottomSheetContent(
         }
 
         Box(Modifier.fillMaxWidth().height(1.dp).background(line))
-        Box(Modifier.padding(start = 20.dp, end = 20.dp, top = Spacing.medium, bottom = Spacing.default + LocalBottomBarPadding.current)) {
+        Box(Modifier.sheetBottomInset().padding(start = 20.dp, end = 20.dp, top = Spacing.medium, bottom = Spacing.default)) {
             SheetPrimaryButton(
                 text = if (resultCount > 0) strings.showResults.replace("%d", resultCount.toString()) else strings.noResults,
                 onClick = onClose

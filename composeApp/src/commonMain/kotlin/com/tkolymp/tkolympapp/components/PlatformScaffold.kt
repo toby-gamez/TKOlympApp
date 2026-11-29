@@ -28,7 +28,7 @@ private val ReadableContentWidth = 680.dp
  * Drop-in for material3 Scaffold (pure layout, draws nothing Material). On iOS with a window wider
  * than [ReadableContentWidth] (iPad, landscape) the content is centred at a readable width while the
  * top and bottom bars keep the full width, so phone layouts aren't stretched edge to edge.
- * Android is passed straight through. Screens that lay out for width themselves (calendar) keep
+ * Android is passed straight through. Screens that lay out for width themselves (calendar axis) keep
  * using material3 Scaffold.
  */
 @Composable

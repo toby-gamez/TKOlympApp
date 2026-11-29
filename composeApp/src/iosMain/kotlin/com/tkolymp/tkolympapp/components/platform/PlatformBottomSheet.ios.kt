@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -16,10 +18,12 @@ import androidx.compose.ui.window.ComposeUIViewController
 import com.tkolymp.tkolympapp.platform.NativeBrandTint
 import com.tkolymp.tkolympapp.platform.isComposeThemeDark
 import com.tkolymp.tkolympapp.platform.topViewController
+import com.tkolymp.tkolympapp.ui.theme.PlatformThemeLayer
 import platform.UIKit.UIAdaptivePresentationControllerDelegateProtocol
 import platform.UIKit.UIColor
 import platform.UIKit.UIPresentationController
 import platform.UIKit.UISheetPresentationControllerDetent
+import platform.UIKit.UITraitCollection
 import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.presentationController
 import platform.UIKit.sheetPresentationController
@@ -47,7 +51,12 @@ actual fun PlatformBottomSheet(onDismissRequest: () -> Unit, content: @Composabl
         var closedByUser = false
         val host = ComposeUIViewController(configure = { opaque = false }) {
             MaterialTheme(colorScheme = colorScheme, typography = typography, shapes = shapes) {
-                Column(Modifier.fillMaxWidth().padding(top = GrabberClearance)) { currentContent() }
+                // A separate host gets none of AppTheme's locals: no Surface text colour (black in dark mode), and a Material ripple.
+                PlatformThemeLayer {
+                    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                        Column(Modifier.fillMaxWidth().padding(top = GrabberClearance)) { currentContent() }
+                    }
+                }
             }
         }.apply {
             // Transparent host: the sheet's own (glass) background shows through.
@@ -60,6 +69,8 @@ actual fun PlatformBottomSheet(onDismissRequest: () -> Unit, content: @Composabl
             currentDismiss()
         }
         host.presentationController?.delegate = delegate
+        // The sheet's background and grabber belong to the presentation controller, which follows the system theme, not the app's.
+        host.presentationController?.overrideTraitCollection = UITraitCollection.traitCollectionWithUserInterfaceStyle(host.overrideUserInterfaceStyle)
         host.sheetPresentationController?.apply {
             detents = listOf(UISheetPresentationControllerDetent.mediumDetent(), UISheetPresentationControllerDetent.largeDetent())
             prefersGrabberVisible = true
