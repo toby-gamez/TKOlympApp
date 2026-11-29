@@ -475,6 +475,22 @@ fun CalendarScreen(
                     }
                 }
 
+                // Pinned outside the scrolling day: on iOS this is a native overlay control, drawn above every
+                // Compose layer, so scrolled content would carry it over the week strip.
+                // Also shown while the day skeleton is, so the content doesn't jump once loaded.
+                val hasInstances = activeDate != null && dayInstances(activeDate).isNotEmpty()
+                val dayLoading = calState.isLoading && (activeDate == null || calState.competitionsByDay[activeDate].isNullOrEmpty())
+                if (selectedTab == 1 && (hasInstances || dayLoading)) {
+                    SegmentedToggle(
+                        labels = listOf(calStrings.viewTime, calStrings.viewTrainers),
+                        selectedIndex = if (trainerView) 1 else 0,
+                        onSelect = { i ->
+                            if ((i == 1) != trainerView) scope.launch { viewSwitch.switchTo { trainerView = i == 1 } }
+                        },
+                        modifier = Modifier.padding(horizontal = Spacing.default, vertical = Spacing.xs)
+                    )
+                }
+
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -571,14 +587,6 @@ fun CalendarScreen(
                                         }
                                     }
                                 } else {
-                                    SegmentedToggle(
-                                        labels = listOf(calStrings.viewTime, calStrings.viewTrainers),
-                                        selectedIndex = if (trainerView) 1 else 0,
-                                        onSelect = { i ->
-                                            if ((i == 1) != trainerView) scope.launch { viewSwitch.switchTo { trainerView = i == 1 } }
-                                        },
-                                        modifier = Modifier.padding(horizontal = Spacing.default, vertical = Spacing.xs)
-                                    )
                                     Column(Modifier.fadeSwitch(viewSwitch)) {
                                     if (!trainerView) {
                                         val byHour = instances.groupBy { parseToLocal(it.since)?.hour ?: -1 }.toList().sortedBy { it.first }

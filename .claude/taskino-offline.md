@@ -35,7 +35,7 @@ States as last seen in Taskino (or as reported by the session that owns the task
 | `2c06d269` | iOS: back button has no leading inset; board segmented control bleeds over pushed screen | verification | overlay-fix session | Attempt 2 is verified in the simulator by recording. Waiting for the owner to confirm. **Notes pending sync** (below) |
 
 Still open across the series, for the owner to verify: logged-in screens on iOS (needs a test account),
-Android build on Linux (`:androidApp:assembleDebug`, `:shared:testAndroidHostTest`), nothing committed yet.
+Android build on Linux (`:androidApp:assembleDebug`, `:shared:testAndroidHostTest`). Code committed by the owner (up to b2d3d7aa).
 
 ## Pending sync
 
@@ -184,9 +184,60 @@ Post each block as a note on its task (`POST /api/todos/<id>/notes {"content": �
   > content use readableColumn(). The same applies to EventScreen's RegistrationBar row (now that the
   > event screen is full-bleed, the button would otherwise stretch across the iPad). Waiting for the owner to look.
 
+- [ ] **`964e6407`** (H5 iPad) and **`7af010ce`** (5/6), note on both:
+
+  > Owner feedback 2026-11-29, after the build with the reminder-dialog and sign-up/registration-bar fixes:
+  > "the iPad works". The individual screens were not named. States unchanged (964e6407 verification,
+  > 7af010ce in_progress); done only when the owner says so. The owner has committed the code (b2d3d7aa).
+
 ## New tasks
 
-None yet.
+| Id | Title | Type | State |
+| --- | --- | --- | --- |
+| `local-1` | iOS calendar: Čas/Trenéři switcher scrolls and shows over the week strip | issue | verification |
+| `local-2` | iOS: unit selector not centred on the field in QuantityInput (reminder dialog) | issue | done |
+
+**`local-1`** description (2026-11-29; the owner authorised this file in this session: "použij to offline"):
+
+> Owner report with screenshot: in the calendar, scrolling the day list moves the Čas/Trenéři segmented control
+> and it shows through the week strip. Likely cause (from code): it sits inside the scrolled day content, and on iOS
+> it is a UISegmentedControl with placedAsOverlay=true, drawn above every Compose layer.
+> Scope (owner: "jo, připni ho"): pin the switcher in the fixed area under the filter chips in CalendarScreen.kt,
+> shown under the same condition as now. Other native controls in scrolled content are out of scope.
+
+- [ ] **`local-1`** state: in_progress → verification; note:
+
+  > CalendarScreen.kt: the Čas/Trenéři switcher moved out of the scrolled day to a fixed place under the filter chips,
+  > above the date header. Also shown while the day skeleton is (small scope addition), so SkeletonCalendarBody no
+  > longer draws its own toggle placeholder (SkeletonLayouts.kt); otherwise content would jump after loading.
+  > Common code, so the layout changes on Android too.
+  > Verified: compileKotlinIosSimulatorArm64 OK, xcodebuild iosApp BUILD SUCCEEDED (framework relinked).
+  > NOT verified: runtime (needs a logged-in account and a drag), dark mode, the assumed cause, unit tests,
+  > Android build (Linux).
+
+- [ ] **`local-1`** note:
+
+  > Owner feedback 2026-11-29: "na ios a ipados to funguje". Individual checks (dark mode, week swipe, empty day) were
+  > not named. Android build and unit tests still open (Linux). State stays verification until the owner says done.
+
+**`local-2`** description (2026-11-29; the owner authorised this file in this session: "use the offline md file"):
+
+> Owner report with screenshot: in the event screen's "Nastavit připomínku" dialog, the min/h selector is not
+> vertically centred on the input. Cause: QuantityInput centres it against label + box, because the iOS text field
+> draws its label above the box. Scope: QuantityInput.kt, iOS layout only; on iOS put the label above the Row,
+> keep the field's accessibility label. Android unchanged.
+
+- [ ] **`local-2`** state: in_progress → verification; note:
+
+  > QuantityInput.kt: on iOS the label is now above the Row (same caption style as AppleTextField), so the selector
+  > is centred on the box. The field has the label as contentDescription. On Android the label stays in the field; the
+  > row is just wrapped in a Column. Also applies to the other 3 QuantityInput users.
+  > Verified: compileKotlinIosSimulatorArm64 OK; xcodebuild SUCCEEDED and the dialog rendered in light mode on a
+  > private iPhone 18 Pro sim (iOS 27.2), from a scratch copy whose root shows only this dialog: centres match.
+  > NOT verified: dark mode (harness rendered blank), the dialog inside the real app, VoiceOver, unit tests (not run),
+  > Android build (Linux).
+
+- [ ] **`local-2`** state: verification → done (owner confirmed 2026-11-29: "nice, it is done").
 
 ## Developer Journal (pending sync)
 

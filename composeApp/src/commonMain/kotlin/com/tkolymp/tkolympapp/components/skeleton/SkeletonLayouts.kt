@@ -325,7 +325,6 @@ fun SkeletonCalendarBody(mode: CalendarSkeletonMode, modifier: Modifier = Modifi
             CalendarSkeletonMode.Timeline ->
                 Column(Modifier.padding(horizontal = Spacing.default)) { repeat(5) { TimelineRowSkeleton() } }
             CalendarSkeletonMode.Time -> Column {
-                SkeletonToggle(Modifier.padding(horizontal = Spacing.default, vertical = Spacing.xs))
                 repeat(3) { group ->
                     Row(
                         Modifier.fillMaxWidth().padding(start = Spacing.default, end = Spacing.default, top = 10.dp, bottom = 6.dp),
@@ -344,7 +343,6 @@ fun SkeletonCalendarBody(mode: CalendarSkeletonMode, modifier: Modifier = Modifi
                 }
             }
             CalendarSkeletonMode.Trainers -> Column {
-                SkeletonToggle(Modifier.padding(horizontal = Spacing.default, vertical = Spacing.xs))
                 Column(Modifier.padding(horizontal = Spacing.default), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     repeat(3) {
                         SkeletonSurface {
