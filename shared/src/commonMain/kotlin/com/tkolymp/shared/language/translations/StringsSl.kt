@@ -273,6 +273,7 @@ val StringsSl = Strings(
         reminderTab = "Opomniki",
         remindMe = "Opomni me",
         reminderSet = "Opomnik nastavljen",
+        reminderFailed = "Opomnika ni bilo mogoče nastaviti. Preveri čas in ali so obvestila dovoljena.",
         reminderRemoveAction = "Odstrani opomnik",
         noReminders = "Ni opomnikov",
         remindMeBefore = "Opomni {0} min prej",

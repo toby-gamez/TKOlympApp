@@ -89,7 +89,8 @@ fun PrivacyConsentScreen(
                 GroupedCheckRow(
                     title = strings.checkboxLabel,
                     checked = accepted,
-                    onCheckedChange = { accepted = it }
+                    onCheckedChange = { accepted = it },
+                    showUnchecked = true
                 )
             }
         }

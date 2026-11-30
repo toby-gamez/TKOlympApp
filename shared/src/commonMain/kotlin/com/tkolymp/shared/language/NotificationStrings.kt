@@ -33,6 +33,7 @@ data class NotificationStrings(
     val reminderTab: String,
     val remindMe: String,
     val reminderSet: String,
+    val reminderFailed: String,
     val reminderRemoveAction: String,
     val noReminders: String,
     val remindMeBefore: String,
@@ -51,6 +52,8 @@ data class NotificationStrings(
     val birthdayDayOfLabel: String,
     val birthdayDayBeforeLabel: String,
     val birthdayDaysBeforeLabel: String,
+    /** Plural for 2–4 days where the language has one (cs, sk, uk). */
+    val birthdayFewDaysBeforeLabel: String = birthdayDaysBeforeLabel,
     val birthdaySelectGroups: String,
     val birthdaySelectPeople: String,
     val birthdayWhenLabel: String,

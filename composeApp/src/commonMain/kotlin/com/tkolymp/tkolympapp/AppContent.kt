@@ -112,6 +112,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import com.tkolymp.tkolympapp.ui.theme.AppTheme
 
+/** Downloads everything for offline use in the background; does nothing while offline. */
+private fun startOfflineSync() {
+    try {
+        if (ServiceLocator.networkMonitor.isConnected()) {
+            kotlinx.coroutines.CoroutineScope(Dispatchers.Default).launch {
+                try { ServiceLocator.offlineSyncManager.downloadAll() } catch (_: Exception) {}
+            }
+        }
+    } catch (_: Exception) {}
+}
+
 /**
  * Common app shell: theme, language, navigation, state management.
  * [platformInit] is called first inside the startup LaunchedEffect; use it to call
@@ -213,15 +224,13 @@ fun AppContent(
                 val reportingEnabled = consentGiven == true && (try { ServiceLocator.onboardingStorage.isErrorReportingEnabled() } catch (_: Exception) { true })
                 ErrorReporter.setDeviceInfoConsented(reportingEnabled)
                 ErrorReporter.setEnabled(reportingEnabled)
-                showOnboarding = !seen
+                // A logged-in user never sees onboarding (on iOS the login outlives a reinstall, the "seen" flag doesn't),
+                // so it must not count as showing either: the bottom bar is hidden while it does.
+                showOnboarding = !seen && !has
                 loggedIn = has
-                try {
-                    if (ServiceLocator.networkMonitor.isConnected()) {
-                        kotlinx.coroutines.CoroutineScope(Dispatchers.Default).launch {
-                            try { ServiceLocator.offlineSyncManager.downloadAll() } catch (_: Exception) {}
-                        }
-                    }
-                } catch (_: Exception) {}
+                // Not before consent: the sync downloads member data and schedules notifications, which makes
+                // iOS ask for permission. Accepting the consent starts it instead.
+                if (consentGiven == true) startOfflineSync()
             } catch (e: CancellationException) { throw e } catch (_: Exception) {
                 // Unexpected failure resolving startup state: skip onboarding (an
                 // already-authenticated user must never see it) and default consent to
@@ -410,6 +419,7 @@ fun AppContent(
                                             ErrorReporter.setDeviceInfoConsented(errorReportingEnabled)
                                             ErrorReporter.setEnabled(errorReportingEnabled)
                                             consentGiven = true
+                                            if (loggedIn == true) startOfflineSync()
                                         }
                                     }
                                 ) }

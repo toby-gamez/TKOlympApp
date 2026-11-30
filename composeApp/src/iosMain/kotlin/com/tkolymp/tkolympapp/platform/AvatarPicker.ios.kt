@@ -10,8 +10,10 @@ import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.useContents
 import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSizeMake
 import platform.Foundation.NSData
@@ -29,6 +31,7 @@ import platform.UIKit.UIImagePickerControllerDelegateProtocol
 import platform.UIKit.UIImagePickerControllerOriginalImage
 import platform.UIKit.UIImagePickerControllerSourceType
 import platform.UIKit.UINavigationControllerDelegateProtocol
+import platform.UIKit.UIViewController
 import platform.UniformTypeIdentifiers.UTTypeImage
 import platform.darwin.NSObject
 import platform.posix.memcpy
@@ -103,26 +106,39 @@ actual fun rememberAvatarPicker(onPicked: (ByteArray) -> Unit): AvatarPicker? {
     val libraryDelegate = remember { LibraryDelegate(deliver) }
     val cameraDelegate = remember { CameraDelegate(deliver) }
 
+    // The pickers are opened from a bottom sheet that closes on the same tap. Presented right away they would sit on
+    // that sheet and go down with it, so wait until it is gone.
+    fun presentWhenClear(controller: () -> UIViewController) {
+        scope.launch {
+            withTimeoutOrNull(3_000) {
+                while (activeKeyWindow()?.rootViewController?.presentedViewController != null) delay(30)
+            }
+            topViewController()?.presentViewController(controller(), animated = true, completion = null)
+        }
+    }
+
     return remember {
         val pickFromGallery = {
+            presentWhenClear {
             val config = PHPickerConfiguration().apply {
                 setFilter(PHPickerFilter.imagesFilter)
                 setSelectionLimit(1)
             }
             val picker = PHPickerViewController(configuration = config)
             picker.delegate = libraryDelegate
-            topViewController()?.presentViewController(picker, animated = true, completion = null)
-            Unit
+            picker
+            }
         }
         AvatarPicker(
             takePhoto = {
                 val camera = UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera
                 if (UIImagePickerController.isSourceTypeAvailable(camera)) {
-                    val picker = UIImagePickerController().apply {
-                        sourceType = camera
-                        delegate = cameraDelegate
+                    presentWhenClear {
+                        UIImagePickerController().apply {
+                            sourceType = camera
+                            delegate = cameraDelegate
+                        }
                     }
-                    topViewController()?.presentViewController(picker, animated = true, completion = null)
                 } else {
                     // No camera (simulator, some iPads): fall back to the library instead of doing nothing.
                     pickFromGallery()

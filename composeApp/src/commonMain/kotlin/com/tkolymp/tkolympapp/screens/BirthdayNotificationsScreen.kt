@@ -1,6 +1,7 @@
 package com.tkolymp.tkolympapp.screens
 
 import com.tkolymp.tkolympapp.components.PlatformTopBar
+import com.tkolymp.tkolympapp.components.readableColumn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -83,6 +84,7 @@ fun BirthdayNotificationsScreen(onBack: () -> Unit = {}) {
                     onBack()
                 },
                 modifier = Modifier
+                    .readableColumn()
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
@@ -241,8 +243,8 @@ fun BirthdayNotificationsScreen(onBack: () -> Unit = {}) {
                                 val daysOptions = listOf(
                                     0 to AppStrings.current.notifications.birthdayDayOfLabel,
                                     1 to AppStrings.current.notifications.birthdayDayBeforeLabel,
-                                    2 to "2 ${AppStrings.current.notifications.birthdayDaysBeforeLabel}",
-                                    3 to "3 ${AppStrings.current.notifications.birthdayDaysBeforeLabel}",
+                                    2 to "2 ${AppStrings.current.notifications.birthdayFewDaysBeforeLabel}",
+                                    3 to "3 ${AppStrings.current.notifications.birthdayFewDaysBeforeLabel}",
                                     7 to "7 ${AppStrings.current.notifications.birthdayDaysBeforeLabel}"
                                 )
                                 GroupedSection(header = AppStrings.current.notifications.birthdayWhenLabel) {

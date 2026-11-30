@@ -261,6 +261,7 @@ val StringsVi = Strings(
         reminderTab = "Nhắc nhở",
         remindMe = "Nhắc tôi",
         reminderSet = "Đã đặt nhắc nhở",
+        reminderFailed = "Không thể đặt nhắc nhở. Hãy kiểm tra thời gian và quyền thông báo.",
         reminderRemoveAction = "Xóa nhắc nhở",
         noReminders = "Không có nhắc nhở",
         remindMeBefore = "Nhắc {0} phút trước",

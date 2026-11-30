@@ -17,6 +17,10 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -26,7 +30,8 @@ import kotlin.test.assertTrue
 
 private fun makeVm(
     eventService: com.tkolymp.shared.event.IEventService = FakeEventService(minimalEventJson()),
-    calResult: Boolean? = false
+    calResult: Boolean? = false,
+    reminderTrigger: Long? = null
 ) = EventViewModel(
     eventService = eventService,
     userService = UserService(FakeGraphQlClient(), FakeUserStorage()),
@@ -34,7 +39,7 @@ private fun makeVm(
     systemCalendarService = FakeSystemCalendarService(calResult),
     notificationService = NotificationService(
         storage = FakeNotificationStorage(),
-        scheduler = FakeNotificationScheduler(),
+        scheduler = FakeNotificationScheduler(reminderTrigger),
         eventService = eventService
     )
 )
@@ -112,6 +117,43 @@ class EventViewModelTest {
         job.cancel()
         assertTrue(effects.filterIsInstance<EventSideEffect.CalendarResult>().isEmpty())
         assertFalse(vm.state.value.isAddedToCalendar)
+    }
+
+    private fun futureEvent() = JsonObject(
+        minimalEventJson() + ("eventInstancesList" to buildJsonArray {
+            add(buildJsonObject {
+                put("id", JsonPrimitive("1"))
+                put("since", JsonPrimitive("2099-01-01T10:00:00Z"))
+                put("until", JsonPrimitive("2099-01-01T11:00:00Z"))
+            })
+        })
+    )
+
+    @Test
+    fun `reminder that could not be scheduled fails and is not kept`() = runTest {
+        val vm = makeVm(eventService = FakeEventService(futureEvent()), reminderTrigger = null)
+        vm.loadEvent(1L)
+        val effects = mutableListOf<EventSideEffect>()
+        val job = launch { vm.sideEffect.collect { effects.add(it) } }
+        vm.setReminder(1L, 30)
+        advanceUntilIdle()
+        job.cancel()
+        assertEquals(listOf<EventSideEffect>(EventSideEffect.ReminderFailed), effects.toList())
+        assertNull(vm.state.value.reminderId)
+        assertNull(vm.state.value.reminderMinutesBefore)
+    }
+
+    @Test
+    fun `scheduled reminder is kept and announced`() = runTest {
+        val vm = makeVm(eventService = FakeEventService(futureEvent()), reminderTrigger = 1L)
+        vm.loadEvent(1L)
+        val effects = mutableListOf<EventSideEffect>()
+        val job = launch { vm.sideEffect.collect { effects.add(it) } }
+        vm.setReminder(1L, 30)
+        advanceUntilIdle()
+        job.cancel()
+        assertEquals(listOf<EventSideEffect>(EventSideEffect.ReminderResult(set = true)), effects.toList())
+        assertEquals(30, vm.state.value.reminderMinutesBefore)
     }
 
     @Test

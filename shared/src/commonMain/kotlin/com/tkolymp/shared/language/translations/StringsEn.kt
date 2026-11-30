@@ -284,6 +284,7 @@ val StringsEn = Strings(
         reminderTab = "Reminders",
         remindMe = "Remind me",
         reminderSet = "Reminder set",
+        reminderFailed = "Couldn't set the reminder. Check the time and that notifications are allowed.",
         reminderRemoveAction = "Remove reminder",
         noReminders = "No reminders",
         remindMeBefore = "Remind {0} min before",

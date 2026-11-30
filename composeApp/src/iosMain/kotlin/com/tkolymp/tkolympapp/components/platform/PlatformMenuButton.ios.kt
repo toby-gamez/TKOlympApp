@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,15 +24,24 @@ import com.tkolymp.tkolympapp.platform.matchComposeTheme
 import com.tkolymp.tkolympapp.platform.sfSymbolImage
 import com.tkolymp.tkolympapp.platform.supportsLiquidGlass
 import com.tkolymp.tkolympapp.platform.toUIColor
+import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.cValue
 import kotlinx.cinterop.useContents
+import platform.CoreGraphics.CGPoint
+import platform.CoreGraphics.CGRect
 import platform.UIKit.NSDirectionalRectEdgeTrailing
 import platform.UIKit.UIAction
 import platform.UIKit.UIButton
 import platform.UIKit.UIButtonConfiguration
 import platform.UIKit.UIButtonConfigurationCornerStyleCapsule
 import platform.UIKit.UIColor
+import platform.UIKit.UIControlEventMenuActionTriggered
 import platform.UIKit.UIControlEventTouchUpInside
+import platform.UIKit.UIEvent
+import platform.UIKit.UIView
+import platform.UIKit.UIViewAutoresizingFlexibleHeight
+import platform.UIKit.UIViewAutoresizingFlexibleWidth
 import platform.UIKit.UIImageSymbolConfiguration
 import platform.UIKit.UIImageSymbolScaleMedium
 import platform.UIKit.UIImageSymbolWeightSemibold
@@ -44,6 +54,62 @@ import platform.UIKit.accessibilityLabel
 private fun baseConfiguration(): UIButtonConfiguration =
     if (supportsLiquidGlass) UIButtonConfiguration.glassButtonConfiguration()
     else UIButtonConfiguration.grayButtonConfiguration()
+
+/**
+ * Covers the Compose view while a button's menu is open. With a button hosted in Compose, a tap outside the menu also
+ * reached whatever lies under the finger (opened a screen, focused a field), and at some spots it did not close the
+ * menu at all. In plain UIKit neither happens. The shield takes that tap and only closes the menu.
+ */
+@OptIn(ExperimentalForeignApi::class)
+private class MenuGuard {
+    private var shield: UIView? = null
+
+    fun show(button: UIButton) {
+        hide()
+        // The top presented controller: the button may sit in a sheet.
+        val root = button.window?.rootViewController?.let { base -> generateSequence(base) { it.presentedViewController }.last() }?.view ?: return
+        shield = MenuShield(
+            isMenuVisible = { button.isMenuVisible() },
+            onTouch = { button.contextMenuInteraction?.dismissMenu(); hide() },
+            onStale = ::hide
+        ).also {
+            it.setFrame(root.bounds)
+            it.autoresizingMask = UIViewAutoresizingFlexibleWidth or UIViewAutoresizingFlexibleHeight
+            root.addSubview(it)
+        }
+    }
+
+    fun hide() {
+        shield?.removeFromSuperview()
+        shield = null
+    }
+
+    /** UIKit has no "is the menu open" property, but calls this block only while a menu is visible. */
+    private fun UIButton.isMenuVisible(): Boolean {
+        var visible = false
+        contextMenuInteraction?.updateVisibleMenuWithBlock { menu ->
+            visible = true
+            menu
+        }
+        return visible
+    }
+}
+
+/**
+ * Transparent view over the Compose content. Usually UIKit closes the menu itself and nothing tells us, so the shield
+ * checks on the next touch: with no menu on screen any more it leaves and lets that touch through.
+ */
+@OptIn(ExperimentalForeignApi::class)
+private class MenuShield(private val isMenuVisible: () -> Boolean, private val onTouch: () -> Unit, private val onStale: () -> Unit) :
+    UIView(frame = cValue<CGRect>()) {
+    override fun pointInside(point: CValue<CGPoint>, withEvent: UIEvent?): Boolean {
+        if (isMenuVisible()) return true
+        onStale()
+        return false
+    }
+
+    override fun touchesBegan(touches: Set<*>, withEvent: UIEvent?) = onTouch()
+}
 
 /**
  * Native pull-down: a UIButton whose primary action is a UIMenu, so the menu springs out of the button
@@ -69,6 +135,11 @@ actual fun PlatformMenuButton(
     // Compose has to reserve the native button's size; measured from UIKit after each update.
     var size by remember { mutableStateOf(Pair(0.0, 0.0)) }
 
+    val guard = remember { MenuGuard() }
+    val menuTarget = remember { ButtonTarget {} }
+    // The button can leave the screen with its menu open; the shield must not stay behind.
+    DisposableEffect(guard) { onDispose { guard.hide() } }
+
     val slotModifier = modifier
         .width(if (size.first > 0) size.first.dp else if (iconOnly) 44.dp else 96.dp)
         .height(if (size.second > 0) size.second.dp else 44.dp)
@@ -78,6 +149,8 @@ actual fun PlatformMenuButton(
             val config = if (glass) baseConfiguration() else UIButtonConfiguration.plainButtonConfiguration()
             UIButton.buttonWithConfiguration(config, primaryAction = null).apply {
                 showsMenuAsPrimaryAction = true
+                menuTarget.onTap = { guard.show(this) }
+                addTarget(menuTarget, platform.objc.sel_registerName("tap"), UIControlEventMenuActionTriggered)
                 backgroundColor = UIColor.clearColor
             }
         },
@@ -116,6 +189,7 @@ actual fun PlatformMenuButton(
                     sfSymbolImage("circle.fill")?.imageWithTintColor(c.toUIColor(), renderingMode = platform.UIKit.UIImageRenderingMode.UIImageRenderingModeAlwaysOriginal)
                 } ?: item.icon?.let { sfSymbolImage(it) }
                 UIAction.actionWithTitle(item.label, image = image, identifier = null) { _ ->
+                    guard.hide()
                     currentItems.getOrNull(index)?.onClick?.invoke()
                 }.apply {
                     if (index == selectedIndex) state = UIMenuElementState.UIMenuElementStateOn

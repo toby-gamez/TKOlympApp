@@ -18,6 +18,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.MaterialTheme
@@ -143,12 +145,21 @@ fun GroupedCheckRow(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     subtitle: String? = null,
+    /** Draws a circle that fills when checked, for a lone choice that must look tappable while unchecked. */
+    showUnchecked: Boolean = false,
 ) {
     GroupedRowFrame(
         modifier.toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange),
         icon, title, subtitle, null, Color.Unspecified, null,
     ) {
-        if (checked) GroupedCheckmark()
+        if (showUnchecked) {
+            Icon(
+                imageVector = if (checked) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
+                contentDescription = null,
+                tint = if (checked) accentColor() else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp)
+            )
+        } else if (checked) GroupedCheckmark()
     }
 }
 

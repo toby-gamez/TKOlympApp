@@ -274,6 +274,7 @@ val StringsBrainrot = Strings(
         reminderTab = "Reminders fr",
         remindMe = "ping me bestie",
         reminderSet = "Reminder set no cap",
+        reminderFailed = "Reminder flopped. Check the time and let notifications cook.",
         reminderRemoveAction = "yeet reminder",
         noReminders = "no reminders rn",
         remindMeBefore = "ping me {0} min b4",

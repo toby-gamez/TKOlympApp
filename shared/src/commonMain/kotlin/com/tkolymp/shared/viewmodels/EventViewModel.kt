@@ -94,6 +94,7 @@ data class EventState(
 sealed class EventSideEffect {
     data class CalendarResult(val success: Boolean) : EventSideEffect()
     data class ReminderResult(val set: Boolean) : EventSideEffect()
+    data object ReminderFailed : EventSideEffect()
     data class RegistrationDeleteFailed(val message: String) : EventSideEffect()
 }
 
@@ -439,12 +440,22 @@ class EventViewModel(
                 minutesBefore = minutesBefore
             )
             val saved = notificationService.addOrUpdateReminder(reminder)
+            // Not scheduled: notifications are not allowed, or the time is already past. Don't keep (or announce) a
+            // reminder that will never fire.
+            if (saved.scheduledNotificationId == null) {
+                notificationService.deleteReminder(saved.id)
+                _state.value = _state.value.copy(reminderMinutesBefore = null, reminderId = null)
+                if (_sideEffect.trySend(EventSideEffect.ReminderFailed).isFailure) {
+                    Logger.w("EventViewModel", "reminder result side-effect channel full, event dropped")
+                }
+                return
+            }
             _state.value = _state.value.copy(reminderMinutesBefore = saved.minutesBefore, reminderId = saved.id)
             if (_sideEffect.trySend(EventSideEffect.ReminderResult(set = true)).isFailure) {
                 Logger.w("EventViewModel", "reminder result side-effect channel full, event dropped")
             }
         } catch (e: CancellationException) { throw e } catch (_: Exception) {
-            if (_sideEffect.trySend(EventSideEffect.ReminderResult(set = false)).isFailure) {
+            if (_sideEffect.trySend(EventSideEffect.ReminderFailed).isFailure) {
                 Logger.w("EventViewModel", "reminder result side-effect channel full, event dropped")
             }
         }

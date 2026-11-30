@@ -1,6 +1,7 @@
 package com.tkolymp.tkolympapp.screens
 
 import com.tkolymp.tkolympapp.components.PlatformTopBar
+import com.tkolymp.tkolympapp.components.readableColumn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -136,7 +137,7 @@ fun NotificationRuleEditScreen(ruleId: String?, onBack: () -> Unit = {}) {
                 },
                 // Saving rewrites the whole rule list, so wait until the current rules are loaded.
                 enabled = seeded && (ruleId == null || existing != null),
-                modifier = Modifier.fillMaxWidth().padding(Spacing.default)
+                modifier = Modifier.readableColumn().fillMaxWidth().padding(Spacing.default)
             ) { Text(strings.commonActions.save) }
         }
     ) { inner ->

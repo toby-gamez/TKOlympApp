@@ -273,6 +273,7 @@ val StringsDe = Strings(
         reminderTab = "Erinnerungen",
         remindMe = "Erinnere mich",
         reminderSet = "Erinnerung gesetzt",
+        reminderFailed = "Erinnerung konnte nicht gesetzt werden. Prüfe die Zeit und ob Mitteilungen erlaubt sind.",
         reminderRemoveAction = "Erinnerung löschen",
         noReminders = "Keine Erinnerungen",
         remindMeBefore = "Erinnern {0} Min vorher",

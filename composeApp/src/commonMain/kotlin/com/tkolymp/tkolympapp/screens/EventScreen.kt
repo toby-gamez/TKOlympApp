@@ -208,6 +208,7 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
                     snackbarHostState.showSnackbar(msg)
                 }
                 is EventSideEffect.RegistrationDeleteFailed -> snackbarHostState.showSnackbar(effect.message)
+                is EventSideEffect.ReminderFailed -> snackbarHostState.showSnackbar(AppStrings.current.notifications.reminderFailed)
                 is EventSideEffect.ReminderResult -> {
                     val msg = if (effect.set) AppStrings.current.notifications.reminderSet
                               else AppStrings.current.notifications.reminderRemoveAction
