@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import com.tkolymp.tkolympapp.components.Card
 import com.tkolymp.tkolympapp.components.SegmentedToggle
-import androidx.compose.material3.MaterialTheme
 import com.tkolymp.tkolympapp.components.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable

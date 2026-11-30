@@ -71,6 +71,10 @@ import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.TextField
 import com.tkolymp.tkolympapp.components.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Color
+import com.tkolymp.tkolympapp.components.appleFill
+import com.tkolymp.tkolympapp.ui.theme.isAppleStyle
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
@@ -120,28 +124,34 @@ private enum class SortMode { SURNAME, FIRST_NAME, BIRTHDAY }
 private fun NameSortPill(bySurname: Boolean, onFirstName: () -> Unit, onSurname: () -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val halfWidth = 48.dp
+    // iOS: the look and height of the native segmented control next to it (grey capsule, raised thumb).
+    val halfHeight = if (isAppleStyle) 32.dp else 36.dp
+    val thumb = if (scheme.background.luminance() < 0.5f) Color(0xFF6C6C70) else Color.White
     val indicatorX by animateDpAsState(if (bySurname) halfWidth else 0.dp, tween(220), label = "pillIndicator")
     @Composable
     fun Half(selected: Boolean, icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit) {
         val tint by animateColorAsState(
-            if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+            if (isAppleStyle) scheme.onSurface else if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
             tween(220), label = "pillTint"
         )
         Box(
             modifier = Modifier
-                .size(width = halfWidth, height = 36.dp)
+                .size(width = halfWidth, height = halfHeight)
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center
         ) {
             Icon(imageVector = icon, contentDescription = description, tint = tint, modifier = Modifier.size(20.dp))
         }
     }
-    Box(modifier = modifier.clip(RoundedCornerShape(50)).background(scheme.surfaceVariant)) {
+    Box(modifier = modifier.clip(RoundedCornerShape(50)).background(if (isAppleStyle) appleFill() else scheme.surfaceVariant)) {
         Box(
             modifier = Modifier
                 .offset { IntOffset(indicatorX.roundToPx(), 0) }
-                .size(width = halfWidth, height = 36.dp)
-                .background(scheme.primaryContainer)
+                .size(width = halfWidth, height = halfHeight)
+                .then(
+                    if (isAppleStyle) Modifier.padding(2.dp).background(thumb, RoundedCornerShape(50))
+                    else Modifier.background(scheme.primaryContainer)
+                )
         )
         Row {
             Half(!bySurname, Icons.Filled.Person, AppStrings.current.people.byFirstName, onFirstName)

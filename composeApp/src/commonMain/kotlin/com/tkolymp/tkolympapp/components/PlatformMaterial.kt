@@ -550,12 +550,13 @@ private fun AppleFieldDecoration(
                     .clip(RoundedCornerShape(10.dp))
                     .background(appleFill())
                     .then(if (isError) Modifier.border(1.dp, errorColor, RoundedCornerShape(10.dp)) else Modifier)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 leadingIcon?.invoke()
-                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                // Padding on the text only: a 44pt icon button must not make the field taller than one without.
+                Box(Modifier.weight(1f).padding(vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
                     if (isEmpty && placeholder != null) {
                         ProvideTextStyle(fieldText.copy(color = secondary.copy(alpha = 0.7f))) { placeholder() }
                     }
@@ -601,6 +602,13 @@ fun HorizontalDivider(
     }
     val separator = if (color == DividerDefaults.color) appleSeparator() else color
     androidx.compose.material3.HorizontalDivider(modifier = modifier, thickness = 0.5.dp, color = separator)
+}
+
+/** Vertical divider. iOS: hairline in UIKit's `separator` colour. */
+@Composable
+fun VerticalDivider(modifier: Modifier = Modifier) {
+    if (!isAppleStyle) androidx.compose.material3.VerticalDivider(modifier = modifier)
+    else androidx.compose.material3.VerticalDivider(modifier = modifier, thickness = 0.5.dp, color = appleSeparator())
 }
 
 /** UIKit `separator`: 29% grey-blue on light, 60% on dark. */
@@ -700,11 +708,13 @@ private fun AppleToast(data: SnackbarData) {
     // Inverted capsule (dark on light, light on dark), like iOS system banners.
     val container = if (isDark) Color(0xF2E5E5EA) else Color(0xF21C1C1E)
     val text = if (isDark) Color.Black else Color.White
+    // A capsule for one line; longer messages keep the same corner radius instead of cutting into the text.
+    val shape = RoundedCornerShape(22.dp)
     Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
         Row(
             modifier = Modifier
-                .shadow(12.dp, CircleShape)
-                .clip(CircleShape)
+                .shadow(12.dp, shape)
+                .clip(shape)
                 .background(container)
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,

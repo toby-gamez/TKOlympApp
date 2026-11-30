@@ -66,6 +66,10 @@ internal fun StatusMessage(
     modifier: Modifier = Modifier,
     action: (@Composable () -> Unit)? = null,
 ) {
+    if (LocalAppleContent.current) {
+        AppleStatusMessage(title, icon, subtitle, fullPage, modifier, action)
+        return
+    }
     Box(
         modifier = if (fullPage) modifier.fillMaxSize() else modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center
@@ -109,6 +113,50 @@ internal fun StatusMessage(
             action?.invoke()
         }
     }
+}
+
+/** iOS: ContentUnavailableView — a plain grey symbol, bold title, secondary text, then the action. */
+@Composable
+private fun AppleStatusMessage(
+    title: String,
+    icon: ImageVector,
+    subtitle: String?,
+    fullPage: Boolean,
+    modifier: Modifier,
+    action: (@Composable () -> Unit)?,
+) {
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    Box(if (fullPage) modifier.fillMaxSize() else modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(if (fullPage) 10.dp else 6.dp),
+            modifier = Modifier.padding(horizontal = 32.dp, vertical = if (fullPage) 32.dp else 20.dp)
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(if (fullPage) 52.dp else 34.dp), tint = secondary)
+            Text(
+                title,
+                style = if (fullPage) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = secondary)
+            }
+            action?.let { Box(Modifier.padding(top = 6.dp)) { it() } }
+        }
+    }
+}
+
+@Preview(name = "EmptyState — Apple, Light")
+@Composable
+private fun AppleStatusPreviewLight() {
+    AppTheme(darkTheme = false) { AppleStatusMessage("Žádné akce", Icons.Outlined.Inbox, "Zkuste to později", true, Modifier, null) }
+}
+
+@Preview(name = "EmptyState — Apple, Dark")
+@Composable
+private fun AppleStatusPreviewDark() {
+    AppTheme(darkTheme = true) { AppleStatusMessage("Žádné akce", Icons.Outlined.Inbox, "Zkuste to později", true, Modifier, null) }
 }
 
 @Preview(name = "EmptyState — Light")

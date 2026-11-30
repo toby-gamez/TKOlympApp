@@ -16,6 +16,8 @@ import androidx.compose.ui.viewinterop.UIKitView
 import com.tkolymp.tkolympapp.platform.NativeControlInteropProperties
 import com.tkolymp.tkolympapp.platform.isComposeThemeDark
 import com.tkolymp.tkolympapp.platform.NativeOverlaySlot
+import com.tkolymp.tkolympapp.platform.overlayClip
+import com.tkolymp.tkolympapp.platform.rememberOverlayClip
 import com.tkolymp.tkolympapp.platform.matchComposeTheme
 import com.tkolymp.tkolympapp.platform.NativeBrandTint
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -44,14 +46,16 @@ actual fun PlatformSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)
     val currentOnChange by rememberUpdatedState(onCheckedChange)
     val tint = NativeBrandTint
     val isDark = isComposeThemeDark()
+    val clip = rememberOverlayClip()
     NativeOverlaySlot(modifier.size(switchSize.first, switchSize.second)) {
     UIKitView(
         factory = {
             UISwitch().apply {
+                clip.view = this
                 addAction(UIAction.actionWithHandler { _ -> currentOnChange?.invoke(on) }, forControlEvents = UIControlEventValueChanged)
             }
         },
-        modifier = modifier.size(switchSize.first, switchSize.second),
+        modifier = modifier.size(switchSize.first, switchSize.second).overlayClip(clip),
         update = { sw ->
             sw.matchComposeTheme(isDark)
             sw.onTintColor = tint
@@ -74,17 +78,19 @@ actual fun PlatformSegmentedControl(labels: List<String>, selectedIndex: Int, on
     var intrinsicWidth by remember { mutableStateOf(0.dp) }
     val sizeModifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier.width(intrinsicWidth)
 
+    val clip = rememberOverlayClip()
     NativeOverlaySlot(modifier.then(sizeModifier).height(SegmentedHeight)) {
     UIKitView(
         factory = {
             UISegmentedControl(items = labels).apply {
+                clip.view = this
                 addAction(
                     UIAction.actionWithHandler { _ -> currentOnSelect(selectedSegmentIndex.toInt()) },
                     forControlEvents = UIControlEventValueChanged
                 )
             }
         },
-        modifier = modifier.then(sizeModifier).height(SegmentedHeight),
+        modifier = modifier.then(sizeModifier).height(SegmentedHeight).overlayClip(clip),
         update = { control ->
             control.matchComposeTheme(isDark)
             val current = (0 until control.numberOfSegments.toInt()).map { control.titleForSegmentAtIndex(it.toULong()) }

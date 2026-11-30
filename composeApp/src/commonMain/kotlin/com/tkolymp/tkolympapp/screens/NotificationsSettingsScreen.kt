@@ -48,13 +48,9 @@ import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.tkolymp.tkolympapp.components.OutlinedTextField
 import com.tkolymp.tkolympapp.components.Scaffold
-import androidx.compose.material3.PrimaryTabRow
 import com.tkolymp.tkolympapp.components.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.Tab
 import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.AppTopBar
 import com.tkolymp.tkolympapp.components.SegmentedToggle

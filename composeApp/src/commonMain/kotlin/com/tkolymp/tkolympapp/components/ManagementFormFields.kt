@@ -23,7 +23,6 @@ import com.tkolymp.tkolympapp.components.FilterChip
 import com.tkolymp.tkolympapp.components.Icon
 import androidx.compose.material3.MaterialTheme
 import com.tkolymp.tkolympapp.components.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import com.tkolymp.tkolympapp.components.TextButton
 import androidx.compose.material3.TimePicker

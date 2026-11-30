@@ -49,6 +49,8 @@ import com.tkolymp.tkolympapp.components.Icon
 import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.tkolymp.tkolympapp.components.Scaffold
+import com.tkolymp.tkolympapp.ui.theme.isAppleStyle
+import com.tkolymp.tkolympapp.components.EmptyState
 import androidx.compose.material3.Text
 import com.tkolymp.tkolympapp.components.TopAppBar
 import androidx.compose.runtime.Composable
@@ -141,7 +143,8 @@ fun PaymentsScreen(vm: com.tkolymp.shared.payments.PaymentsViewModel, onBack: ()
                         when (tab) {
                             0 -> {
                                 EmptyStateFade(visible = waitingItems.isEmpty() && savedPending.isEmpty()) {
-                                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    if (isAppleStyle) EmptyState(AppStrings.current.misc.paymentsEmptyNoDebts, icon = Icons.Filled.EmojiEvents, fullPage = true)
+                                    else Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                             Icon(
                                                 imageVector = Icons.Filled.EmojiEvents,
@@ -183,7 +186,8 @@ fun PaymentsScreen(vm: com.tkolymp.shared.payments.PaymentsViewModel, onBack: ()
                             }
                             else -> {
                                 if (paidItems.isEmpty() && savedPaid.isEmpty()) {
-                                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(AppStrings.current.misc.paymentsEmptyNoPaid) }
+                                    if (isAppleStyle) EmptyState(AppStrings.current.misc.paymentsEmptyNoPaid, icon = Icons.Filled.Payments, fullPage = true)
+                                    else Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(AppStrings.current.misc.paymentsEmptyNoPaid) }
                                 } else {
                                     LazyColumn(
                                         modifier = Modifier.fillMaxWidth(),

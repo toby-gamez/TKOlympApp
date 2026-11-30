@@ -28,12 +28,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import com.tkolymp.tkolympapp.components.FilterChip
 import com.tkolymp.tkolympapp.components.Icon
 import com.tkolymp.tkolympapp.components.IconButton
-import androidx.compose.material3.MaterialTheme
 import com.tkolymp.tkolympapp.components.OutlinedTextField
 import com.tkolymp.tkolympapp.components.Scaffold
 import com.tkolymp.tkolympapp.components.Slider
 import com.tkolymp.tkolympapp.components.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import com.tkolymp.tkolympapp.components.TopAppBar
 import androidx.compose.runtime.Composable

@@ -96,6 +96,7 @@ import com.tkolymp.shared.utils.withImageWidth
 import com.tkolymp.shared.viewmodels.ProfileViewModel
 import com.tkolymp.tkolympapp.components.InitialsAvatar
 import com.tkolymp.tkolympapp.platform.rememberAvatarPicker
+import com.tkolymp.tkolympapp.ui.theme.isAppleStyle
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -473,7 +474,8 @@ fun ProfileEditScreen(onSaved: () -> Unit, onBack: () -> Unit) {
                     modifier = Modifier.clickable { showPhotoSheet = false; avatarPicker.pickFromGallery() }
                 )
                 if (person?.imageUrl != null) {
-                    HorizontalDivider()
+                    // iOS: inset to the row text, as in UIKit lists.
+                    HorizontalDivider(if (isAppleStyle) Modifier.padding(start = 62.dp) else Modifier)
                     ListItem(
                         headlineContent = { Text(strings.profile.removePhoto, color = MaterialTheme.colorScheme.error) },
                         leadingContent = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },

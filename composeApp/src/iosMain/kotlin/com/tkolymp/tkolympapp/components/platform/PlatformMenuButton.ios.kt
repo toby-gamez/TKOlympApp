@@ -20,6 +20,8 @@ import com.tkolymp.tkolympapp.platform.NativeBrandTint
 import com.tkolymp.tkolympapp.platform.NativeControlInteropProperties
 import com.tkolymp.tkolympapp.platform.isComposeThemeDark
 import com.tkolymp.tkolympapp.platform.NativeOverlaySlot
+import com.tkolymp.tkolympapp.platform.overlayClip
+import com.tkolymp.tkolympapp.platform.rememberOverlayClip
 import com.tkolymp.tkolympapp.platform.matchComposeTheme
 import com.tkolymp.tkolympapp.platform.sfSymbolImage
 import com.tkolymp.tkolympapp.platform.supportsLiquidGlass
@@ -143,18 +145,20 @@ actual fun PlatformMenuButton(
     val slotModifier = modifier
         .width(if (size.first > 0) size.first.dp else if (iconOnly) 44.dp else 96.dp)
         .height(if (size.second > 0) size.second.dp else 44.dp)
+    val clip = rememberOverlayClip()
     NativeOverlaySlot(slotModifier) {
     UIKitView(
         factory = {
             val config = if (glass) baseConfiguration() else UIButtonConfiguration.plainButtonConfiguration()
             UIButton.buttonWithConfiguration(config, primaryAction = null).apply {
                 showsMenuAsPrimaryAction = true
+                clip.view = this
                 menuTarget.onTap = { guard.show(this) }
                 addTarget(menuTarget, platform.objc.sel_registerName("tap"), UIControlEventMenuActionTriggered)
                 backgroundColor = UIColor.clearColor
             }
         },
-        modifier = slotModifier,
+        modifier = slotModifier.overlayClip(clip),
         update = { button ->
             button.matchComposeTheme(isDark)
             button.tintColor = NativeBrandTint
@@ -230,15 +234,17 @@ actual fun PlatformGlassIconButton(
     target.onTap = onClick
     // 48dp touch target, 40pt glass circle centred in it.
     Box(modifier.size(48.dp), contentAlignment = Alignment.Center) {
+        val clip = rememberOverlayClip()
         NativeOverlaySlot(Modifier.size(40.dp)) {
         UIKitView(
             factory = {
                 UIButton.buttonWithConfiguration(baseConfiguration(), primaryAction = null).apply {
                     backgroundColor = UIColor.clearColor
+                    clip.view = this
                     addTarget(target, platform.objc.sel_registerName("tap"), UIControlEventTouchUpInside)
                 }
             },
-            modifier = Modifier.size(40.dp),
+            modifier = Modifier.size(40.dp).overlayClip(clip),
             update = { button ->
                 button.matchComposeTheme(isDark)
                 button.tintColor = NativeBrandTint

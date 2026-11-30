@@ -165,7 +165,7 @@ fun AlertDialog(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface, LocalOverlayBounds provides null) {
                     if (icon != null) {
                         icon()
                         Spacer(Modifier.height(8.dp))
@@ -182,12 +182,12 @@ fun AlertDialog(
             Box(Modifier.fillMaxWidth().height(0.5.dp).background(separator))
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 if (dismissButton != null) {
-                    Box(Modifier.weight(1f).heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.weight(1f).fillMaxHeight().heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
                         CompositionLocalProvider(LocalAlertActionRole provides AlertActionRole.Cancel) { dismissButton() }
                     }
                     Box(Modifier.width(0.5.dp).fillMaxHeight().background(separator))
                 }
-                Box(Modifier.weight(1f).heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.weight(1f).fillMaxHeight().heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
                     CompositionLocalProvider(LocalAlertActionRole provides AlertActionRole.Preferred) { confirmButton() }
                 }
             }

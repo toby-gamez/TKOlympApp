@@ -64,13 +64,9 @@ import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material.icons.filled.ViewDay
 import androidx.compose.material.icons.filled.ViewTimeline
 import androidx.compose.material.icons.filled.ViewWeek
-import androidx.compose.material3.AssistChipDefaults
 import com.tkolymp.tkolympapp.components.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import com.tkolymp.tkolympapp.components.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import com.tkolymp.tkolympapp.components.FilterChip
 import com.tkolymp.tkolympapp.components.HorizontalDivider
 import androidx.compose.material3.VerticalDivider

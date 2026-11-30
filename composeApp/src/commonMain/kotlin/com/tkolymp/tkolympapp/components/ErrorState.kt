@@ -43,19 +43,21 @@ fun ErrorState(
     fullPage: Boolean = true,
     onRetry: (() -> Unit)? = null,
 ) {
+    val text = message?.takeIf { it.isNotBlank() }
+    // ContentUnavailableView has a short title and puts the details below it.
+    val split = LocalAppleContent.current && fullPage && text != null
     StatusMessage(
-        title = message?.takeIf { it.isNotBlank() } ?: AppStrings.current.commonActions.error,
+        title = if (split || text == null) AppStrings.current.commonActions.error else text,
         icon = icon,
-        subtitle = null,
+        subtitle = if (split) text else null,
         fullPage = fullPage,
         iconContainerColor = MaterialTheme.colorScheme.errorContainer,
         iconColor = MaterialTheme.colorScheme.onErrorContainer,
         modifier = modifier,
         action = onRetry?.let { retry ->
             {
-                TextButton(onClick = retry) {
-                    Text(AppStrings.current.commonActions.retry)
-                }
+                if (LocalAppleContent.current) OutlinedButton(onClick = retry) { Text(AppStrings.current.commonActions.retry) }
+                else TextButton(onClick = retry) { Text(AppStrings.current.commonActions.retry) }
             }
         }
     )

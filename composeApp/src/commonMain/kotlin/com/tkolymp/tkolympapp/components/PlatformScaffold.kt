@@ -14,6 +14,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,6 +28,25 @@ import com.tkolymp.tkolympapp.ui.theme.isAppleStyle
 
 /** Roughly UIKit's readableContentGuide width: wider lines get hard to read on an iPad. */
 private val ReadableContentWidth = 680.dp
+
+/**
+ * True inside iOS screens that use the Apple type scale. False on Android and in Overview and Calendar, whose design is
+ * fixed, so shared pieces shown there (empty states) keep their look.
+ */
+internal val LocalAppleContent = staticCompositionLocalOf { false }
+
+/** Where a screen's bars end, in window pixels. Filled in by [Scaffold] on iOS. */
+internal class OverlayBounds {
+    var top = 0f
+    var bottom = Float.MAX_VALUE
+}
+
+/**
+ * Bars of the surrounding screen, for native iOS overlay controls: content scrolls underneath the bars, which simply
+ * paint over it, but a native control is above everything and has to be cut off there itself. Null: nothing to avoid
+ * (dialogs, which lie over the bars).
+ */
+internal val LocalOverlayBounds = staticCompositionLocalOf<OverlayBounds?> { null }
 
 /**
  * Drop-in for material3 Scaffold (pure layout, draws nothing Material). On iOS with a window wider
@@ -51,10 +75,17 @@ fun Scaffold(
     readableWidth: Boolean = true,
     content: @Composable (PaddingValues) -> Unit
 ) {
+    val overlayBounds = remember { OverlayBounds() }
     androidx.compose.material3.Scaffold(
         modifier = modifier,
-        topBar = topBar,
-        bottomBar = bottomBar,
+        topBar = if (!isAppleStyle) topBar else {
+            { Box(Modifier.onGloballyPositioned { overlayBounds.top = it.positionInWindow().y + it.size.height }) { topBar() } }
+        },
+        bottomBar = if (!isAppleStyle) bottomBar else {
+            {
+                Box(Modifier.onGloballyPositioned { overlayBounds.bottom = if (it.size.height == 0) Float.MAX_VALUE else it.positionInWindow().y }) { bottomBar() }
+            }
+        },
         snackbarHost = snackbarHost,
         floatingActionButton = floatingActionButton,
         floatingActionButtonPosition = floatingActionButtonPosition,
@@ -62,7 +93,10 @@ fun Scaffold(
         contentColor = contentColor,
         contentWindowInsets = contentWindowInsets,
     ) { padding ->
-        ReadableWidth(appleTypography, capWidth = readableWidth) { content(padding) }
+        if (!isAppleStyle) content(padding)
+        else CompositionLocalProvider(LocalOverlayBounds provides overlayBounds) {
+            ReadableWidth(appleTypography, capWidth = readableWidth) { content(padding) }
+        }
     }
 }
 
@@ -77,7 +111,11 @@ fun ReadableWidth(appleTypography: Boolean = true, capWidth: Boolean = true, con
         return
     }
     val inner: @Composable () -> Unit = if (appleTypography) {
-        { MaterialTheme(colorScheme = MaterialTheme.colorScheme, shapes = MaterialTheme.shapes, typography = AppleTypography, content = content) }
+        {
+            MaterialTheme(colorScheme = MaterialTheme.colorScheme, shapes = MaterialTheme.shapes, typography = AppleTypography) {
+                CompositionLocalProvider(LocalAppleContent provides true, content = content)
+            }
+        }
     } else content
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (!capWidth || maxWidth <= ReadableContentWidth) {
