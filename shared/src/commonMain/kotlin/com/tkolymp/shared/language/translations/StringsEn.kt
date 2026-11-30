@@ -999,6 +999,13 @@ val StringsEn = Strings(
         validationError = "Please fill in all fields.",
         privacyNotice = "Your name, e-mail and message are sent to the app developer (tobiso.com) only to handle this feedback.",
     ),
+    club = com.tkolymp.shared.language.ClubStrings(
+        conflictsTitle = "Schedule conflicts",
+        conflictsHint = "Overlapping events of one person in the next 30 days",
+        conflictsEmpty = "No conflicts in the next 30 days",
+        cohortCompetitions = "Upcoming competitions",
+        register = "Create an account",
+    ),
     management = ManagementStrings(
         trainerMode = "Trainer mode",
         adminMode = "Administrator mode",

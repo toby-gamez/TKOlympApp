@@ -26,6 +26,7 @@ object OfflineKeys {
     const val CLUB = "offline_club"
     const val CLUB_COHORTS = "offline_club_cohorts"
     const val CLUB_BASIC = "offline_club_basic"
+    const val CLUB_SETTINGS = "offline_club_settings"
 
     const val SCOREBOARD_PREFIX = "offline_scoreboard_"
     fun scoreboard(since: String, until: String) = "${SCOREBOARD_PREFIX}${since}_$until"

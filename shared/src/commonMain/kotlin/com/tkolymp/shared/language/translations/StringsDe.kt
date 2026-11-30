@@ -987,6 +987,13 @@ val StringsDe = Strings(
         validationError = "Bitte fülle alle Felder aus.",
         privacyNotice = "Name, E-Mail und Nachricht werden nur zur Bearbeitung dieses Feedbacks an den App-Entwickler (tobiso.com) gesendet.",
     ),
+    club = com.tkolymp.shared.language.ClubStrings(
+        conflictsTitle = "Terminkonflikte",
+        conflictsHint = "Überschneidende Termine einer Person in den nächsten 30 Tagen",
+        conflictsEmpty = "Keine Konflikte in den nächsten 30 Tagen",
+        cohortCompetitions = "Kommende Wettbewerbe",
+        register = "Konto erstellen",
+    ),
     management = ManagementStrings(
         trainerMode = "Trainermodus",
         adminMode = "Administratormodus",

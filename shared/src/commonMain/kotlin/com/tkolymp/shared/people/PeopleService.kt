@@ -1,6 +1,7 @@
 package com.tkolymp.shared.people
 
 import com.tkolymp.shared.utils.fileUrl
+import com.tkolymp.shared.utils.isTrainerPerson
 import com.tkolymp.shared.graphql.GraphQlOperations
 import com.tkolymp.shared.network.postAllNodes
 import com.tkolymp.shared.ServiceLocator
@@ -441,7 +442,7 @@ class PeopleService(private val client: IGraphQlClient = ServiceLocator.graphQlC
                 val csts = personObj?.get("cstsId")?.jsonPrimitive?.contentOrNull
                 val email = personObj?.get("email")?.jsonPrimitive?.contentOrNull
                 val gender = personObj?.get("gender")?.jsonPrimitive?.contentOrNull
-                val isTrainer = personObj?.get("isTrainer")?.jsonPrimitive?.contentOrNull?.let { it == "true" }
+                val isTrainer = personObj?.isTrainerPerson()
                 val phone = personObj?.get("phone")?.jsonPrimitive?.contentOrNull
                 val wdsf = personObj?.get("wdsfId")?.jsonPrimitive?.contentOrNull
                 val instagramUsername = personObj?.get("instagramUsername")?.jsonPrimitive?.contentOrNull

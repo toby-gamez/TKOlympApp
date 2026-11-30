@@ -85,7 +85,9 @@ data class QrPayment(
     val currency: String,
     val specificSymbol: String?,
     val variableSymbol: String?,
-    val message: String?
+    val message: String?,
+    /** The image URL this was read from (`&amp;` decoded); locates the QR in the text. */
+    val url: String = ""
 )
 
 private val payliboUrlRegex = Regex("""https?://api\.paylibo\.com/[^"'\s<>]+""", RegexOption.IGNORE_CASE)
@@ -99,9 +101,9 @@ private val payliboUrlRegex = Regex("""https?://api\.paylibo\.com/[^"'\s<>]+""",
 fun findPaymentQrs(html: String, variableSymbol: String?, fullName: String? = null): List<QrPayment> {
     val fallbackVs = variableSymbol?.filter { it.isDigit() }?.takeIf { it.isNotEmpty() }
     return payliboUrlRegex.findAll(html.replace("&amp;", "&"))
-        .mapNotNull { parsePayliboUrl(it.value, fallbackVs) }
+        .mapNotNull { parsePayliboUrl(it.value, fallbackVs)?.copy(url = it.value) }
         .map { pay -> pay.copy(message = pay.message?.let { replaceNamePlaceholder(it, fullName) }) }
-        .distinct()
+        .distinctBy { it.copy(url = "") }
         .toList()
 }
 

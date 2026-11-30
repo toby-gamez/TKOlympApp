@@ -145,7 +145,7 @@ class EventService(
                     put("start", JsonPrimitive(startRangeIso))
                     put("end", JsonPrimitive(endRangeIso))
                 })
-                if (onlyType != null) put("types", buildJsonArray { add(JsonPrimitive(onlyType)) })
+                if (onlyType != null) put("type", buildJsonObject { put("eqIn", buildJsonArray { add(JsonPrimitive(onlyType)) }) })
             })
             if (onlyMine) put("calendarFilter", buildJsonObject { put("onlyMine", JsonPrimitive(true)) })
             put("first", JsonPrimitive(first))

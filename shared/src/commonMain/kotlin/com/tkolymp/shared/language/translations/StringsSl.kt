@@ -988,6 +988,13 @@ val StringsSl = Strings(
         validationError = "Prosimo, izpolni vsa polja.",
         privacyNotice = "Ime, e-pošta in sporočilo se pošljejo razvijalcu aplikacije (tobiso.com) samo za obravnavo te povratne informacije.",
     ),
+    club = com.tkolymp.shared.language.ClubStrings(
+        conflictsTitle = "Prekrivanja v urniku",
+        conflictsHint = "Prekrivajoči se dogodki iste osebe v naslednjih 30 dneh",
+        conflictsEmpty = "V naslednjih 30 dneh ni prekrivanj",
+        cohortCompetitions = "Prihajajoča tekmovanja",
+        register = "Ustvari račun",
+    ),
     management = ManagementStrings(
         trainerMode = "Trenerski način",
         adminMode = "Skrbniški način",

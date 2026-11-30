@@ -594,7 +594,7 @@ internal fun MultiDayTimelineView(
     val density = LocalDensity.current
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-    val viewportHeightPx = with(density) { maxHeight.toPx() }
+    val viewportHeightPx = with(density) { (maxHeight - dayHeaderHeight).toPx() }
     // Wide windows (iPad): the days share the spare width instead of leaving it empty. The 1 dp is each day's divider.
     val dayWidth = maxOf(minDayWidth, (maxWidth - hourColumnWidth) / dates.size.coerceAtLeast(1) - 1.dp)
 
@@ -616,57 +616,61 @@ internal fun MultiDayTimelineView(
         horizontalScrollState.scrollTo(0)
     }
 
-    Row(
-        modifier = Modifier
-            .fillMaxSize()
-    ) {
-        // Hour labels (fixed column)
-        Column(
-            modifier = Modifier.width(hourColumnWidth)
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Day headers stay on top; they follow the days sideways only.
+        Row {
+            Spacer(modifier = Modifier.width(hourColumnWidth))
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .horizontalScroll(horizontalScrollState, enabled = false)
+            ) {
+                dates.forEach { date ->
+                    Text(
+                        text = CalendarUtils.formatDayLabel(date),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (date == today) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .width(dayWidth)
+                            .height(dayHeaderHeight)
+                            .background(MaterialTheme.colorScheme.background)
+                            .padding(8.dp),
+                        textAlign = TextAlign.Center
+                    )
+                    VerticalDivider(
+                        modifier = Modifier.height(dayHeaderHeight),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+                    )
+                }
+            }
+        }
+
+        // One vertical scroll for the hour labels and the days, so they cannot drift apart.
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(verticalScrollState)
         ) {
-            // Spacer to align with day headers
-            Spacer(modifier = Modifier.height(dayHeaderHeight))
-            
-            // Hour markers
             HourMarkersColumn(
                 modifier = Modifier
                     .width(hourColumnWidth)
-                    .height(totalHeight)
-                    .verticalScroll(verticalScrollState, enabled = false),
+                    .height(totalHeight),
                 compact = true,
                 minuteHeight = minuteHeight,
                 showNow = today in dates
             )
-        }
-        
-        // Days (scrollable horizontally and vertically)
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(verticalScrollState)
-                .horizontalScroll(horizontalScrollState)
-        ) {
+
             Row(
-                modifier = Modifier.height(totalHeight + dayHeaderHeight)
+                modifier = Modifier
+                    .weight(1f)
+                    .horizontalScroll(horizontalScrollState)
+                    .height(totalHeight)
             ) {
                 dates.forEach { date ->
                     Column(
                         modifier = Modifier.width(dayWidth)
                     ) {
-                        // Day header
-                        Text(
-                            text = CalendarUtils.formatDayLabel(date),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (date == today) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(dayHeaderHeight)
-                                .background(MaterialTheme.colorScheme.background)
-                                .padding(8.dp),
-                            textAlign = TextAlign.Center
-                        )
-
                         // Timeline for this day
                         Box(
                             modifier = Modifier
@@ -712,7 +716,7 @@ internal fun MultiDayTimelineView(
                     
                     // Divider between days
                     VerticalDivider(
-                        modifier = Modifier.height(totalHeight + dayHeaderHeight),
+                        modifier = Modifier.height(totalHeight),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
                     )
                 }
@@ -840,8 +844,10 @@ internal fun TimelineEventCard(
     
     val isFreeLesson = coupleInfo?.isFree == true
     
-    val trainerName = remember(event.event, isLesson) {
-        if (isLesson) event.event?.eventTrainersList?.firstOrNull() else null
+    val club by com.tkolymp.shared.club.ClubSettings.state.collectAsStateWithLifecycle()
+    val trainerName = remember(event.event, isLesson, club.useTrainerInitials) {
+        val name = if (isLesson) event.event?.eventTrainersList?.firstOrNull() else null
+        if (club.useTrainerInitials && name != null) com.tkolymp.shared.club.trainerInitials(name) else name
     }
     val isMine = event.isMyEvent
     val cancelled = event.isCancelled

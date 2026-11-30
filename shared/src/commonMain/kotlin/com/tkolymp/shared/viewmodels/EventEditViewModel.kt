@@ -192,6 +192,7 @@ class EventEditViewModel(
             sinceIso = start.toString(),
             untilIso = (start + DEFAULT_DURATION).toString(),
             trainerPersonIds = myTrainerIds,
+            isLocked = options.lockEventsByDefault,
         )
     }
 

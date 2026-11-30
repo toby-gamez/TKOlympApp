@@ -988,6 +988,13 @@ val StringsUa = Strings(
         validationError = "Будь ласка, заповніть усі поля.",
         privacyNotice = "Ім'я, e-mail і повідомлення надсилаються розробнику застосунку (tobiso.com) лише для обробки цього відгуку.",
     ),
+    club = com.tkolymp.shared.language.ClubStrings(
+        conflictsTitle = "Накладки в розкладі",
+        conflictsHint = "Події однієї особи, що перетинаються, у найближчі 30 днів",
+        conflictsEmpty = "Немає накладок у найближчі 30 днів",
+        cohortCompetitions = "Найближчі змагання",
+        register = "Створити обліковий запис",
+    ),
     management = ManagementStrings(
         trainerMode = "Режим тренера",
         adminMode = "Режим адміністратора",

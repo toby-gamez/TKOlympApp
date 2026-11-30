@@ -5,6 +5,8 @@ import com.tkolymp.shared.Logger
 import com.tkolymp.shared.cache.CacheService
 import com.tkolymp.shared.network.IGraphQlClient
 import kotlinx.coroutines.CancellationException
+import com.tkolymp.shared.utils.isAdminPerson
+import com.tkolymp.shared.utils.isTrainerPerson
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -34,6 +36,9 @@ interface IManagementService {
     suspend fun updateEvent(instanceId: Long, draft: EventDraft)
     suspend fun setEventCancelled(instanceId: Long, cancelled: Boolean)
     suspend fun deleteEvent(instanceId: Long)
+
+    /** Overlapping events of one person between two ISO-8601 instants; offered to administrators. Throws on failure. */
+    suspend fun getEventConflicts(startIso: String, endIso: String): List<EventConflict>
 
     suspend fun loadAnnouncementDraft(id: Long): AnnouncementDraft?
     /** Creates an announcement and returns its id. */
@@ -118,6 +123,23 @@ class ManagementService(
         invalidateEvents(instanceId)
     }
 
+    override suspend fun getEventConflicts(startIso: String, endIso: String): List<EventConflict> {
+        val out = mutableListOf<EventConflict>()
+        repeat(CONFLICT_MAX_PAGES) { page ->
+            val vars = buildJsonObject {
+                put("start", startIso)
+                put("end", endIso)
+                put("first", CONFLICT_PAGE)
+                put("offset", page * CONFLICT_PAGE)
+            }
+            val rows = client.post(GraphQlOperations.EventConflicts, vars).dataObject()?.get("eventConflictsList") as? JsonArray
+                ?: throw IllegalStateException("eventConflictsList missing in the response")
+            out += ManagementGraphQl.parseConflicts(rows)
+            if (rows.size < CONFLICT_PAGE) return out
+        }
+        return out
+    }
+
     override suspend fun loadAnnouncementDraft(id: Long): AnnouncementDraft? {
         val vars = buildJsonObject { put("id", JsonPrimitive(id.toString())) }
         val a = client.post(ManagementGraphQl.ANNOUNCEMENT_DRAFT_QUERY, vars).dataObject()?.obj("announcement") ?: return null
@@ -160,6 +182,8 @@ class ManagementService(
     private companion object {
         const val PERMISSIONS_KEY = "management_permissions"
         const val OPTIONS_KEY = "management_options"
+        const val CONFLICT_PAGE = 100
+        const val CONFLICT_MAX_PAGES = 10
     }
 }
 
@@ -200,8 +224,8 @@ internal object ManagementGraphQl {
             ?.mapNotNull { it.str("personId") }
             ?.toSet()
             .orEmpty()
-        val isAdmin = persons.any { it.bool("isAdmin") == true } || activeStaff("tenantAdministratorsList").any { it in personIds }
-        val isTrainer = persons.any { it.bool("isTrainer") == true } || activeStaff("tenantTrainersList").any { it in personIds }
+        val isAdmin = persons.any { it.isAdminPerson() == true } || activeStaff("tenantAdministratorsList").any { it in personIds }
+        val isTrainer = persons.any { it.isTrainerPerson() == true } || activeStaff("tenantTrainersList").any { it in personIds }
         return UserPermissions(
             userId = user.str("id"),
             personIds = personIds,
@@ -227,8 +251,17 @@ internal object ManagementGraphQl {
         val cohorts = (tenant["cohortsList"] as? JsonArray).objects()
             .filter { it.bool("isArchived") != true }
             .mapNotNull { c -> ManagementOption(c.str("id") ?: return@mapNotNull null, c.str("name").orEmpty(), c.str("colorRgb")) }
-        return ManagementOptions(trainers = trainers, cohorts = cohorts, locations = locations)
+        return ManagementOptions(trainers = trainers, cohorts = cohorts, locations = locations,
+            lockEventsByDefault = tenant.bool("lockEventsByDefault") ?: false)
     }
+
+    fun parseConflicts(rows: JsonArray): List<EventConflict> = rows.objects().mapNotNull { r ->
+        fun event(prefix: String): ConflictEvent? = r.str("${prefix}EventId")?.toLongOrNull()?.let {
+            ConflictEvent(it, r.str("${prefix}EventName"), r.str("${prefix}Since"), r.str("${prefix}Until"))
+        }
+        EventConflict(r.str("personId") ?: return@mapNotNull null, r.str("personName"),
+            event("first") ?: return@mapNotNull null, event("second") ?: return@mapNotNull null)
+    }.sortedBy { it.first.since.orEmpty() }
 
     fun parseEventDraft(inst: JsonObject): EventDraft = EventDraft(
         name = inst.str("name").orEmpty(),

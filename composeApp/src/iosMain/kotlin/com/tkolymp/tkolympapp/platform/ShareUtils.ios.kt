@@ -92,3 +92,6 @@ private fun shareImageBitmapOnMainThread(bitmap: ImageBitmap, fileBaseName: Stri
         }
     } catch (_: Exception) {}
 }
+
+@Composable
+actual fun rememberShareTextCallback(shareTitle: String): (String) -> Unit = { text -> presentShareSheet(listOf(text)) }

@@ -4,7 +4,7 @@ query CohortDetail($id: BigInt!) {
     image { url }
     cohortGroup { name }
     cohortMembershipsList(condition: { status: ACTIVE }) {
-      person { id firstName lastName prefixTitle suffixTitle isTrainer image { url } }
+      person { id firstName lastName prefixTitle suffixTitle roles image { url } }
     }
   }
 }

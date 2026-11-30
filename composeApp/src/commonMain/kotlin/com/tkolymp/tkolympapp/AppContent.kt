@@ -182,6 +182,9 @@ fun AppContent(
                 while (!ServiceLocator.isInitialized) {
                     kotlinx.coroutines.delay(20)
                 }
+                kotlinx.coroutines.CoroutineScope(Dispatchers.Default).launch {
+                    try { com.tkolymp.shared.club.ClubSettings.refresh() } catch (_: Exception) {}
+                }
                 // Restore saved language, or fall back to device language on first launch
                 try {
                     val code = ServiceLocator.languageStorage.getLanguageCode()
@@ -594,6 +597,7 @@ fun AppNavHost(
                 onBarcodeClick = { pid -> navController.navigate(if (pid == null) "barcode" else "barcode?personId=$pid") },
                 onCompetitionsClick = { navController.navigate("organizations") },
                 onAchievementsClick = { navController.navigate("achievements") },
+                onConflictsClick = { navController.navigate("event_conflicts") },
                 bottomPadding = bottomPadding
             )
         }
@@ -841,6 +845,7 @@ fun AppNavHost(
             backStackEntry.arguments?.read { getString("cohortId") }?.let { cid ->
                 CohortScreen(
                     cohortId = cid,
+                    onOpenFederationEvent = { id -> navController.navigate("federationEvent/$id") },
                     onBack = { navController.navigateUp() },
                     onOpenPerson = { id -> navController.navigate("person/$id") },
                     bottomPadding = bottomPadding
@@ -865,6 +870,20 @@ fun AppNavHost(
                     bottomPadding = bottomPadding
                 )
             }
+        }
+
+        composable(
+            route = "event_conflicts",
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
+        ) {
+            com.tkolymp.tkolympapp.screens.EventConflictsScreen(
+                onBack = { navController.navigateUp() },
+                onOpenEvent = { id -> navController.navigate("event/$id") },
+                bottomPadding = bottomPadding
+            )
         }
 
         composable(

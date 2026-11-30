@@ -41,6 +41,8 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.staticCFunction
+import kotlin.native.setUnhandledExceptionHook
+import kotlin.native.terminateWithUnhandledException
 import platform.Foundation.NSException
 import platform.Foundation.NSSetUncaughtExceptionHandler
 
@@ -79,6 +81,12 @@ suspend fun initNetworking(baseUrl: String, tenantId: String = "1") {
         // Bearer token and cookie are attached per request; never follow a redirect to another (unpinned) host.
         followRedirects = false
         engine {
+            // Same limits as Android's OkHttp client; NSURLSession defaults to a 60 s timeout and 6 connections per host.
+            // The request timeout restarts whenever data arrives, so it does not limit long transfers.
+            configureSession {
+                timeoutIntervalForRequest = 15.0
+                HTTPMaximumConnectionsPerHost = 16
+            }
             handleChallenge { session, task, challenge, completionHandler ->
                 certPinner.invoke(session, task, challenge, completionHandler)
             }
@@ -117,7 +125,7 @@ suspend fun initNetworking(baseUrl: String, tenantId: String = "1") {
     )
     val campScheduleSvc = CampScheduleService(offlineDataStorage)
     val campScheduleReminderSvc = CampScheduleReminderService(offlineDataStorage, notificationScheduler, campScheduleSvc, notificationStorage)
-    val feedbackSvc = FeedbackService(client, FEEDBACK_BASE_URL, platformLabel = "TKOlympApp iOS")
+    val feedbackSvc = FeedbackService(client, FEEDBACK_BASE_URL, platformLabel = "TKOlympApp ${com.tkolymp.shared.device.DeviceInfo.platformName}")
     val changelogSvc = ChangelogService(client)
 
     val container = AppContainer(
@@ -155,18 +163,12 @@ suspend fun initNetworking(baseUrl: String, tenantId: String = "1") {
 
     ServiceLocator.init(container)
     // ShareUtils.ios writes share-sheet PNGs and NotificationFileButtons.ios writes notification_settings.json
-    // into Documents; nothing else in the app writes there.
+    // into the temp directory; earlier versions wrote both into Documents. Nothing else writes such files there.
     ServiceLocator.localFilesCleaner = {
-        val fm = platform.Foundation.NSFileManager.defaultManager
         val docs = platform.Foundation.NSSearchPathForDirectoriesInDomains(
             platform.Foundation.NSDocumentDirectory, platform.Foundation.NSUserDomainMask, true
         ).firstOrNull() as? String
-        if (docs != null) {
-            fm.contentsOfDirectoryAtPath(docs, error = null)?.forEach { name ->
-                val n = name as? String ?: return@forEach
-                if (n.endsWith(".png") || n == "notification_settings.json") fm.removeItemAtPath("$docs/$n", error = null)
-            }
-        }
+        listOfNotNull(platform.Foundation.NSTemporaryDirectory().trimEnd('/'), docs).forEach(::deleteSharedFiles)
     }
 
     val onboarding = OnboardingStorage("")
@@ -176,23 +178,52 @@ suspend fun initNetworking(baseUrl: String, tenantId: String = "1") {
     auth.initialize()
 }
 
-/**
- * Catches uncaught NSExceptions (Objective-C/platform-framework crashes). Kotlin exceptions
- * that escape to the top of the call stack do not go through this hook — Kotlin/Native has no
- * stable public API to intercept those — so this covers a subset of possible crashes, on a
- * best-effort basis, persisted for the next launch since the process is terminated right after.
- */
+/** Deletes the app's share-sheet files directly inside [dir]; everything else in it is left alone. */
 @OptIn(ExperimentalForeignApi::class)
+internal fun deleteSharedFiles(dir: String) {
+    val fm = platform.Foundation.NSFileManager.defaultManager
+    fm.contentsOfDirectoryAtPath(dir, error = null)?.forEach { name ->
+        val n = name as? String ?: return@forEach
+        if (n.endsWith(".png") || n == "notification_settings.json") fm.removeItemAtPath("$dir/$n", error = null)
+    }
+}
+
+private var crashReportingInstalled = false
+
+/**
+ * Persists a report for the next launch, as the process dies right after. Two sources, best effort:
+ *  - uncaught NSExceptions (Objective-C/platform-framework crashes),
+ *  - uncaught Kotlin exceptions, including those escaping a coroutine. A hook that returns normally would
+ *    let the process carry on in a broken state, so ours always terminates like the default behaviour.
+ * Native signals (EXC_BAD_ACCESS etc.) are not covered.
+ */
+@OptIn(kotlin.experimental.ExperimentalNativeApi::class, ExperimentalForeignApi::class)
 private fun installGlobalCrashReporting() {
+    if (crashReportingInstalled) return
+    crashReportingInstalled = true
+
     NSSetUncaughtExceptionHandler(staticCFunction { exception: NSException? ->
-        try {
-            if (!Logger.isDebug && ErrorReporter.enabled) {
-                val throwable = RuntimeException(exception?.reason ?: exception?.name ?: "Uncaught NSException")
-                val report = ErrorReporter.buildCrashReport("Uncaught NSException", throwable)
-                globalCrashStorage.savePendingCrash(report)
-            }
-        } catch (_: Throwable) {
-            // Never let crash reporting itself throw from inside the crash handler.
+        saveCrash("Uncaught NSException") {
+            RuntimeException(exception?.reason ?: exception?.name ?: "Uncaught NSException")
         }
     })
+
+    var previousHook: ((Throwable) -> Unit)? = null
+    previousHook = setUnhandledExceptionHook { throwable ->
+        saveCrash("Uncaught Kotlin exception") { throwable }
+        try {
+            previousHook?.invoke(throwable)
+        } finally {
+            terminateWithUnhandledException(throwable)
+        }
+    }
+}
+
+private fun saveCrash(context: String, throwable: () -> Throwable) {
+    try {
+        if (Logger.isDebug || !ErrorReporter.enabled) return
+        globalCrashStorage.savePendingCrash(ErrorReporter.buildCrashReport(context, throwable()))
+    } catch (_: Throwable) {
+        // Never let crash reporting itself throw from inside the crash handler.
+    }
 }

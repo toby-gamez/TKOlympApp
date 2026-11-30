@@ -2,6 +2,7 @@ package com.tkolymp.tkolympapp.screens
 
 import com.tkolymp.tkolympapp.components.platform.PlatformBottomSheet
 import com.tkolymp.tkolympapp.components.managementModeLabel
+import com.tkolymp.tkolympapp.components.rememberContentManagementViewModel
 import com.tkolymp.tkolympapp.components.BarAction
 import com.tkolymp.tkolympapp.components.PlatformTopBar
 import com.tkolymp.tkolympapp.components.AppTopBar
@@ -36,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FitnessCenter
@@ -88,7 +90,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import com.tkolymp.tkolympapp.components.ErrorBanner
 import com.tkolymp.tkolympapp.util.ISO_DATE_PREFIX_REGEX
 
-private enum class MainItem { PEOPLE, TRAINERS, GROUPS, LEADERBOARD, COMPETITIONS }
+private enum class MainItem { PEOPLE, TRAINERS, GROUPS, LEADERBOARD, COMPETITIONS, CONFLICTS }
 
 // Helper: do not surface internal/cancellation/compose runtime messages to the UI
 private fun shouldShowErrorMessage(msg: String?): Boolean {
@@ -209,6 +211,7 @@ fun OtherScreen(
     onBarcodeClick: (personId: String?) -> Unit = {},
     onCompetitionsClick: () -> Unit = {},
     onAchievementsClick: () -> Unit = {},
+    onConflictsClick: () -> Unit = {},
     bottomPadding: Dp = 0.dp
 ) {
     val viewModel = viewModel { OtherViewModel() }
@@ -366,12 +369,14 @@ fun OtherScreen(
             ) {
             SectionLabel(text = AppStrings.current.otherScreen.membersAndClub)
 
-            val mainItems = listOf(
+            val management by rememberContentManagementViewModel().state.collectAsStateWithLifecycle()
+            val mainItems = listOfNotNull(
                 Pair(MainItem.PEOPLE, Icons.Filled.People),
                 Pair(MainItem.TRAINERS, Icons.Filled.FitnessCenter),
                 Pair(MainItem.GROUPS, Icons.Filled.Groups),
                 Pair(MainItem.LEADERBOARD, Icons.Filled.EmojiEvents),
-                Pair(MainItem.COMPETITIONS, Icons.Filled.MilitaryTech)
+                Pair(MainItem.COMPETITIONS, Icons.Filled.MilitaryTech),
+                if (management.permissions.isAdmin) Pair(MainItem.CONFLICTS, Icons.Filled.EventBusy) else null
             )
 
             StaggeredItem(index = 0, visible = itemsVisible, baseDelayMs = 35) {
@@ -383,6 +388,7 @@ fun OtherScreen(
                             MainItem.GROUPS -> AppStrings.current.otherScreen.trainingGroups
                             MainItem.LEADERBOARD -> AppStrings.current.otherScreen.leaderboard
                             MainItem.COMPETITIONS -> AppStrings.current.danceOrg.title
+                            MainItem.CONFLICTS -> AppStrings.current.club.conflictsTitle
                         }
                         if (i > 0) RowDivider()
                         MenuRow(
@@ -395,6 +401,7 @@ fun OtherScreen(
                                     MainItem.GROUPS -> onGroupsClick()
                                     MainItem.LEADERBOARD -> onLeaderboardClick()
                                     MainItem.COMPETITIONS -> onCompetitionsClick()
+                                    MainItem.CONFLICTS -> onConflictsClick()
                                 }
                             }
                         )

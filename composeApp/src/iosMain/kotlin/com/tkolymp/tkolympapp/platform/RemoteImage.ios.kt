@@ -19,6 +19,14 @@ import com.tkolymp.shared.ServiceLocator
 import com.tkolymp.shared.pinnedDarwinHttpClient
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.darwin.Darwin
+import platform.Foundation.NSDate
+import platform.Foundation.NSURLCache
+import platform.Foundation.distantPast
+import platform.WebKit.WKWebsiteDataStore
+import platform.WebKit.WKWebsiteDataTypeDiskCache
+import platform.WebKit.WKWebsiteDataTypeMemoryCache
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
 
 private var pinnedLoader: ImageLoader? = null
 private var plainLoader: ImageLoader? = null
@@ -35,6 +43,23 @@ private fun sharedLoader(context: PlatformContext, pinned: Boolean): ImageLoader
         }
         .build()
         .also { if (pinned) pinnedLoader = it else plainLoader = it }
+
+/**
+ * Logout: authenticated images must not stay on the device. Both loaders use Coil's single default disk
+ * cache, which can also hold images from an earlier launch, hence the fresh loader to reach it.
+ */
+internal fun clearImageCaches() {
+    listOfNotNull(pinnedLoader, plainLoader).forEach { it.memoryCache?.clear() }
+    ImageLoader.Builder(PlatformContext.INSTANCE).build().diskCache?.clear()
+    // HTTP caches: NSURLSession (Ktor) and WebKit (full-screen viewer, also sends the login).
+    NSURLCache.sharedURLCache.removeAllCachedResponses()
+    dispatch_async(dispatch_get_main_queue()) {
+        WKWebsiteDataStore.defaultDataStore().removeDataOfTypes(
+            setOf(WKWebsiteDataTypeDiskCache, WKWebsiteDataTypeMemoryCache),
+            modifiedSince = NSDate.distantPast,
+        ) {}
+    }
+}
 
 /** Uploaded files on our own host (/f/...) need the user's login, like on Android. */
 private fun needsAuth(url: String): Boolean =

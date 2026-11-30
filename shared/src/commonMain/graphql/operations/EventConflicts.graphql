@@ -1,0 +1,7 @@
+query EventConflicts($start: Datetime, $end: Datetime, $first: Int, $offset: Int) {
+  eventConflictsList(startRange: $start, endRange: $end, first: $first, offset: $offset) {
+    personId personName
+    firstEventId firstEventName firstSince firstUntil
+    secondEventId secondEventName secondSince secondUntil
+  }
+}

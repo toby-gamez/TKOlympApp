@@ -19,12 +19,21 @@ import platform.UIKit.UIButton
 import platform.UIKit.UIButtonTypeClose
 import platform.UIKit.UIColor
 import platform.UIKit.UIControlEventTouchUpInside
-import platform.UIKit.UIModalPresentationFullScreen
+import platform.UIKit.UIModalPresentationOverFullScreen
 import platform.UIKit.UIModalTransitionStyleCrossDissolve
+import platform.UIKit.UIScrollViewContentInsetAdjustmentBehavior
 import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIViewController
 import platform.UIKit.accessibilityLabel
+import platform.WebKit.WKUserScript
+import platform.WebKit.WKUserScriptInjectionTime
 import platform.WebKit.WKWebView
+import platform.WebKit.WKWebViewConfiguration
+
+private const val CLOSE_SIZE = 44.0
+
+private const val CENTER_IMAGE_JS =
+    "document.body.style.cssText += ';margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#000';"
 
 /**
  * Native full-screen viewer: a zoomable WKWebView on black with the system close button pinned to the
@@ -42,22 +51,44 @@ actual fun FullscreenImageViewer(imageUrl: String, onDismiss: () -> Unit) {
         } else null
 
         val controller = UIViewController()
-        controller.modalPresentationStyle = UIModalPresentationFullScreen
+        // Not FullScreen: that takes the Compose view off the window, Compose stops recomposing, and
+        // this effect would never be cancelled.
+        controller.modalPresentationStyle = UIModalPresentationOverFullScreen
+        controller.modalPresentationCapturesStatusBarAppearance = true
         controller.modalTransitionStyle = UIModalTransitionStyleCrossDissolve
         controller.overrideUserInterfaceStyle = UIUserInterfaceStyle.UIUserInterfaceStyleDark
         val root = controller.view
         root.backgroundColor = UIColor.blackColor
 
-        val web = WKWebView(frame = cValue<CGRect>()).apply {
+        // WebKit puts a bare image at the top of the page; centre it.
+        val webConfig = WKWebViewConfiguration().apply {
+            userContentController.addUserScript(
+                WKUserScript(CENTER_IMAGE_JS, WKUserScriptInjectionTime.WKUserScriptInjectionTimeAtDocumentEnd, forMainFrameOnly = true)
+            )
+        }
+        val web = WKWebView(frame = cValue<CGRect>(), configuration = webConfig).apply {
+            scrollView.contentInsetAdjustmentBehavior =
+                UIScrollViewContentInsetAdjustmentBehavior.UIScrollViewContentInsetAdjustmentNever
             opaque = false
             backgroundColor = UIColor.blackColor
             scrollView.backgroundColor = UIColor.blackColor
             translatesAutoresizingMaskIntoConstraints = false
         }
+        var closing = false
         val close = UIButton.buttonWithType(UIButtonTypeClose).apply {
             accessibilityLabel = AppStrings.current.commonActions.close
+            // The stock cross is a bare white glyph here: give it a dark disc so it shows over light images.
+            backgroundColor = UIColor.blackColor.colorWithAlphaComponent(0.55)
+            layer.cornerRadius = CLOSE_SIZE / 2
             translatesAutoresizingMaskIntoConstraints = false
-            addAction(UIAction.actionWithHandler { _ -> dismiss() }, forControlEvents = UIControlEventTouchUpInside)
+            addAction(UIAction.actionWithHandler { _ ->
+                // Close natively first, so the button never depends on Compose recomposing.
+                // The flag also covers a double tap during the opening animation, which isBeingDismissed misses.
+                if (!closing) {
+                    closing = true
+                    controller.dismissViewControllerAnimated(true) { dismiss() }
+                }
+            }, forControlEvents = UIControlEventTouchUpInside)
         }
         root.addSubview(web)
         root.addSubview(close)
@@ -71,8 +102,8 @@ actual fun FullscreenImageViewer(imageUrl: String, onDismiss: () -> Unit) {
                 close.topAnchor.constraintEqualToAnchor(safe.topAnchor, constant = 8.0),
                 close.trailingAnchor.constraintEqualToAnchor(safe.trailingAnchor, constant = -16.0),
                 // The stock close glyph is ~30 pt; keep a 44 pt hit target.
-                close.widthAnchor.constraintGreaterThanOrEqualToConstant(44.0),
-                close.heightAnchor.constraintGreaterThanOrEqualToConstant(44.0),
+                close.widthAnchor.constraintEqualToConstant(CLOSE_SIZE),
+                close.heightAnchor.constraintEqualToConstant(CLOSE_SIZE),
             )
         )
 
@@ -88,7 +119,10 @@ actual fun FullscreenImageViewer(imageUrl: String, onDismiss: () -> Unit) {
         try {
             awaitCancellation()
         } finally {
-            controller.dismissViewControllerAnimated(true, completion = null)
+            // Still up only when the screen goes away under the viewer; the cross has already closed it.
+            if (controller.presentingViewController != null && !controller.isBeingDismissed()) {
+                controller.dismissViewControllerAnimated(true, completion = null)
+            }
         }
     }
 }

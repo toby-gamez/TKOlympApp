@@ -988,6 +988,13 @@ val StringsVi = Strings(
         validationError = "Vui lòng điền vào tất cả các trường.",
         privacyNotice = "Tên, e-mail và tin nhắn của bạn chỉ được gửi đến nhà phát triển ứng dụng (tobiso.com) để xử lý phản hồi này.",
     ),
+    club = com.tkolymp.shared.language.ClubStrings(
+        conflictsTitle = "Trùng lịch",
+        conflictsHint = "Các sự kiện trùng giờ của cùng một người trong 30 ngày tới",
+        conflictsEmpty = "Không có trùng lịch trong 30 ngày tới",
+        cohortCompetitions = "Giải đấu sắp tới",
+        register = "Tạo tài khoản",
+    ),
     management = ManagementStrings(
         trainerMode = "Chế độ huấn luyện viên",
         adminMode = "Chế độ quản trị viên",

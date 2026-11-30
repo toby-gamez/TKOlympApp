@@ -46,6 +46,7 @@ data class Strings(
     val feedback: FeedbackStrings = FeedbackStrings(),
     val privacyConsent: PrivacyConsentStrings = PrivacyConsentStrings(),
     val management: ManagementStrings = ManagementStrings(),
+    val club: ClubStrings = ClubStrings(),
 ) {
     // Backwards-compatible flat accessors for code that still expects
     // `AppStrings.current.someKey` instead of grouped access like

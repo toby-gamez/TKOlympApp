@@ -475,7 +475,7 @@ type Federation {
     """Skip the first `n` values."""
     offset: Int
   ): [FederationCompetitorFacetsRecord!]
-  eventFacets(includeCancelled: Boolean): FederationEventFacet
+  eventFacets(includeCancelled: Boolean): FederationEventFacet!
   code: String!
   name: String!
 
@@ -687,13 +687,13 @@ type Federation {
 }
 
 type FederationPeopleFacetsRecord {
-  facet: String
+  facet: String!
   value: String
   count: Int
 }
 
 type FederationCompetitorFacetsRecord {
-  facet: String
+  facet: String!
   value: String
   count: Int
 }
@@ -709,7 +709,7 @@ enum CompetitorType {
 }
 
 type FederationEventFacet {
-  years: [FederationEventYear]!
+  years: [FederationEventYear!]!
 }
 
 type FederationEventYear {
@@ -3859,12 +3859,13 @@ type Person {
     """The method to use when ordering `RanklistEntry`."""
     orderBy: [RanklistEntriesOrderBy!] = [PRIMARY_KEY_ASC]
   ): RanklistEntryConnection!
-  cohortIds: [BigInt]
-  tenantIds: [BigInt]
-  isMember: Boolean
-  isTrainer: Boolean
-  isAdmin: Boolean
-  isExternal: Boolean!
+  cohortIds: [BigInt!]!
+  tenantIds: [BigInt!]!
+
+  """Current roles in the active tenant. Empty for external people."""
+  roles: [TenantRole!]!
+  isTrainer: Boolean @deprecated(reason: "Use roles containing TRAINER.")
+  isAdmin: Boolean @deprecated(reason: "Use roles containing ADMINISTRATOR.")
 
   """Partnerships involving this person."""
   couplesList(
@@ -4293,7 +4294,6 @@ type AktualityConnection {
 type Aktuality {
   id: BigInt!
   atKdo: BigInt
-  atKat: String! @deprecated(reason: "true")
   atJmeno: String!
   atText: String!
   atPreview: String!
@@ -4434,9 +4434,6 @@ input AktualityCondition {
   """Checks for equality with the object’s `atKdo` field."""
   atKdo: BigInt
 
-  """Checks for equality with the object’s `atKat` field."""
-  atKat: String
-
   """Checks for equality with the object’s `atJmeno` field."""
   atJmeno: String
 
@@ -4477,8 +4474,6 @@ enum AktualitiesOrderBy {
   ID_DESC
   AT_KDO_ASC
   AT_KDO_DESC
-  AT_KAT_ASC
-  AT_KAT_DESC
   AT_JMENO_ASC
   AT_JMENO_DESC
   AT_TEXT_ASC
@@ -4854,7 +4849,7 @@ type AnnouncementAudience {
   id: BigInt!
   announcementId: BigInt!
   cohortId: BigInt
-  audienceRole: AnnouncementAudienceRole
+  audienceRole: TenantRole
   tenantId: BigInt!
 
   """
@@ -4868,7 +4863,7 @@ type AnnouncementAudience {
   cohort: Cohort
 }
 
-enum AnnouncementAudienceRole {
+enum TenantRole {
   MEMBER
   TRAINER
   ADMINISTRATOR
@@ -5662,7 +5657,7 @@ type Event {
     """Skip the first `n` values."""
     offset: Int
   ): [EventApproxPriceRecord!]
-  registrationInfo: EventRegistrationInfo
+  registrationInfo: EventRegistrationInfo!
   id: BigInt!
   tenantId: BigInt!
   createdAt: Datetime!
@@ -5677,7 +5672,7 @@ type Event {
   locationId: BigInt
   isVisible: Boolean
   isPublic: Boolean
-  managerPersonIds: [BigInt]!
+  managerPersonIds: [BigInt!]!
   stats: EventStat!
   parentId: BigInt
   capacity: Int
@@ -5854,7 +5849,6 @@ type Event {
     """The method to use when ordering `EventTargetCohort`."""
     orderBy: [EventTargetCohortsOrderBy!]
   ): [EventTargetCohort!]!
-  isLocked: Boolean @deprecated(reason: "Use registrationPeriod.")
   hasMyRegistration: Boolean!
 }
 
@@ -5864,12 +5858,12 @@ type EventApproxPriceRecord {
 }
 
 type EventRegistrationInfo {
-  registrations: Int
-  people: Int
+  registrations: Int!
+  people: Int!
   remainingCapacity: Int
-  my: Boolean
-  canRegister: Boolean
-  registrationOpen: Boolean
+  my: Boolean!
+  canRegister: Boolean!
+  registrationOpen: Boolean!
 }
 
 enum EventType {
@@ -5893,12 +5887,12 @@ enum EventCapacityUnit {
 }
 
 type SeriesInfo {
-  id: BigInt
+  id: BigInt!
   name: String
-  position: Int
-  length: Int
-  since: Datetime
-  until: Datetime
+  position: Int!
+  length: Int!
+  since: Datetime!
+  until: Datetime!
 }
 
 type Location {
@@ -5999,15 +5993,11 @@ input EventCondition {
 
   """Checks for equality with the object’s `name` field."""
   name: String
-
-  """Checks for equality with the object’s `type` field."""
-  type: EventType
+  type: EventTypeCondition
 
   """Checks for equality with the object’s `locationText` field."""
   locationText: String
-
-  """Checks for equality with the object’s `locationId` field."""
-  locationId: BigInt
+  locationId: EventLocationIdCondition
 
   """Checks for equality with the object’s `isVisible` field."""
   isVisible: Boolean
@@ -6044,6 +6034,8 @@ input EventCondition {
 
   """Checks for equality with the object’s `coverImageId` field."""
   coverImageId: BigInt
+  trainers: EventTrainerCondition
+  types: [EventType!] @deprecated(reason: "Use type: { eqIn: [...] }.")
 
   """Whether a self-service registration is available."""
   canRegister: Boolean
@@ -6058,10 +6050,50 @@ input EventCondition {
   Only top-level events, the viewer’s events, and children of the viewer’s events.
   """
   relevantOnly: Boolean
-  types: [EventType!]
-  trainerIds: [BigInt]
-  locationIds: [BigInt]
   participant: CompetitionParticipantCondition
+}
+
+"""Conditions for filtering by event's type"""
+input EventTypeCondition {
+  eq: EventType
+  eqIn: [EventType]
+}
+
+"""Conditions for filtering by event's location_id"""
+input EventLocationIdCondition {
+  eq: BigInt
+  eqIn: [BigInt]
+}
+
+"""
+A condition to be used against `EventTrainer` object types. All fields are
+tested for equality and combined with a logical ‘and.’
+"""
+input EventTrainerCondition {
+  """Checks for equality with the object’s `id` field."""
+  id: BigInt
+
+  """Checks for equality with the object’s `tenantId` field."""
+  tenantId: BigInt
+
+  """Checks for equality with the object’s `eventId` field."""
+  eventId: BigInt
+  personId: EventTrainerPersonIdCondition
+
+  """Checks for equality with the object’s `createdAt` field."""
+  createdAt: Datetime
+
+  """Checks for equality with the object’s `updatedAt` field."""
+  updatedAt: Datetime
+
+  """Checks for equality with the object’s `lessonsOffered` field."""
+  lessonsOffered: Int
+}
+
+"""Conditions for filtering by event_trainer's person_id"""
+input EventTrainerPersonIdCondition {
+  eq: BigInt
+  eqIn: [BigInt]
 }
 
 """Methods to use when ordering `Event`."""
@@ -6734,9 +6766,7 @@ input FederationCompetitorCondition {
 
   """Checks for equality with the object’s `federation` field."""
   federation: String
-
-  """Checks for equality with the object’s `competitorType` field."""
-  competitorType: CompetitorType
+  competitorType: FederationCompetitorCompetitorTypeCondition
 
   """Checks for equality with the object’s `name` field."""
   name: String
@@ -6765,9 +6795,14 @@ input FederationCompetitorCondition {
   """Checks for equality with the object’s `until` field."""
   until: Datetime
   categoryProgress: CompetitorCategoryProgressCondition
-  competitorTypes: [CompetitorType!]
   competedSince: Date
   search: String
+}
+
+"""Conditions for filtering by federation_competitor's competitor_type"""
+input FederationCompetitorCompetitorTypeCondition {
+  eq: CompetitorType
+  eqIn: [CompetitorType]
 }
 
 input CompetitorCategoryOrder {
@@ -6880,33 +6915,6 @@ type TenantTrainer {
   tenantName: String
 }
 
-"""
-A condition to be used against `EventTrainer` object types. All fields are
-tested for equality and combined with a logical ‘and.’
-"""
-input EventTrainerCondition {
-  """Checks for equality with the object’s `id` field."""
-  id: BigInt
-
-  """Checks for equality with the object’s `tenantId` field."""
-  tenantId: BigInt
-
-  """Checks for equality with the object’s `eventId` field."""
-  eventId: BigInt
-
-  """Checks for equality with the object’s `personId` field."""
-  personId: BigInt
-
-  """Checks for equality with the object’s `createdAt` field."""
-  createdAt: Datetime
-
-  """Checks for equality with the object’s `updatedAt` field."""
-  updatedAt: Datetime
-
-  """Checks for equality with the object’s `lessonsOffered` field."""
-  lessonsOffered: Int
-}
-
 """Methods to use when ordering `EventTrainer`."""
 enum EventTrainersOrderBy {
   NATURAL
@@ -6999,8 +7007,35 @@ input PaymentCondition {
 
   """Checks for equality with the object’s `kind` field."""
   kind: PaymentKind
-  personIds: [BigInt!]
+  debtors: PaymentDebtorCondition
   search: String
+}
+
+"""
+A condition to be used against `PaymentDebtor` object types. All fields are
+tested for equality and combined with a logical ‘and.’
+"""
+input PaymentDebtorCondition {
+  """Checks for equality with the object’s `id` field."""
+  id: BigInt
+
+  """Checks for equality with the object’s `tenantId` field."""
+  tenantId: BigInt
+
+  """Checks for equality with the object’s `paymentId` field."""
+  paymentId: BigInt
+  personId: PaymentDebtorPersonIdCondition
+
+  """
+  Whether the related payment is unpaid. Null matches an inaccessible payment.
+  """
+  isUnpaid: Boolean
+}
+
+"""Conditions for filtering by payment_debtor's person_id"""
+input PaymentDebtorPersonIdCondition {
+  eq: BigInt
+  eqIn: [BigInt]
 }
 
 """Methods to use when ordering `Payment`."""
@@ -7104,35 +7139,11 @@ type PaymentDebtor {
 
   """Reads a single `Person` that is related to this `PaymentDebtor`."""
   person: Person
-  isUnpaid: Boolean @deprecated(reason: "Use payment.status.")
 }
 
 type PaymentDebtorPriceRecord {
   amount: BigFloat
   currency: String
-}
-
-"""
-A condition to be used against `PaymentDebtor` object types. All fields are
-tested for equality and combined with a logical ‘and.’
-"""
-input PaymentDebtorCondition {
-  """Checks for equality with the object’s `id` field."""
-  id: BigInt
-
-  """Checks for equality with the object’s `tenantId` field."""
-  tenantId: BigInt
-
-  """Checks for equality with the object’s `paymentId` field."""
-  paymentId: BigInt
-
-  """Checks for equality with the object’s `personId` field."""
-  personId: BigInt
-
-  """
-  Whether the related payment is unpaid. Null matches an inaccessible payment.
-  """
-  isUnpaid: Boolean
 }
 
 """Methods to use when ordering `PaymentDebtor`."""
@@ -7332,9 +7343,7 @@ input PostingCondition {
 
   """Checks for equality with the object’s `transactionId` field."""
   transactionId: BigInt
-
-  """Checks for equality with the object’s `accountId` field."""
-  accountId: BigInt
+  accountId: PostingAccountIdCondition
 
   """Checks for equality with the object’s `originalAccountId` field."""
   originalAccountId: BigInt
@@ -7347,7 +7356,12 @@ input PostingCondition {
 
   """Checks for equality with the object’s `updatedAt` field."""
   updatedAt: Datetime
-  accountIds: [BigInt!]
+}
+
+"""Conditions for filtering by posting's account_id"""
+input PostingAccountIdCondition {
+  eq: BigInt
+  eqIn: [BigInt]
 }
 
 """Methods to use when ordering `Posting`."""
@@ -7398,9 +7412,7 @@ input TransactionCondition {
 
   """Checks for equality with the object’s `paymentId` field."""
   paymentId: BigInt
-
-  """Checks for equality with the object’s `source` field."""
-  source: TransactionSource
+  source: TransactionSourceCondition
 
   """Checks for equality with the object’s `createdAt` field."""
   createdAt: Datetime
@@ -7413,10 +7425,15 @@ input TransactionCondition {
 
   """Checks for equality with the object’s `effectiveDate` field."""
   effectiveDate: Datetime
-  accountIds: [BigInt!]
-  sources: [TransactionSource!]
+  postings: PostingCondition
   date: TransactionDateCondition
   search: String
+}
+
+"""Conditions for filtering by transaction's source"""
+input TransactionSourceCondition {
+  eq: TransactionSource
+  eqIn: [TransactionSource]
 }
 
 """Methods to use when ordering `Transaction`."""
@@ -7457,7 +7474,7 @@ input AnnouncementAudienceCondition {
   cohortId: BigInt
 
   """Checks for equality with the object’s `audienceRole` field."""
-  audienceRole: AnnouncementAudienceRole
+  audienceRole: TenantRole
 
   """Checks for equality with the object’s `tenantId` field."""
   tenantId: BigInt
@@ -8113,8 +8130,7 @@ type PersonEdge {
 A condition to be used against `Person` object types. All fields are tested for equality and combined with a logical ‘and.’
 """
 input PersonCondition {
-  """Checks for equality with the object’s `id` field."""
-  id: BigInt
+  id: PersonIdCondition
 
   """Checks for equality with the object’s `firstName` field."""
   firstName: String
@@ -8190,11 +8206,16 @@ input PersonCondition {
   """
   membership: PersonMembershipCondition
   birthday: DateRangeCondition
-  ids: [BigInt!]
   onlyMine: Boolean
 
   """Match either partner of this couple."""
   coupleId: BigInt
+}
+
+"""Conditions for filtering by person's id"""
+input PersonIdCondition {
+  eq: BigInt
+  eqIn: [BigInt]
 }
 
 """Methods to use when ordering `Person`."""
@@ -8287,13 +8308,13 @@ input CoupleCondition {
   """Checks for equality with the object’s `shortName` field."""
   shortName: String
 
-  """Match either partner of the couple."""
-  personId: BigInt
-
   """
   Require at least one partner to match the current-tenant person membership condition.
   """
   membership: PersonMembershipCondition
+
+  """Match either partner of the couple."""
+  personId: BigInt
 }
 
 """Methods to use when ordering `Couple`."""
@@ -8799,15 +8820,11 @@ input FederationPersonCondition {
 
   """Checks for equality with the object’s `lastName` field."""
   lastName: String
-
-  """Checks for equality with the object’s `gender` field."""
-  gender: Gender
+  gender: FederationPersonGenderCondition
 
   """Checks for equality with the object’s `dob` field."""
   dob: Date
-
-  """Checks for equality with the object’s `nationality` field."""
-  nationality: String
+  nationality: FederationPersonNationalityCondition
 
   """
   Checks for equality with the object’s `medicalCheckupExpiration` field.
@@ -8822,19 +8839,32 @@ input FederationPersonCondition {
 
   """Checks for equality with the object’s `searchName` field."""
   searchName: String
-
-  """Checks for equality with the object’s `ageGroup` field."""
-  ageGroup: String
+  ageGroup: FederationPersonAgeGroupCondition
 
   """Checks for equality with the object’s `birthYear` field."""
   birthYear: Int
 
   """Checks for equality with the object’s `clubId` field."""
   clubId: BigInt
-  ageGroups: [String!]
-  genders: [String!]
-  nationalities: [String!]
   search: String
+}
+
+"""Conditions for filtering by federation_person's gender"""
+input FederationPersonGenderCondition {
+  eq: Gender
+  eqIn: [Gender]
+}
+
+"""Conditions for filtering by federation_person's nationality"""
+input FederationPersonNationalityCondition {
+  eq: String
+  eqIn: [String]
+}
+
+"""Conditions for filtering by federation_person's age_group_code"""
+input FederationPersonAgeGroupCondition {
+  eq: String
+  eqIn: [String]
 }
 
 """Methods to use when ordering `FederationPerson`."""
@@ -10167,6 +10197,12 @@ type Tenant {
   bankAccount: String!
   cstsId: Int
   createdAt: Datetime
+  accentLight: [String]
+  accentDark: [String]
+  features: [TenantFeature]!
+  enableRegistration: Boolean!
+  lockEventsByDefault: Boolean!
+  useTrainerInitials: Boolean!
 
   """Reads and enables pagination through a set of `User`."""
   users(
@@ -11000,6 +11036,11 @@ type Tenant {
   ): [EventSavedSearch!]!
 }
 
+enum TenantFeature {
+  PUBLIC_SITE
+  STARLET_IMPORT
+}
+
 """A connection to a list of `User` values."""
 type UserConnection {
   """A list of `User` objects."""
@@ -11374,20 +11415,20 @@ enum EventSeriesOrderBy {
 }
 
 type PersonFacetsRecord {
-  facet: String
+  facet: String!
   value: String
   count: Int
 }
 
 type ScoreboardRecord {
-  personId: BigInt
+  personId: BigInt!
   cohortId: BigInt
-  lessonTotalScore: BigInt
-  groupTotalScore: BigInt
-  eventTotalScore: BigInt
-  manualTotalScore: BigInt
-  totalScore: BigInt
-  ranking: BigInt
+  lessonTotalScore: BigInt!
+  groupTotalScore: BigInt!
+  eventTotalScore: BigInt!
+  manualTotalScore: BigInt!
+  totalScore: BigInt!
+  ranking: BigInt!
 
   """Reads a single `Person` that is related to this `ScoreboardRecord`."""
   person: Person
@@ -11397,27 +11438,27 @@ type ScoreboardRecord {
 }
 
 type TransactionFacetsRecord {
-  facet: String
+  facet: String!
   value: String
   count: Int
 }
 
 type PaymentFacetsRecord {
-  facet: String
+  facet: String!
   value: String
   count: Int
   label: String
 }
 
 type TrainerGroupAttendanceCompletion {
-  personId: BigInt
-  totalEvents: Int
-  filledEvents: Int
-  partiallyFilledEvents: Int
-  unfilledEvents: Int
-  filledRatio: Float
-  totalAttendances: Int
-  pendingAttendances: Int
+  personId: BigInt!
+  totalEvents: Int!
+  filledEvents: Int!
+  partiallyFilledEvents: Int!
+  unfilledEvents: Int!
+  filledRatio: Float!
+  totalAttendances: Int!
+  pendingAttendances: Int!
 
   """
   Reads a single `Person` that is related to this `TrainerGroupAttendanceCompletion`.
@@ -11430,6 +11471,28 @@ A JSON Web Token defined by [RFC 7519](https://tools.ietf.org/html/rfc7519)
 which securely represents claims between two parties.
 """
 scalar JwtToken
+
+type EventFacetsRecord {
+  facet: String!
+  value: String
+  count: Int
+}
+
+"""An input for mutations affecting `EventSearchCondition`"""
+input EventSearchConditionInput {
+  types: [EventType]
+  trainerIds: [BigInt]
+  locationIds: [BigInt]
+  parentId: BigInt
+  participantIds: [BigInt]
+  cohortId: BigInt
+  onlyMine: Boolean
+  relevantOnly: Boolean
+  canRegister: Boolean
+  withCompetitions: Boolean
+  coupleId: BigInt
+  withBirthdays: Boolean
+}
 
 type EventConflict {
   personId: BigInt!
@@ -11452,28 +11515,6 @@ type EventConflict {
 
   """Reads a single `Event` that is related to this `EventConflict`."""
   secondEvent: Event
-}
-
-type EventFacetsRecord {
-  facet: String
-  value: String
-  count: Int
-}
-
-"""An input for mutations affecting `EventSearchCondition`"""
-input EventSearchConditionInput {
-  types: [EventType]
-  trainerIds: [BigInt]
-  locationIds: [BigInt]
-  parentId: BigInt
-  participantIds: [BigInt]
-  cohortId: BigInt
-  onlyMine: Boolean
-  relevantOnly: Boolean
-  canRegister: Boolean
-  withCompetitions: Boolean
-  coupleId: BigInt
-  withBirthdays: Boolean
 }
 
 type CompetitionSuggestionsRecord {
@@ -11694,13 +11735,13 @@ enum DanceProgramsOrderBy {
 }
 
 type CrawlerTargetFailureGroup {
-  federation: String
-  kind: String
-  failure: String
+  federation: String!
+  kind: String!
+  failure: String!
   httpStatus: Int
-  errorFingerprint: String
-  count: Int
-  failedAt: Datetime
+  errorFingerprint: String!
+  count: Int!
+  failedAt: Datetime!
 }
 
 """
@@ -11816,18 +11857,18 @@ enum CrawlerRateLimitRulesOrderBy {
 }
 
 type CrawlerTargetSummary {
-  federation: String
-  kind: String
-  total: Int
-  fetchPending: Int
-  fetchTransient: Int
-  fetchError: Int
-  done: Int
-  processError: Int
-  processReady: Int
+  federation: String!
+  kind: String!
+  total: Int!
+  fetchPending: Int!
+  fetchTransient: Int!
+  fetchError: Int!
+  done: Int!
+  processError: Int!
+  processReady: Int!
   latest: Datetime
-  fetchDue: Int
-  refetchDue: Int
+  fetchDue: Int!
+  refetchDue: Int!
 }
 
 """
@@ -11899,58 +11940,6 @@ enum CrawlerTargetSummariesOrderBy {
   FETCH_DUE_DESC
   REFETCH_DUE_ASC
   REFETCH_DUE_DESC
-}
-
-"""
-A condition to be used against `Tenant` object types. All fields are tested for equality and combined with a logical ‘and.’
-"""
-input TenantCondition {
-  """Checks for equality with the object’s `id` field."""
-  id: BigInt
-
-  """Checks for equality with the object’s `name` field."""
-  name: String
-
-  """Checks for equality with the object’s `czIco` field."""
-  czIco: String
-
-  """Checks for equality with the object’s `czDic` field."""
-  czDic: String
-
-  """Checks for equality with the object’s `description` field."""
-  description: String
-
-  """Checks for equality with the object’s `bankAccount` field."""
-  bankAccount: String
-
-  """Checks for equality with the object’s `cstsId` field."""
-  cstsId: Int
-
-  """Checks for equality with the object’s `createdAt` field."""
-  createdAt: Datetime
-}
-
-"""Methods to use when ordering `Tenant`."""
-enum TenantsOrderBy {
-  NATURAL
-  PRIMARY_KEY_ASC
-  PRIMARY_KEY_DESC
-  ID_ASC
-  ID_DESC
-  NAME_ASC
-  NAME_DESC
-  CZ_ICO_ASC
-  CZ_ICO_DESC
-  CZ_DIC_ASC
-  CZ_DIC_DESC
-  DESCRIPTION_ASC
-  DESCRIPTION_DESC
-  BANK_ACCOUNT_ASC
-  BANK_ACCOUNT_DESC
-  CSTS_ID_ASC
-  CSTS_ID_DESC
-  CREATED_AT_ASC
-  CREATED_AT_DESC
 }
 
 """
@@ -12264,6 +12253,73 @@ enum CrawlerTargetFailuresOrderBy {
   ERROR_TEXT_DESC
 }
 
+"""
+A condition to be used against `Tenant` object types. All fields are tested for equality and combined with a logical ‘and.’
+"""
+input TenantCondition {
+  """Checks for equality with the object’s `id` field."""
+  id: BigInt
+
+  """Checks for equality with the object’s `name` field."""
+  name: String
+
+  """Checks for equality with the object’s `czIco` field."""
+  czIco: String
+
+  """Checks for equality with the object’s `czDic` field."""
+  czDic: String
+
+  """Checks for equality with the object’s `description` field."""
+  description: String
+
+  """Checks for equality with the object’s `bankAccount` field."""
+  bankAccount: String
+
+  """Checks for equality with the object’s `cstsId` field."""
+  cstsId: Int
+
+  """Checks for equality with the object’s `createdAt` field."""
+  createdAt: Datetime
+
+  """Checks for equality with the object’s `enableRegistration` field."""
+  enableRegistration: Boolean
+
+  """Checks for equality with the object’s `lockEventsByDefault` field."""
+  lockEventsByDefault: Boolean
+
+  """Checks for equality with the object’s `useTrainerInitials` field."""
+  useTrainerInitials: Boolean
+}
+
+"""Methods to use when ordering `Tenant`."""
+enum TenantsOrderBy {
+  NATURAL
+  PRIMARY_KEY_ASC
+  PRIMARY_KEY_DESC
+  ID_ASC
+  ID_DESC
+  NAME_ASC
+  NAME_DESC
+  CZ_ICO_ASC
+  CZ_ICO_DESC
+  CZ_DIC_ASC
+  CZ_DIC_DESC
+  DESCRIPTION_ASC
+  DESCRIPTION_DESC
+  BANK_ACCOUNT_ASC
+  BANK_ACCOUNT_DESC
+  CSTS_ID_ASC
+  CSTS_ID_DESC
+  CREATED_AT_ASC
+  CREATED_AT_DESC
+  ENABLE_REGISTRATION_ASC
+  ENABLE_REGISTRATION_DESC
+  LOCK_EVENTS_BY_DEFAULT_ASC
+  LOCK_EVENTS_BY_DEFAULT_DESC
+  USE_TRAINER_INITIALS_ASC
+  USE_TRAINER_INITIALS_DESC
+}
+
 """The output of our `changePassword` mutation."""
 type ChangePasswordPayload {
   """
@@ -12465,60 +12521,6 @@ input SetLessonRequestInput {
   lessonCount: Int!
 }
 
-"""The output of our `systemAdminUpdateTenant` mutation."""
-type SystemAdminUpdateTenantPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: Tenant
-
-  """An edge for our `Tenant`. May be used by Relay 1."""
-  tenantEdge(
-    """The method to use when ordering `Tenant`."""
-    orderBy: [TenantsOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): TenantEdge
-}
-
-"""A `Tenant` edge in the connection."""
-type TenantEdge {
-  """A cursor for use in pagination."""
-  cursor: Cursor
-
-  """The `Tenant` at the end of the edge."""
-  node: Tenant!
-}
-
-"""All input for the `systemAdminUpdateTenant` mutation."""
-input SystemAdminUpdateTenantInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  tenantId: BigInt
-  name: String
-  description: String
-  bankAccount: String
-  origins: [String]
-  address: AddressDomainInput
-  czIco: String
-  czDic: String
-  settings: JSON
-}
-
-"""An input for mutations affecting `AddressDomain`"""
-input AddressDomainInput {
-  street: String
-  conscriptionNumber: String
-  orientationNumber: String
-  district: String
-  city: String
-  region: String
-  postalCode: String
-}
-
 """The output of our `upsertArticle` mutation."""
 type UpsertArticlePayload {
   """
@@ -12665,7 +12667,7 @@ input AnnouncementTypeInputRecordInput {
 input AnnouncementAudienceTypeInputRecordInput {
   id: BigInt
   cohortId: BigInt
-  audienceRole: AnnouncementAudienceRole
+  audienceRole: TenantRole
 }
 
 """The output of our `savePaymentGroup` mutation."""
@@ -12854,6 +12856,60 @@ input LocationDetailsInputRecordInput {
   ordering: Int
   latitude: Float
   longitude: Float
+}
+
+"""An input for mutations affecting `AddressDomain`"""
+input AddressDomainInput {
+  street: String
+  conscriptionNumber: String
+  orientationNumber: String
+  district: String
+  city: String
+  region: String
+  postalCode: String
+}
+
+"""The output of our `systemAdminUpdateTenant` mutation."""
+type SystemAdminUpdateTenantPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+  result: Tenant
+
+  """An edge for our `Tenant`. May be used by Relay 1."""
+  tenantEdge(
+    """The method to use when ordering `Tenant`."""
+    orderBy: [TenantsOrderBy!]! = [PRIMARY_KEY_ASC]
+  ): TenantEdge
+}
+
+"""A `Tenant` edge in the connection."""
+type TenantEdge {
+  """A cursor for use in pagination."""
+  cursor: Cursor
+
+  """The `Tenant` at the end of the edge."""
+  node: Tenant!
+}
+
+"""All input for the `systemAdminUpdateTenant` mutation."""
+input SystemAdminUpdateTenantInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  tenantId: BigInt
+  name: String
+  description: String
+  bankAccount: String
+  origins: [String]
+  address: AddressDomainInput
+  czIco: String
+  czDic: String
+  settings: JSON
 }
 
 """The output of our `rejectMembershipApplication` mutation."""
@@ -13133,7 +13189,6 @@ input EventDetailsInputRecordInput {
   isVisible: Boolean
   isPublic: Boolean
   hasPublicDetails: Boolean
-  isLocked: Boolean @deprecated(reason: "Use registrationPeriod.")
   enableNotes: Boolean
   registrationPeriod: DatetimeRangeInput
 }
@@ -13928,48 +13983,6 @@ input AnnouncementPatch {
   status: AnnouncementStatus
 }
 
-"""The output of our update `Tenant` mutation."""
-type UpdateTenantPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-
-  """The `Tenant` that was updated by this mutation."""
-  tenant: Tenant
-}
-
-"""All input for the `updateTenant` mutation."""
-input UpdateTenantInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  id: BigInt!
-
-  """
-  An object where the defined keys will be set on the `Tenant` being updated.
-  """
-  patch: TenantPatch!
-}
-
-"""
-Represents an update to a `Tenant`. Fields that are set will be updated.
-"""
-input TenantPatch {
-  id: BigInt
-  name: String
-  origins: [String]
-  czIco: String
-  czDic: String
-  address: AddressDomainInput
-  description: String
-  bankAccount: String
-  cstsId: Int
-}
-
 """The output of our update `Payment` mutation."""
 type UpdatePaymentPayload {
   """
@@ -14469,6 +14482,54 @@ input TenantTrainerPatch {
   isExternal: Boolean
 }
 
+"""The output of our update `Tenant` mutation."""
+type UpdateTenantPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+
+  """The `Tenant` that was updated by this mutation."""
+  tenant: Tenant
+}
+
+"""All input for the `updateTenant` mutation."""
+input UpdateTenantInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  id: BigInt!
+
+  """
+  An object where the defined keys will be set on the `Tenant` being updated.
+  """
+  patch: TenantPatch!
+}
+
+"""
+Represents an update to a `Tenant`. Fields that are set will be updated.
+"""
+input TenantPatch {
+  id: BigInt
+  name: String
+  origins: [String]
+  czIco: String
+  czDic: String
+  address: AddressDomainInput
+  description: String
+  bankAccount: String
+  cstsId: Int
+  accentLight: [String]
+  accentDark: [String]
+  features: [TenantFeature]
+  enableRegistration: Boolean
+  lockEventsByDefault: Boolean
+  useTrainerInitials: Boolean
+}
+
 """The output of our update `MembershipApplication` mutation."""
 type UpdateMembershipApplicationPayload {
   """
@@ -14644,7 +14705,6 @@ input EventPatch {
   hasPublicDetails: Boolean
   coverImageId: BigInt
   registrationPeriod: DatetimeRangeInput
-  isLocked: Boolean @deprecated(reason: "Use registrationPeriod.")
 }
 
 """The output of our delete `EventSeries` mutation."""
@@ -15206,7 +15266,7 @@ input CompetitorCategoryProgressCondition {
 }
 
 """
-Intersect local person, couple, and cohort selectors. Without person or couple IDs, use current tenant members, trainers, and administrators.
+Intersect local person, couple, and cohort selectors. For federation queries without explicit selectors, use current tenant members, trainers, and administrators.
 """
 input CompetitionParticipantCondition {
   """Local person IDs. An empty list matches nobody."""
@@ -15220,17 +15280,11 @@ input CompetitionParticipantCondition {
 
   """Require a current member of this local cohort."""
   cohortId: BigInt
-}
 
-input CompetitionSuggestionCondition {
   """
-  Local people, active couple, or cohort. Defaults to current tenant members, trainers, and administrators.
+  Require a current member of any selected cohort. An empty list matches nobody.
   """
-  competitor: CompetitionParticipantCondition
-  date: DateRangeCondition!
-
-  """Only matches with an existing, non-cancelled participation."""
-  registeredOnly: Boolean
+  cohortIds: [BigInt!]
 }
 
 """The root query type which gives access points into the data universe."""
@@ -15319,9 +15373,6 @@ type Query {
   """Get a single `File`."""
   fileByObjectKey(objectKey: String!): File
 
-  """Get a single `Tenant`."""
-  tenant(id: BigInt!): Tenant
-
   """Get a single `CompetitionRound`."""
   competitionRound(id: BigInt!): CompetitionRound
 
@@ -15405,6 +15456,9 @@ type Query {
 
   """Get a single `Competition`."""
   competitionByFederationAndExternalId(federation: String!, externalId: String!): Competition
+
+  """Get a single `Tenant`."""
+  tenant(id: BigInt!): Tenant
 
   """Get a single `MembershipApplication`."""
   membershipApplication(id: BigInt!): MembershipApplication
@@ -15500,26 +15554,6 @@ type Query {
     offset: Int
   ): [PersonFederationCandidatesRecord!]!
   refreshJwt: JwtToken
-  eventOverlapsAttendeeReportList(
-    pSince: Datetime
-    pUntil: Datetime
-
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Skip the first `n` values."""
-    offset: Int
-  ): [EventConflict!]
-  eventOverlapsTrainerReportList(
-    pSince: Datetime
-    pUntil: Datetime
-
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Skip the first `n` values."""
-    offset: Int
-  ): [EventConflict!]
   eventFacetsList(
     startRange: Datetime
     endRange: Datetime
@@ -15539,6 +15573,25 @@ type Query {
     """
     savedSearch: BigInt
   ): [EventFacetsRecord!]
+  eventConflictsList(
+    startRange: Datetime
+    endRange: Datetime
+    condition: EventSearchConditionInput
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Skip the first `n` values."""
+    offset: Int
+
+    """Apply calendar selectors in addition to the native condition."""
+    calendarFilter: CalendarFilterInput
+
+    """
+    Apply one of your saved searches within the current tenant, replacing calendarFilter.
+    """
+    savedSearch: BigInt
+  ): [EventConflict!]
   getCurrentTenant: Tenant
   competitionSuggestionsList(
     eventIds: [BigInt]
@@ -15548,6 +15601,7 @@ type Query {
     coupleId: BigInt
     cohortId: BigInt
     registeredOnly: Boolean
+    cohortIds: [BigInt]
 
     """Only read the first `n` values of the set."""
     first: Int
@@ -15558,6 +15612,7 @@ type Query {
   globalSearchList(
     search: String
     limit: Int
+    scope: [String]
 
     """Only read the first `n` values of the set."""
     first: Int
@@ -15981,23 +16036,6 @@ type Query {
     """The method to use when ordering `File`."""
     orderBy: [FilesOrderBy!] = [PRIMARY_KEY_ASC]
   ): FileConnection
-
-  """Reads a set of `Tenant`."""
-  tenantsList(
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Skip the first `n` values."""
-    offset: Int
-
-    """
-    A condition to be used in determining which values should be returned by the collection.
-    """
-    condition: TenantCondition
-
-    """The method to use when ordering `Tenant`."""
-    orderBy: [TenantsOrderBy!]
-  ): [Tenant!]
 
   """Reads and enables pagination through a set of `CrawlerResponse`."""
   crawlerResponses(
@@ -16467,6 +16505,23 @@ type Query {
     orderBy: [CompetitionsOrderBy!] = [PRIMARY_KEY_ASC]
   ): CompetitionConnection
 
+  """Reads a set of `Tenant`."""
+  tenantsList(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Skip the first `n` values."""
+    offset: Int
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: TenantCondition
+
+    """The method to use when ordering `Tenant`."""
+    orderBy: [TenantsOrderBy!]
+  ): [Tenant!]
+
   """Reads a set of `MembershipApplication`."""
   membershipApplicationsList(
     """Only read the first `n` values of the set."""
@@ -16629,7 +16684,6 @@ type Query {
     orderBy: [EventsOrderBy!]
   ): [Event!]
   getCurrentUser(versionId: String): User
-  eventInstancesForRangeList(onlyType: EventType, startRange: Datetime, endRange: Datetime, trainerIds: [BigInt], participantIds: [BigInt], parentId: BigInt, scope: EventInstanceRangeScope = ALL, locationIds: [BigInt], onlyTypes: [EventType], first: Int, offset: Int): [Event!] @deprecated(reason: "Use eventsList with filters.")
 }
 
 """
@@ -16684,12 +16738,6 @@ type Mutation {
     """
     input: SetLessonRequestInput!
   ): SetLessonRequestPayload
-  systemAdminUpdateTenant(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: SystemAdminUpdateTenantInput!
-  ): SystemAdminUpdateTenantPayload
   upsertArticle(
     """
     The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
@@ -16756,6 +16804,12 @@ type Mutation {
     """
     input: UpsertLocationInput!
   ): UpsertLocationPayload
+  systemAdminUpdateTenant(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: SystemAdminUpdateTenantInput!
+  ): SystemAdminUpdateTenantPayload
   rejectMembershipApplication(
     """
     The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
@@ -16945,14 +16999,6 @@ type Mutation {
     input: UpdateAnnouncementInput!
   ): UpdateAnnouncementPayload
 
-  """Updates a single `Tenant` using a unique key and a patch."""
-  updateTenant(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: UpdateTenantInput!
-  ): UpdateTenantPayload
-
   """Updates a single `Payment` using a unique key and a patch."""
   updatePayment(
     """
@@ -17040,6 +17086,14 @@ type Mutation {
     """
     input: UpdateTenantTrainerInput!
   ): UpdateTenantTrainerPayload
+
+  """Updates a single `Tenant` using a unique key and a patch."""
+  updateTenant(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: UpdateTenantInput!
+  ): UpdateTenantPayload
 
   """
   Updates a single `MembershipApplication` using a unique key and a patch.
@@ -17228,8 +17282,13 @@ type Mutation {
   ): DeleteEventPayload
 }
 
-enum EventInstanceRangeScope {
-  ALL
-  MINE
-  RELEVANT
+input CompetitionSuggestionCondition {
+  """
+  Local people, active couple, or cohort. Defaults to current tenant members, trainers, and administrators.
+  """
+  competitor: CompetitionParticipantCondition
+  date: DateRangeCondition!
+
+  """Only matches with an existing, non-cancelled participation."""
+  registeredOnly: Boolean
 }

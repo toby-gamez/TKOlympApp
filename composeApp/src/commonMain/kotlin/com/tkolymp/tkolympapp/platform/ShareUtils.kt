@@ -10,3 +10,7 @@ import androidx.compose.ui.graphics.ImageBitmap
  */
 @Composable
 expect fun rememberShareImageCallback(fileBaseName: String, shareTitle: String): suspend (ImageBitmap) -> Unit
+
+/** Returns a callback that shares plain text via the platform share sheet; [shareTitle] is the Android chooser title. */
+@Composable
+expect fun rememberShareTextCallback(shareTitle: String): (String) -> Unit

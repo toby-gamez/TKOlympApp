@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +27,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.UIKitView
 import com.tkolymp.shared.language.AppStrings
@@ -50,12 +52,15 @@ import platform.UIKit.UINavigationBar
 import platform.UIKit.UINavigationBarAppearance
 import platform.UIKit.UINavigationItem
 import platform.UIKit.UINavigationItemLargeTitleDisplayMode
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
 
 /** What the native items were last built from; items are rebuilt only when this changes. */
 private data class BarItemsKey(val hasBack: Boolean, val backLabel: String, val actions: List<List<Any?>>)
 
 private class BarState {
     var builtFor: BarItemsKey? = null
+    var measuredFor = -1
 }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -98,7 +103,21 @@ actual fun PlatformTopBar(
         // and the large title 8pt in. The trailing side already lands on UIKit's 16pt. Inset the leading
         // edge so both match a stock navigation bar; with a back button this also re-centres the title.
         val leadingInset = if (large) 8.dp else 16.dp
-        NativeOverlaySlot(Modifier.fillMaxWidth().height(barHeight)) {
+        // UIKit works out the bar's content margins from where the bar is when it is first laid out, and keeps
+        // them. Remounted on a pop while its screen is still sliding in from the left, it got them on the wrong
+        // side and everything stayed 16pt too far right. So wait until the slot is back at the screen edge.
+        // A pushed screen comes from the right, where the margins are correct, and shows its bar at once.
+        var leftOfScreen by remember { mutableStateOf(false) }
+        // Read in `update` so the bar is measured again after a rotation or iPad window resize.
+        var slotWidth by remember { mutableStateOf(0) }
+        Box(
+            Modifier.fillMaxWidth().height(barHeight)
+                .onGloballyPositioned {
+                    leftOfScreen = it.positionInWindow().x < -0.5f
+                    slotWidth = it.size.width
+                }
+        ) {
+        if (!leftOfScreen) NativeOverlaySlot(Modifier.fillMaxWidth().height(barHeight)) {
         UIKitView(
             factory = {
                 // A recreated bar (screen back on top) needs its items rebuilt.
@@ -182,12 +201,22 @@ actual fun PlatformTopBar(
                 }
 
                 // Size the Compose slot to what UIKit wants (large title + optional subtitle, glass bar height).
-                val width = bar.bounds.useContents { size.width }.takeIf { it > 0 } ?: 390.0
-                val fitted = bar.sizeThatFits(CGSizeMake(width, 10_000.0)).useContents { height }
-                if (fitted > 0 && fitted.dp != barHeight) barHeight = fitted.dp
+                val measuredFor = slotWidth
+                fun measure() {
+                    val width = bar.bounds.useContents { size.width }.takeIf { it > 0 } ?: 390.0
+                    val fitted = bar.sizeThatFits(CGSizeMake(width, 10_000.0)).useContents { height }
+                    if (fitted > 0 && fitted.dp != barHeight) barHeight = fitted.dp
+                }
+                measure()
+                if (state.measuredFor != measuredFor) {
+                    state.measuredFor = measuredFor
+                    // UIKit applies the new frame and size class only after this pass.
+                    dispatch_async(dispatch_get_main_queue()) { if (bar.window != null) measure() }
+                }
             },
             properties = NativeControlInteropProperties
         )
+        }
         }
     }
 }

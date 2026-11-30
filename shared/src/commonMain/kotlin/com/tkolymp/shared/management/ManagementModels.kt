@@ -48,6 +48,8 @@ data class ManagementOptions(
     val trainers: List<ManagementOption> = emptyList(),
     val cohorts: List<ManagementOption> = emptyList(),
     val locations: List<ManagementOption> = emptyList(),
+    /** Club setting: new events start with registration locked. */
+    val lockEventsByDefault: Boolean = false,
 )
 
 /**
@@ -81,3 +83,8 @@ data class AnnouncementDraft(
     val status: ManagedAnnouncementStatus = ManagedAnnouncementStatus.PUBLISHED,
     val cohortIds: List<String> = emptyList(),
 )
+
+data class ConflictEvent(val id: Long, val name: String?, val since: String?, val until: String?)
+
+/** Two overlapping events of the same person. */
+data class EventConflict(val personId: String, val personName: String?, val first: ConflictEvent, val second: ConflictEvent)

@@ -1,5 +1,6 @@
 query ManagementOptions {
   getCurrentTenant {
+    lockEventsByDefault
     tenantTrainersList { personId status person { id firstName lastName } }
     tenantLocationsList: locationsList { id name }
     cohortsList(orderBy: [NAME_ASC]) { id name colorRgb isVisible isArchived }

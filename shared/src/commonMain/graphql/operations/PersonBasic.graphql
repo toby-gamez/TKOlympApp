@@ -9,7 +9,7 @@ query PersonBasic($id: BigInt!) {
         prefixTitle
         suffixTitle
         gender
-        isTrainer
+        roles
         lastName
         phone
         wdsfId

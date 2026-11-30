@@ -1,0 +1,3 @@
+query ClubSettings {
+  getCurrentTenant { accentLight accentDark enableRegistration useTrainerInitials }
+}

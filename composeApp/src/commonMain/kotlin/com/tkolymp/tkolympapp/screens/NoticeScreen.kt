@@ -36,6 +36,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Share
+import com.tkolymp.shared.html.HtmlPlainText
+import com.tkolymp.tkolympapp.components.BarAction
+import com.tkolymp.tkolympapp.platform.rememberShareTextCallback
 import com.tkolymp.tkolympapp.components.AlertDialog
 import com.tkolymp.tkolympapp.components.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -74,6 +78,12 @@ import com.tkolymp.tkolympapp.components.EmptyState
 import com.tkolymp.tkolympapp.components.AnnouncementManageActions
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material3.SnackbarHostState
+import com.tkolymp.shared.payments.layoutPaymentHtml
+import com.tkolymp.tkolympapp.components.PayActionsStyle
+import com.tkolymp.tkolympapp.components.PaymentDraftCard
+import com.tkolymp.tkolympapp.components.PaymentPayActions
+import com.tkolymp.tkolympapp.components.SnackbarHost
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -91,12 +101,22 @@ fun NoticeScreen(announcementId: Long, onBack: (() -> Unit)? = null, onEdit: ((L
     var contentVisible by remember { mutableStateOf(false) }
     LaunchedEffect(a) { if (a != null) contentVisible = true }
 
+    val shareLabel = AppStrings.current.stats.shareButton
+    val share = rememberShareTextCallback(shareLabel)
+    val shareText = remember(a?.title, a?.body) { HtmlPlainText.shareText(a?.title, a?.body) }
+    val shareAction = if (shareText.isNotEmpty()) BarAction(Icons.Filled.Share, shareLabel) { share(shareText) } else null
+
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val showMessage: (String) -> Unit = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
+
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             PlatformTopBar(
                 title = AppStrings.current.announcements.announcement,
                 onBack = onBack,
-                actions = if (a != null && !state.isOffline) {
+                actions = listOfNotNull(shareAction) + if (a != null && !state.isOffline) {
                     announcementManageBarActions(
                         announcementId = announcementId,
                         authorId = a.author?.id,
@@ -107,7 +127,6 @@ fun NoticeScreen(announcementId: Long, onBack: (() -> Unit)? = null, onEdit: ((L
             )
         }
     ) { padding ->
-        val scope = rememberCoroutineScope()
         SwipeToReload(
             isRefreshing = state.isLoading,
             onRefresh = { scope.launch { viewModel.load(announcementId, forceRefresh = true) } },
@@ -190,15 +209,46 @@ fun NoticeScreen(announcementId: Long, onBack: (() -> Unit)? = null, onEdit: ((L
                     }
 
                     if (!a.body.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(Spacing.medium))
-                        HtmlText(
-                            html = a.body ?: "",
-                            modifier = Modifier.fillMaxWidth(),
-                            textColor = MaterialTheme.colorScheme.onBackground,
-                            linkColor = MaterialTheme.colorScheme.primary,
-                            textSizeSp = 16f,
-                            selectable = true,
-                            onImageClick = { url -> fullScreenImageUrl.value = url }
+                        // Payment details go right below the QR image they belong to
+                        val parts = remember(a.body, state.paymentQrs) { layoutPaymentHtml(listOf(a.body.orEmpty()), state.paymentQrs) }
+                        parts.forEach { part ->
+                            if (part.html.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(Spacing.medium))
+                                HtmlText(
+                                    html = part.html,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    textColor = MaterialTheme.colorScheme.onBackground,
+                                    linkColor = MaterialTheme.colorScheme.primary,
+                                    textSizeSp = 16f,
+                                    selectable = true,
+                                    onImageClick = { url -> fullScreenImageUrl.value = url },
+                                    onBankAccountCopy = { account -> showMessage("${strings.misc.bankAccountCopied}: $account") }
+                                )
+                            }
+                            part.payments.forEach { pay ->
+                                PaymentPayActions(
+                                    bankAccount = pay.account,
+                                    amountMinor = pay.amountMinor,
+                                    currency = pay.currency,
+                                    variableSymbol = pay.variableSymbol,
+                                    specificSymbol = pay.specificSymbol,
+                                    message = pay.message,
+                                    style = PayActionsStyle.Card,
+                                    modifier = Modifier.padding(top = Spacing.small),
+                                    onMessage = showMessage
+                                )
+                            }
+                        }
+                    }
+
+                    // No ready QR: a draft read from the text
+                    state.paymentDraft?.let { draft ->
+                        PaymentDraftCard(
+                            draft = draft,
+                            profile = state.paymentProfile,
+                            today = today,
+                            onSaveUnpaid = { payment -> scope.launch { viewModel.saveUnpaidPayment(payment) } },
+                            onMessage = showMessage
                         )
                     }
                 }

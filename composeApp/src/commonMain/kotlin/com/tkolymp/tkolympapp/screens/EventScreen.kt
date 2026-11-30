@@ -45,6 +45,7 @@ import com.tkolymp.tkolympapp.components.surfaceCardColors
 import com.tkolymp.tkolympapp.ui.theme.BrandLightPrimary
 import com.tkolymp.tkolympapp.ui.theme.Spacing
 import com.tkolymp.tkolympapp.components.PaymentDraftCard
+import com.tkolymp.shared.payments.layoutPaymentHtml
 import com.tkolymp.tkolympapp.components.PayActionsStyle
 import com.tkolymp.tkolympapp.components.PaymentPayActions
 import com.tkolymp.shared.utils.fileUrl
@@ -351,9 +352,12 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
                                     }
                                     DetailSectionLabel(headerText)
                                     Column(Modifier.padding(horizontal = Spacing.default), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                                        listOf(state.summary, state.eventDescription).filter { it.isNotBlank() }.forEach { html ->
-                                            HtmlText(
-                                                html = html,
+                                        val parts = remember(state.summary, state.eventDescription, state.paymentQrs) {
+                                            layoutPaymentHtml(listOf(state.summary, state.eventDescription), state.paymentQrs)
+                                        }
+                                        parts.forEach { part ->
+                                            if (part.html.isNotEmpty()) HtmlText(
+                                                html = part.html,
                                                 modifier = Modifier.fillMaxWidth(),
                                                 textColor = MaterialTheme.colorScheme.onBackground,
                                                 linkColor = MaterialTheme.colorScheme.primary,
@@ -362,23 +366,21 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
                                                 onImageClick = { url -> fullScreenImageUrl.value = url },
                                                 onBankAccountCopy = onBankCopy
                                             )
+                                            // Platební údaje hned pod QR obrázkem (QR přegenerovaný lokálně i s VS)
+                                            part.payments.forEach { pay ->
+                                                PaymentPayActions(
+                                                    bankAccount = pay.account,
+                                                    amountMinor = pay.amountMinor,
+                                                    currency = pay.currency,
+                                                    variableSymbol = pay.variableSymbol,
+                                                    specificSymbol = pay.specificSymbol,
+                                                    message = pay.message,
+                                                    style = PayActionsStyle.Card,
+                                                    onMessage = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
+                                                )
+                                            }
                                         }
                                     }
-                                }
-
-                                // Platba (QR obrázky z popisu, přegenerované lokálně i s VS)
-                                state.paymentQrs.forEach { pay ->
-                                    PaymentPayActions(
-                                        bankAccount = pay.account,
-                                        amountMinor = pay.amountMinor,
-                                        currency = pay.currency,
-                                        variableSymbol = pay.variableSymbol,
-                                        specificSymbol = pay.specificSymbol,
-                                        message = pay.message,
-                                        style = PayActionsStyle.Card,
-                                        modifier = Modifier.padding(start = Spacing.default, end = Spacing.default, top = Spacing.medium),
-                                        onMessage = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
-                                    )
                                 }
 
                                 // Záložní platba: účet z volného textu trenéra, když chybí hotový QR

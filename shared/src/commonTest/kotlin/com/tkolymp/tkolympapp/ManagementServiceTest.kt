@@ -49,7 +49,7 @@ class ManagementServiceTest {
     @Test
     fun permissions_fromUserFlags() {
         val p = ManagementGraphQl.parsePermissions(
-            obj("""{"id":"7","userProxiesList":[{"person":{"id":"42","isAdmin":false,"isTrainer":true}}]}"""),
+            obj("""{"id":"7","userProxiesList":[{"person":{"id":"42","roles":["MEMBER","TRAINER"]}}]}"""),
             null,
         )
         assertEquals(UserPermissions(userId = "7", personIds = setOf("42"), isTrainer = true, isAdmin = false), p)
@@ -59,7 +59,7 @@ class ManagementServiceTest {
     @Test
     fun permissions_fallBackToActiveStaffLists() {
         val p = ManagementGraphQl.parsePermissions(
-            obj("""{"id":"7","userProxiesList":[{"person":{"id":"42","isAdmin":null,"isTrainer":null}}]}"""),
+            obj("""{"id":"7","userProxiesList":[{"person":{"id":"42","roles":[]}}]}"""),
             obj(
                 """{"tenantTrainersList":[{"personId":"42","status":"EXPIRED"}],
                    "tenantAdministratorsList":[{"personId":"42","status":"ACTIVE"}]}"""
@@ -72,7 +72,7 @@ class ManagementServiceTest {
     @Test
     fun permissions_regularMemberCannotManage() {
         val p = ManagementGraphQl.parsePermissions(
-            obj("""{"id":"7","userProxiesList":[{"person":{"id":"42","isAdmin":false,"isTrainer":false}}]}"""),
+            obj("""{"id":"7","userProxiesList":[{"person":{"id":"42","roles":["MEMBER"]}}]}"""),
             obj("""{"tenantTrainersList":[{"personId":"1","status":"ACTIVE"}],"tenantAdministratorsList":[]}"""),
         )
         assertFalse(p.canManage)
@@ -99,7 +99,7 @@ class ManagementServiceTest {
     fun getPermissions_isCachedAndDegradesToNoneOnFailure() = runTest {
         val client = RoutingGraphQlClient(
             mapOf(
-                "ManagementCurrentUser" to """{"data":{"getCurrentUser":{"id":"7","userProxiesList":[{"person":{"id":"42","isAdmin":true,"isTrainer":false}}]}}}""",
+                "ManagementCurrentUser" to """{"data":{"getCurrentUser":{"id":"7","userProxiesList":[{"person":{"id":"42","roles":["ADMINISTRATOR"]}}]}}}""",
                 "ManagementStaff" to "ERROR:permission denied",
             )
         )

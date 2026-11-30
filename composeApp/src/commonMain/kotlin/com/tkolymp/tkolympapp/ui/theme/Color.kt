@@ -2,10 +2,43 @@ package com.tkolymp.tkolympapp.ui.theme
 
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import com.tkolymp.shared.club.ClubSettings
 
 private val md_theme_light_primary = Color(0xFFEE1733)
-val BrandLightPrimary = md_theme_light_primary
+
+/** The brand colour: the club's accent when it has a usable one (see [clubAccent]), else the built-in red. */
+val BrandLightPrimary: Color get() = clubAccent(ClubSettings.state.value.accentLight)?.get(8) ?: md_theme_light_primary
+
+/**
+ * The club's 12-step accent scale, or null to keep the built-in colours. The solid step carries white text
+ * all over the app, so a scale too light for that (contrast under 3:1) is not used.
+ */
+private fun clubAccent(scale: List<Long>?): List<Color>? = scale
+    ?.map { Color(it) }
+    ?.takeIf { it.size == 12 && 1.05f / (it[8].luminance() + 0.05f) >= 3f }
+
+/** [base] with its accent roles taken from the club's scale, when there is a usable one. */
+internal fun withClubAccent(base: ColorScheme, dark: Boolean, scale: List<Long>?): ColorScheme {
+    val a = clubAccent(scale) ?: return base
+    return if (dark) base.copy(
+        primary = a[10], onPrimary = a[0],
+        primaryContainer = a[4], onPrimaryContainer = a[11],
+        secondary = a[10], onSecondary = a[0],
+        secondaryContainer = a[3], onSecondaryContainer = a[11],
+        tertiary = a[10], onTertiary = a[0],
+        tertiaryContainer = a[3], onTertiaryContainer = a[11],
+    ) else base.copy(
+        primary = a[8],
+        primaryContainer = a[6], onPrimaryContainer = a[11],
+        secondary = a[10],
+        secondaryContainer = a[5], onSecondaryContainer = a[11],
+        tertiary = a[7], onTertiary = a[11],
+        tertiaryContainer = a[2], onTertiaryContainer = a[11],
+    )
+}
 private val md_theme_light_onPrimary = Color.White
 
 private val md_theme_light_primaryContainer = Color(0xFFE77C8A)

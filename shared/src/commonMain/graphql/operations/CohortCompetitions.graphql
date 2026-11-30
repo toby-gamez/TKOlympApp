@@ -1,0 +1,13 @@
+query CohortCompetitions($cohortIds: [BigInt!]!, $since: Date, $until: Date, $first: Int) {
+  competitions(first: $first, orderBy: START_DATE_ASC, condition: { date: { since: $since, until: $until }, competitor: { cohortIds: $cohortIds } }) {
+    nodes {
+      id
+      startDate
+      event { id name location }
+      entriesList(first: 100, condition: { competitor: { cohortIds: $cohortIds } }) {
+        cancelled
+        competitor { name peopleList(first: 10) { name } }
+      }
+    }
+  }
+}

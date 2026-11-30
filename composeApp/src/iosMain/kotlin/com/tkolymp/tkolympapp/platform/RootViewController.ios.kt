@@ -101,7 +101,7 @@ internal fun isComposeThemeDark(): Boolean =
  * Tint for native controls: the brand red in both themes (the dark Material `primary` is a pale pink,
  * which reads poorly as a UIKit tint). Matches the AccentColor asset in iosApp.
  */
-internal val NativeBrandTint: platform.UIKit.UIColor by lazy { com.tkolymp.tkolympapp.ui.theme.BrandLightPrimary.toUIColor() }
+internal val NativeBrandTint: platform.UIKit.UIColor get() = com.tkolymp.tkolympapp.ui.theme.BrandLightPrimary.toUIColor()
 
 /**
  * Whether native overlay controls of the current nav destination should be on screen.
@@ -144,4 +144,19 @@ internal fun NativeOverlaySlot(
 ) {
     if (rememberNativeOverlayVisible().value) content()
     else androidx.compose.foundation.layout.Spacer(placeholder)
+}
+
+/**
+ * System screens (share sheet, New Event, pickers) take light/dark from the window, so a theme forced in the app
+ * is set there too. SYSTEM leaves the style unspecified, so the window keeps following the device.
+ */
+internal fun applyThemeToWindows(mode: com.tkolymp.shared.appearance.ThemeMode) {
+    val style = when (mode) {
+        com.tkolymp.shared.appearance.ThemeMode.LIGHT -> platform.UIKit.UIUserInterfaceStyle.UIUserInterfaceStyleLight
+        com.tkolymp.shared.appearance.ThemeMode.DARK -> platform.UIKit.UIUserInterfaceStyle.UIUserInterfaceStyleDark
+        com.tkolymp.shared.appearance.ThemeMode.SYSTEM -> platform.UIKit.UIUserInterfaceStyle.UIUserInterfaceStyleUnspecified
+    }
+    UIApplication.sharedApplication.connectedScenes.filterIsInstance<UIWindowScene>()
+        .flatMap { it.windows.filterIsInstance<UIWindow>() }
+        .forEach { it.overrideUserInterfaceStyle = style }
 }

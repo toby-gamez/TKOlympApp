@@ -989,6 +989,13 @@ val StringsBrainrot = Strings(
         validationError = "Fill everything out no cap.",
         privacyNotice = "Your name, e-mail and message go to the app dev (tobiso.com) just to handle this feedback, fr.",
     ),
+    club = com.tkolymp.shared.language.ClubStrings(
+        conflictsTitle = "Schedule beef",
+        conflictsHint = "Same person, two events, zero chill (next 30 days)",
+        conflictsEmpty = "No beef in the next 30 days",
+        cohortCompetitions = "Upcoming comps",
+        register = "Join the squad",
+    ),
     management = ManagementStrings(
         trainerMode = "Coach mode fr",
         adminMode = "Main character admin mode",

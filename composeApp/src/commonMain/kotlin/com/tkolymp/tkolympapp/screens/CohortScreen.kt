@@ -48,7 +48,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.tkolymp.shared.club.CohortCompetition
 import com.tkolymp.shared.language.AppStrings
+import com.tkolymp.shared.utils.formatShortDate
+import com.tkolymp.tkolympapp.ui.theme.AppTheme
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.tooling.preview.Preview
+import kotlinx.datetime.LocalDate
 import com.tkolymp.shared.utils.withImageWidth
 import com.tkolymp.shared.viewmodels.CohortViewModel
 import com.tkolymp.tkolympapp.SwipeToReload
@@ -67,6 +73,7 @@ fun CohortScreen(
     cohortId: String,
     onBack: () -> Unit = {},
     onOpenPerson: ((String) -> Unit)? = null,
+    onOpenFederationEvent: ((String) -> Unit)? = null,
     bottomPadding: Dp = 0.dp,
 ) {
     val vm = viewModel { CohortViewModel() }
@@ -137,6 +144,10 @@ fun CohortScreen(
                     }
                 }
 
+                if (state.competitions.isNotEmpty()) {
+                    CohortCompetitionsCard(state.competitions, onOpenFederationEvent)
+                }
+
                 Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = surfaceCardColors(), border = cardLineBorder()) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text("${AppStrings.current.people.cohortMembers} (${cohort.members.size})", style = MaterialTheme.typography.titleMedium)
@@ -170,4 +181,51 @@ fun CohortScreen(
             }
         }
     }
+}
+
+/** Upcoming competitions of the group's members. */
+@Composable
+private fun CohortCompetitionsCard(competitions: List<CohortCompetition>, onOpen: ((String) -> Unit)?, modifier: Modifier = Modifier) {
+    Card(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = surfaceCardColors(), border = cardLineBorder()) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text("${AppStrings.current.club.cohortCompetitions} (${competitions.size})", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(6.dp))
+            competitions.forEach { c ->
+                val date = try { formatShortDate(LocalDate.parse(c.date)) } catch (_: Exception) { c.date }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .then(if (onOpen != null) Modifier.clickable { onOpen(c.eventId) } else Modifier)
+                        .padding(vertical = 6.dp),
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(c.name?.takeIf { it.isNotBlank() } ?: AppStrings.current.dialogs.noName, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        listOfNotNull(date, c.location?.takeIf { it.isNotBlank() }).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (c.competitors.isNotEmpty()) {
+                        Text(c.competitors.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val previewCompetitions = listOf(CohortCompetition("1", "Taneční liga", "Olomouc", "2026-12-05", listOf("Jan Novák - Jana Nováková")))
+
+@Preview(name = "CohortCompetitionsCard — Light")
+@Composable
+private fun CohortCompetitionsCardPreviewLight() {
+    AppTheme(darkTheme = false) { CohortCompetitionsCard(previewCompetitions, {}) }
+}
+
+@Preview(name = "CohortCompetitionsCard — Dark")
+@Composable
+private fun CohortCompetitionsCardPreviewDark() {
+    AppTheme(darkTheme = true) { CohortCompetitionsCard(previewCompetitions, {}) }
 }

@@ -2,12 +2,14 @@ package com.tkolymp.shared.device
 
 import platform.Foundation.NSBundle
 import platform.UIKit.UIDevice
+import platform.UIKit.UIUserInterfaceIdiomPad
 
 actual object DeviceInfo {
-    actual val platformName: String = "iOS"
+    actual val platformName: String
+        get() = if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad) "iPadOS" else "iOS"
 
     actual val osVersion: String
-        get() = "iOS ${UIDevice.currentDevice.systemVersion}"
+        get() = "$platformName ${UIDevice.currentDevice.systemVersion}"
 
     actual val deviceModel: String
         get() = UIDevice.currentDevice.model

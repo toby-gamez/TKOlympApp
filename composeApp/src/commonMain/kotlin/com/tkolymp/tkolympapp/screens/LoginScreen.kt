@@ -217,6 +217,20 @@ fun LoginScreen(onSuccess: () -> Unit = {}) {
                             textAlign = TextAlign.Center
                         )
                     }
+                    val club by com.tkolymp.shared.club.ClubSettings.state.collectAsStateWithLifecycle()
+                    if (club.enableRegistration) {
+                        TextButton(
+                            onClick = { uriHandler.openUri("https://tkolymp.cz/registrace") },
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        ) {
+                            Text(
+                                text = AppStrings.current.club.register,
+                                color = accentColor(),
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
                 }
             }
         }

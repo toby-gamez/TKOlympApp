@@ -1,6 +1,9 @@
 package com.tkolymp.shared.club
 
+import com.tkolymp.shared.utils.bool
 import com.tkolymp.shared.utils.fileUrl
+import com.tkolymp.shared.utils.str
+import com.tkolymp.shared.utils.isTrainerPerson
 import com.tkolymp.shared.graphql.GraphQlOperations
 import com.tkolymp.shared.ServiceLocator
 import com.tkolymp.shared.Logger
@@ -52,6 +55,9 @@ data class CohortDetail(
     val groupName: String?,
     val members: List<CohortMember>
 )
+
+/** An upcoming competition event with the names of the group members entered in it. */
+data class CohortCompetition(val eventId: String, val name: String?, val location: String?, val date: String, val competitors: List<String>)
 
 data class ClubData(val locations: List<Location>, val trainers: List<Trainer>, val cohorts: List<Cohort>, val raw: JsonElement?)
 
@@ -125,6 +131,44 @@ class ClubService(private val client: IGraphQlClient = ServiceLocator.graphQlCli
         return cd
     }
 
+    /** Competitions of the group's current members between two ISO dates ([until] exclusive), one row per event and day. Throws on failure. */
+    suspend fun fetchCohortCompetitions(cohortId: String, since: String, until: String): List<CohortCompetition> {
+        val cacheKey = "cohort_competitions_${cohortId}_${since}_$until"
+        try {
+            cache.get<List<CohortCompetition>>(cacheKey)?.let { return it }
+        } catch (e: CancellationException) { throw e } catch (_: Exception) {}
+        val variables = buildJsonObject {
+            put("cohortIds", JsonArray(listOf(JsonPrimitive(cohortId))))
+            put("since", JsonPrimitive(since))
+            put("until", JsonPrimitive(until))
+            put("first", JsonPrimitive(200))
+        }
+        val data = (client.post(GraphQlOperations.CohortCompetitions, variables) as? JsonObject)?.get("data") as? JsonObject
+        val nodes = (data?.get("competitions") as? JsonObject)?.get("nodes") as? JsonArray
+            ?: throw IllegalStateException("competitions missing in the response")
+        val rows = nodes.mapNotNull { n ->
+            val o = n as? JsonObject ?: return@mapNotNull null
+            val event = o["event"] as? JsonObject ?: return@mapNotNull null
+            // Every entry of the group was withdrawn. No entries at all means none are published yet.
+            val entries = (o["entriesList"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+            val active = entries.filter { it.bool("cancelled") != true }
+            if (entries.isNotEmpty() && active.isEmpty()) return@mapNotNull null
+            val names = active.mapNotNull { e ->
+                val comp = e["competitor"] as? JsonObject ?: return@mapNotNull null
+                // Couples have an empty name server-side; show the partners instead.
+                comp.str("name")?.takeIf { it.isNotBlank() }
+                    ?: (comp["peopleList"] as? JsonArray)?.mapNotNull { (it as? JsonObject)?.str("name") }
+                        ?.joinToString(" - ")?.takeIf { it.isNotBlank() }
+            }
+            CohortCompetition(event.str("id") ?: return@mapNotNull null, event.str("name"), event.str("location"), o.str("startDate") ?: return@mapNotNull null, names)
+        }
+        val list = rows.groupBy { it.eventId to it.date }.values
+            .map { g -> g.first().copy(competitors = g.flatMap { it.competitors }.distinct()) }
+            .sortedBy { it.date }
+        try { cache.put(cacheKey, list, ttl = 10.minutes) } catch (e: CancellationException) { throw e } catch (_: Exception) {}
+        return list
+    }
+
     suspend fun fetchCohort(id: String): CohortDetail? {
         val cacheKey = "cohort_$id"
         try {
@@ -143,7 +187,7 @@ class ClubService(private val client: IGraphQlClient = ServiceLocator.graphQlCli
             val base = listOf("prefixTitle", "firstName", "lastName").mapNotNull { k -> p[k]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } }.joinToString(" ")
             val suffix = p["suffixTitle"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
             val name = (if (suffix != null) "$base, $suffix" else base).ifBlank { pid }
-            CohortMember(pid, name, p["isTrainer"]?.jsonPrimitive?.contentOrNull == "true", p.fileUrl())
+            CohortMember(pid, name, p.isTrainerPerson() == true, p.fileUrl())
         }?.sortedBy { it.name.lowercase() } ?: emptyList()
         val detail = CohortDetail(
             id = obj["id"]?.jsonPrimitive?.contentOrNull ?: id,

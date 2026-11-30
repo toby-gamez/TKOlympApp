@@ -1066,6 +1066,13 @@ val StringsCs = Strings(
         validationError = "Vyplň prosím všechna pole.",
         privacyNotice = "Jméno, e-mail a zpráva se odešlou vývojáři aplikace (tobiso.com) pouze za účelem vyřízení této zpětné vazby.",
     ),
+    club = com.tkolymp.shared.language.ClubStrings(
+        conflictsTitle = "Kolize v rozvrhu",
+        conflictsHint = "Překrývající se akce téže osoby v příštích 30 dnech",
+        conflictsEmpty = "V příštích 30 dnech žádné kolize",
+        cohortCompetitions = "Nadcházející soutěže",
+        register = "Vytvořit účet",
+    ),
     management = ManagementStrings(
         trainerMode = "Trenérský režim",
         adminMode = "Administrátorský režim",

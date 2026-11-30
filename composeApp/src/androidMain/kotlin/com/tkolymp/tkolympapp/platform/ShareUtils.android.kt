@@ -77,3 +77,18 @@ actual fun rememberShareImageCallback(fileBaseName: String, shareTitle: String):
         }
     }
 }
+
+@Composable
+actual fun rememberShareTextCallback(shareTitle: String): (String) -> Unit {
+    val context = LocalContext.current
+    return { text ->
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        val chooser = Intent.createChooser(intent, shareTitle).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(chooser)
+    }
+}

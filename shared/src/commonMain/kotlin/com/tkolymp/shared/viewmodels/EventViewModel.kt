@@ -16,15 +16,11 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlin.time.Duration.Companion.days
 import com.tkolymp.shared.language.AppStrings
-import com.tkolymp.shared.payments.ParsedPayment
-import com.tkolymp.shared.payments.PaymentProfile
-import com.tkolymp.shared.payments.htmlToPlainText
-import com.tkolymp.shared.payments.parsePayment
+import com.tkolymp.shared.payments.PaymentLoader
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -271,22 +267,20 @@ class EventViewModel(
             val scheduleText = if (selectedInstance != null) null
                                else describeSchedule(instances, AppStrings.currentLanguage.code)
 
-            val hasPayliboQr = (summary + eventDescription).contains("paylibo", ignoreCase = true)
-            val paymentQrs = com.tkolymp.shared.payments.findPaymentQrs(
-                summary + eventDescription,
-                if (hasPayliboQr) loadNationalIdNumber() else null,
-                if (hasPayliboQr) loadFullName() else null
-            )
-
             // Year-less dates in the payment text refer to the event, so the draft needs its last day.
             val eventEnd = (lastDate ?: firstDate)?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-            val paymentDraft = if (paymentQrs.isEmpty()) parsePaymentDraft(summary + "\n" + eventDescription, eventEnd) else null
+            val payments = PaymentLoader().load(
+                qrHtml = summary + eventDescription,
+                draftHtml = summary + "\n" + eventDescription,
+                today = Clock.System.todayIn(TimeZone.currentSystemDefault()),
+                eventEnd = eventEnd
+            )
 
             _state.value = _state.value.copy(
                 eventJson = ev,
-                paymentQrs = paymentQrs,
-                paymentDraft = paymentDraft?.first,
-                paymentProfile = paymentDraft?.second,
+                paymentQrs = payments.qrs,
+                paymentDraft = payments.draft,
+                paymentProfile = payments.profile,
                 eventName = eventName,
                 imageUrl = com.tkolymp.shared.utils.resolveFileUrl(eventObj.get("coverImage")?.asJsonObjectOrNull()?.str("url")),
                 eventType = type,
@@ -347,42 +341,6 @@ class EventViewModel(
         )
         true
     } catch (e: CancellationException) { throw e } catch (_: Exception) { false }
-
-    private suspend fun loadFullName(): String? = try {
-        ServiceLocator.userService.getCachedPersonDetails()
-            ?.let { PaymentProfile(null, it.firstName, it.lastName).fullName }
-    } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
-
-    /**
-     * Fallback when the event has no ready QR: parses the trainer's free text. Returns the draft with
-     * the profile it was filled from, or null when the text names no account. The birth number only
-     * lives in memory and is never logged.
-     */
-    private suspend fun parsePaymentDraft(html: String, eventEnd: LocalDate?): Pair<ParsedPayment, PaymentProfile>? {
-        val text = htmlToPlainText(html)
-        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
-        val withoutProfile = parsePayment(text, null, today, eventEnd)
-        if (withoutProfile.account == null && withoutProfile.iban == null) return null
-        val details = try { ServiceLocator.userService.getCachedPersonDetails() } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
-        val profile = PaymentProfile(loadNationalIdNumber(), details?.firstName, details?.lastName)
-        return parsePayment(text, profile, today, eventEnd) to profile
-    }
-
-    /**
-     * The user's personal ID (birth number), used as the payment variable symbol. The website stores
-     * it in `nationalIdNumber` or, when that is empty, `taxIdentificationNumber`. Read from the cached
-     * profile first, else fetched from the account.
-     */
-    private suspend fun loadNationalIdNumber(): String? = try {
-        val users = ServiceLocator.userService
-        val cached = users.getCachedPersonDetails()
-        (cached?.nationalIdNumber?.takeIf { it.isNotBlank() } ?: cached?.taxIdentificationNumber?.takeIf { it.isNotBlank() })
-            ?: users.getCachedPersonId()?.let { pid ->
-                val person = users.fetchAndStorePersonDetails(pid)
-                listOf("nationalIdNumber", "taxIdentificationNumber")
-                    .firstNotNullOfOrNull { key -> person?.get(key)?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } }
-            }
-    } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
 
     /**
      * Removes the user's only registration straight from the event screen (no selection step).
