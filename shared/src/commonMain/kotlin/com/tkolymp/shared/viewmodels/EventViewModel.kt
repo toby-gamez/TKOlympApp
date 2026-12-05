@@ -53,6 +53,11 @@ data class EventState(
     /** Payment details parsed from the trainer's free text; set only when there is no ready QR. */
     val paymentDraft: com.tkolymp.shared.payments.ParsedPayment? = null,
     val paymentProfile: com.tkolymp.shared.payments.PaymentProfile? = null,
+    /** The text has images from other hosts that may hold a payment QR; they load only after a tap. */
+    val paymentQrImagesPending: Boolean = false,
+    val isLoadingPaymentQrImages: Boolean = false,
+    /** The user asked to read the images and none of them held a payment QR. */
+    val paymentQrImagesNoneFound: Boolean = false,
     val locationName: String? = null,
     val isVisible: Boolean = false,
     val isPublic: Boolean = false,
@@ -103,7 +108,8 @@ class EventViewModel(
     private val userService: com.tkolymp.shared.user.UserService = ServiceLocator.userService,
     private val calendarStorage: com.tkolymp.shared.storage.ICalendarPreferenceStorage = ServiceLocator.calendarPreferenceStorage,
     private val systemCalendarService: com.tkolymp.shared.systemcalendar.ISystemCalendarService = ServiceLocator.systemCalendarService,
-    private val notificationService: com.tkolymp.shared.notification.NotificationService = ServiceLocator.notificationService
+    private val notificationService: com.tkolymp.shared.notification.NotificationService = ServiceLocator.notificationService,
+    private val paymentQrImages: com.tkolymp.shared.payments.IPaymentQrImageService? = null
 ) : ViewModel() {
     private val _state = MutableStateFlow(EventState())
     val state: StateFlow<EventState> = _state.asStateFlow()
@@ -273,15 +279,32 @@ class EventViewModel(
             val payments = PaymentLoader().load(
                 qrHtml = summary + eventDescription,
                 draftHtml = summary + "\n" + eventDescription,
-                today = Clock.System.todayIn(TimeZone.currentSystemDefault()),
+                today = today(),
                 eventEnd = eventEnd
             )
+            // Image QRs read before come straight from the cache, so a refresh shows them at once
+            // instead of flashing the text draft until the images are read again.
+            val cachedImageQrs = try {
+                imageQrService()?.cachedPayments(summary + eventDescription)?.let { completeImagePayments(it) }
+            } catch (e: CancellationException) { throw e } catch (_: Exception) { null } ?: emptyList()
+
+            // A paylibo link is the trainer's own QR and always wins; an image QR replaces the draft
+            // only when it is the same payment (see reconcileImageQrsWithDraft).
+            val linkQrs = payments.qrs
+            val textDraft = payments.draft?.let { d -> payments.profile?.let { p -> d to p } }
+            linkPaymentQrs = linkQrs
+            textPaymentDraft = textDraft
+            val (shownImageQrs, keptDraft) = com.tkolymp.shared.payments.reconcileImageQrsWithDraft(cachedImageQrs, textDraft?.first, today())
+            val paymentQrs = (linkQrs + shownImageQrs).distinct()
 
             _state.value = _state.value.copy(
                 eventJson = ev,
-                paymentQrs = payments.qrs,
-                paymentDraft = payments.draft,
-                paymentProfile = payments.profile,
+                paymentQrs = paymentQrs,
+                paymentDraft = keptDraft,
+                paymentProfile = if (keptDraft != null) textDraft?.second else null,
+                paymentQrImagesPending = false,
+                isLoadingPaymentQrImages = false,
+                paymentQrImagesNoneFound = false,
                 eventName = eventName,
                 imageUrl = com.tkolymp.shared.utils.resolveFileUrl(eventObj.get("coverImage")?.asJsonObjectOrNull()?.str("url")),
                 eventType = type,
@@ -322,6 +345,12 @@ class EventViewModel(
                 isLoading = false,
                 isOffline = isOfflineUsed
             )
+
+            // QR payments drawn as plain images: decoded after the event is shown, so a slow or missing
+            // image never delays the screen. Only inline/trusted images are fetched here; other hosts
+            // wait for the user (see loadPaymentQrsFromImages).
+            paymentImageHtml = summary + eventDescription
+            addImagePaymentQrs(ev, paymentImageHtml, allowDownload = false)
         } catch (e: CancellationException) { throw e } catch (ex: Exception) {
             _state.value = _state.value.copy(isLoading = false, error = AppError.generic(ex.message ?: AppStrings.current.errorMessages.errorLoadingEvent, ex))
         }
@@ -342,6 +371,93 @@ class EventViewModel(
         )
         true
     } catch (e: CancellationException) { throw e } catch (_: Exception) { false }
+
+    /** HTML of the event currently shown, kept for [loadPaymentQrsFromImages]. */
+    private var paymentImageHtml: String = ""
+    /** Payments of the event shown, kept so image QRs found later can be merged in again. */
+    private var linkPaymentQrs: List<com.tkolymp.shared.payments.QrPayment> = emptyList()
+    private var textPaymentDraft: Pair<ParsedPayment, PaymentProfile>? = null
+
+    private fun today() = Clock.System.todayIn(TimeZone.currentSystemDefault())
+
+    /**
+     * Downloads the event's images from other hosts and reads payment QRs from them. Called only on
+     * the user's tap: the download tells those hosts that someone opened the event.
+     */
+    suspend fun loadPaymentQrsFromImages() {
+        val current = _state.value
+        if (current.isLoadingPaymentQrImages || !current.paymentQrImagesPending) return
+        val ev = current.eventJson
+        _state.value = current.copy(isLoadingPaymentQrImages = true, paymentQrImagesNoneFound = false)
+        val added = addImagePaymentQrs(ev, paymentImageHtml, allowDownload = true)
+        if (_state.value.eventJson !== ev) return
+        _state.value = _state.value.copy(isLoadingPaymentQrImages = false, paymentQrImagesNoneFound = !added)
+    }
+
+    /** Adds payments decoded from images; returns true when at least one was found. */
+    private suspend fun addImagePaymentQrs(
+        ev: JsonObject?,
+        html: String,
+        allowDownload: Boolean
+    ): Boolean {
+        if (com.tkolymp.shared.payments.findQrImageSources(html).isEmpty()) return false
+        val service = imageQrService() ?: return false
+        val found = try { service.findPayments(html, allowDownload) } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() }
+        val pending = try { service.hasPendingExternalImages(html) } catch (e: CancellationException) { throw e } catch (_: Exception) { false }
+        if (_state.value.eventJson !== ev) return false
+        _state.value = _state.value.copy(paymentQrImagesPending = pending)
+        if (found.isEmpty()) return false
+        val fromImages = completeImagePayments(found)
+        // A newer load (other event or refresh) has replaced the state: do not mix its payments in.
+        if (_state.value.eventJson !== ev) return false
+        val draft = textPaymentDraft
+        val (shown, keptDraft) = com.tkolymp.shared.payments.reconcileImageQrsWithDraft(fromImages, draft?.first, today())
+        _state.value = _state.value.copy(
+            paymentQrs = (linkPaymentQrs + shown).distinct(),
+            paymentDraft = keptDraft,
+            paymentProfile = if (keptDraft != null) draft?.second else null
+        )
+        return true
+    }
+
+    private fun imageQrService(): com.tkolymp.shared.payments.IPaymentQrImageService? =
+        paymentQrImages ?: try { ServiceLocator.paymentQrImageService } catch (_: Exception) { null }
+
+    /** Fills in what image QRs often leave out: the birth number as VS, the user's name in the message. */
+    private suspend fun completeImagePayments(
+        found: List<com.tkolymp.shared.payments.QrPayment>
+    ): List<com.tkolymp.shared.payments.QrPayment> {
+        if (found.isEmpty()) return found
+        val vs = if (found.any { it.variableSymbol == null }) loadNationalIdNumber()?.filter { it.isDigit() }?.takeIf { it.isNotEmpty() } else null
+        val name = if (found.any { it.message != null }) loadFullName() else null
+        return found.map { pay ->
+            pay.copy(
+                variableSymbol = pay.variableSymbol ?: vs,
+                message = pay.message?.let { com.tkolymp.shared.payments.replaceNamePlaceholder(it, name) }
+            )
+        }
+    }
+
+    private suspend fun loadFullName(): String? = try {
+        ServiceLocator.userService.getCachedPersonDetails()
+            ?.let { PaymentProfile(null, it.firstName, it.lastName).fullName }
+    } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+
+    /**
+     * The user's personal ID (birth number), used as the payment variable symbol. The website stores
+     * it in `nationalIdNumber` or, when that is empty, `taxIdentificationNumber`. Read from the cached
+     * profile first, else fetched from the account.
+     */
+    private suspend fun loadNationalIdNumber(): String? = try {
+        val users = ServiceLocator.userService
+        val cached = users.getCachedPersonDetails()
+        (cached?.nationalIdNumber?.takeIf { it.isNotBlank() } ?: cached?.taxIdentificationNumber?.takeIf { it.isNotBlank() })
+            ?: users.getCachedPersonId()?.let { pid ->
+                val person = users.fetchAndStorePersonDetails(pid)
+                listOf("nationalIdNumber", "taxIdentificationNumber")
+                    .firstNotNullOfOrNull { key -> person?.get(key)?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } }
+            }
+    } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
 
     /**
      * Removes the user's only registration straight from the event screen (no selection step).

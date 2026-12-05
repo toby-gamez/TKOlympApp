@@ -40,6 +40,7 @@ import com.tkolymp.tkolympapp.screens.PersonSelectionScreen
 import com.tkolymp.tkolympapp.screens.RegistrationRoute
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -86,6 +87,7 @@ import com.tkolymp.tkolympapp.screens.CoupleScreen
 import com.tkolymp.tkolympapp.screens.GroupsScreen
 import com.tkolymp.tkolympapp.screens.LanguageScreen
 import com.tkolymp.tkolympapp.screens.LeaderboardScreen
+import com.tkolymp.tkolympapp.screens.AttendanceFillScreen
 import com.tkolymp.tkolympapp.screens.LoginScreen
 import com.tkolymp.tkolympapp.screens.NoticeScreen
 import com.tkolymp.tkolympapp.screens.NotificationRuleEditScreen
@@ -525,7 +527,22 @@ fun AppNavHost(
                 onOpenPerson = { id -> navController.navigate("person/$id") },
                 onOpenCompetitions = { navController.navigate("organization/csts") },
                 onOpenPayments = { navController.navigate("payments") },
-                onOpenFederationEvent = { id -> navController.navigate("federationEvent/$id") }
+                onOpenFederationEvent = { id -> navController.navigate("federationEvent/$id") },
+                onOpenAttendance = { navController.navigate("attendance") }
+            )
+        }
+
+        composable(
+            route = "attendance",
+            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
+            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
+            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
+            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+        ) {
+            AttendanceFillScreen(
+                onBack = { navController.navigateUp() },
+                onOpenEvent = { id -> navController.navigate("event/$id") },
+                bottomPadding = bottomPadding
             )
         }
 
@@ -536,7 +553,14 @@ fun AppNavHost(
             popEnterTransition = { tabPopEnter() },
             popExitTransition = { tabExit() }
         ) {
-            var isTimelineView by remember { mutableStateOf(preferTimeline) }
+            var isTimelineView by rememberSaveable { mutableStateOf(preferTimeline) }
+            // The tab's saved state outlives a change of the default view in Settings; the preference
+            // the state was seeded with is saved too, so a changed default replaces the restored view.
+            var seededPreference by rememberSaveable { mutableStateOf(preferTimeline) }
+            if (seededPreference != preferTimeline) {
+                seededPreference = preferTimeline
+                isTimelineView = preferTimeline
+            }
 
             if (isTimelineView) {
                 CalendarViewScreen(

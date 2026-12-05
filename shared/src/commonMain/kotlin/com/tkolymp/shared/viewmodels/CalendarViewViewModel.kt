@@ -617,8 +617,7 @@ class CalendarViewViewModel(
     /**
      * Get formatted date label for current view
      */
-    fun getDateLabel(): String {
-        val currentState = _state.value
+    fun getDateLabel(currentState: CalendarViewState = _state.value): String {
         val date = currentState.selectedDate
         
         return when (currentState.viewMode) {
@@ -641,8 +640,7 @@ class CalendarViewViewModel(
     /**
      * Get list of dates for multi-day views
      */
-    fun getDatesInRange(): List<LocalDate> {
-        val currentState = _state.value
+    fun getDatesInRange(currentState: CalendarViewState = _state.value): List<LocalDate> {
         val timeRange = CalendarUtils.calculateTimeRange(
             currentState.selectedDate,
             currentState.viewMode

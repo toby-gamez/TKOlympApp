@@ -69,4 +69,19 @@ class PaymentQrTest {
         assertFalse(isClubAccount("19-1806875329/0800"))
         assertFalse(isClubAccount("not an account"))
     }
+
+    @Test
+    fun qrWithoutOrWithZeroAmountHasNoPriceAndPayloadAddsNone() {
+        val html = """
+            <img src="https://api.paylibo.com/paylibo/generator/czech/image?accountNumber=1806875329&bankCode=0800&amount=0&vs=1">
+            <img src="https://api.paylibo.com/paylibo/generator/czech/image?accountNumber=1806875329&bankCode=0800&vs=2">
+        """
+        val qrs = findPaymentQrs(html, null)
+        assertEquals(2, qrs.size)
+        qrs.forEach { qr ->
+            assertNull(qr.amountMinor)
+            val spd = buildSpdPayload(qr.account, qr.amountMinor, qr.currency, qr.variableSymbol, null, null)!!
+            assertFalse(spd.contains("*AM:"))
+        }
+    }
 }

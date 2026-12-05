@@ -586,7 +586,8 @@ internal fun ProfileValueRow(
     label: String,
     value: String,
     onClick: (() -> Unit)? = null,
-    trailingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null
+    trailingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    valueColor: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified
 ) {
     Row(
         modifier = Modifier
@@ -597,7 +598,7 @@ internal fun ProfileValueRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.medium)
     ) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, textAlign = TextAlign.End)
+        Text(value, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, textAlign = TextAlign.End, color = valueColor)
         if (trailingIcon != null) Icon(trailingIcon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
     }
 }

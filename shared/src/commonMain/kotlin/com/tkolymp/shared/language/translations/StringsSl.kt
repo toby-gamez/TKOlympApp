@@ -3,6 +3,7 @@ package com.tkolymp.shared.language.translations
 import com.tkolymp.shared.language.AboutStrings
 import com.tkolymp.shared.language.AddressStrings
 import com.tkolymp.shared.language.AnnouncementStrings
+import com.tkolymp.shared.language.AttendanceFillStrings
 import com.tkolymp.shared.language.ManagementStrings
 import com.tkolymp.shared.language.AuthStrings
 import com.tkolymp.shared.language.BoardTabStrings
@@ -333,6 +334,11 @@ val StringsSl = Strings(
     ),
     leaderboard = LeaderboardStrings(
         leaderboardTitle = "Lestvica",
+        scoreBreakdown = "Razčlenitev točk",
+        groupsLabel = "Skupine",
+        openProfile = "Odpri profil",
+        rankOutOf = "{rank}. od {total}",
+        shareOfTotal = "{n} % skupaj",
     ),
     languageScreen = LanguageScreenStrings(
         selectLanguage = "Izberite jezik aplikacije",
@@ -402,6 +408,7 @@ val StringsSl = Strings(
         payQrSaveFailed = "QR kode ni bilo mogoče shraniti",
         payAccountLabel = "Račun",
         payAmountLabel = "Znesek",
+        payAmountUnknown = "Neznan",
         payVariableSymbolLabel = "Variabilni simbol",
         paySpecificSymbolLabel = "Specifični simbol",
         payCopied = "Kopirano",
@@ -995,6 +1002,20 @@ val StringsSl = Strings(
         conflictsEmpty = "V naslednjih 30 dneh ni prekrivanj",
         cohortCompetitions = "Prihajajoča tekmovanja",
         register = "Ustvari račun",
+    ),
+    attendanceFill = AttendanceFillStrings(
+        bannerTitle = "dogodkov brez prisotnosti",
+        bannerSubtitle = "{n} oseb še ni izpolnjenih · tapni za izpolnitev",
+        screenTitle = "Izpolni prisotnost",
+        markDayAttended = "Vsi prisotni",
+        markEventAttended = "Vsi prisotni",
+        confirmDayTitle = "Označi {n} oseb kot prisotne?",
+        confirmDayText = "Vsa neizpolnjena prisotnost na lekcijah dne {date} bo nastavljena na Prisoten. Drugi dogodki ostanejo nespremenjeni.",
+        pendingPeople = "{n} neizpolnjenih",
+        allFilled = "Vsa prisotnost je izpolnjena",
+        allFilledHint = "Dogodki te sezone, ki jih treniraš, se bodo tukaj pojavili po koncu.",
+        saveFailed = "Dela prisotnosti ni bilo mogoče shraniti",
+        untitledEvent = "Lekcija",
     ),
     management = ManagementStrings(
         trainerMode = "Trenerski način",

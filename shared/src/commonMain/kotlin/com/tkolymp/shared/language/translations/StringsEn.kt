@@ -3,6 +3,7 @@ package com.tkolymp.shared.language.translations
 import com.tkolymp.shared.language.AboutStrings
 import com.tkolymp.shared.language.AddressStrings
 import com.tkolymp.shared.language.AnnouncementStrings
+import com.tkolymp.shared.language.AttendanceFillStrings
 import com.tkolymp.shared.language.ManagementStrings
 import com.tkolymp.shared.language.AuthStrings
 import com.tkolymp.shared.language.BoardTabStrings
@@ -344,6 +345,11 @@ val StringsEn = Strings(
     ),
     leaderboard = LeaderboardStrings(
         leaderboardTitle = "Leaderboard",
+        scoreBreakdown = "Score breakdown",
+        groupsLabel = "Groups",
+        openProfile = "Open profile",
+        rankOutOf = "{rank} of {total}",
+        shareOfTotal = "{n} % of total",
     ),
     languageScreen = LanguageScreenStrings(
         selectLanguage = "Select app language",
@@ -413,6 +419,7 @@ val StringsEn = Strings(
         payQrSaveFailed = "Could not save QR code",
         payAccountLabel = "Account",
         payAmountLabel = "Amount",
+        payAmountUnknown = "Unknown",
         payVariableSymbolLabel = "Variable symbol",
         paySpecificSymbolLabel = "Specific symbol",
         payCopied = "Copied",
@@ -1006,6 +1013,20 @@ val StringsEn = Strings(
         conflictsEmpty = "No conflicts in the next 30 days",
         cohortCompetitions = "Upcoming competitions",
         register = "Create an account",
+    ),
+    attendanceFill = AttendanceFillStrings(
+        bannerTitle = "events without attendance",
+        bannerSubtitle = "{n} people still unfilled · tap to fill in",
+        screenTitle = "Fill in attendance",
+        markDayAttended = "Everyone attended",
+        markEventAttended = "All attended",
+        confirmDayTitle = "Mark {n} people as attended?",
+        confirmDayText = "All unfilled attendance in lessons on {date} will be set to Attended. Other events stay untouched.",
+        pendingPeople = "{n} unfilled",
+        allFilled = "All attendance is filled in",
+        allFilledHint = "Events of this season you train will appear here once they end.",
+        saveFailed = "Some attendance could not be saved",
+        untitledEvent = "Lesson",
     ),
     management = ManagementStrings(
         trainerMode = "Trainer mode",

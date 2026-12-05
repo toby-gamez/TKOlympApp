@@ -7,6 +7,7 @@ import com.tkolymp.tkolympapp.components.platform.PlatformAlertDialog
 import com.tkolymp.tkolympapp.components.rememberManageCreateAction
 import com.tkolymp.tkolympapp.components.BarAction
 import com.tkolymp.tkolympapp.components.PlatformTopBar
+import com.tkolymp.shared.calendar.groupByTrainer
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -147,16 +148,19 @@ import com.tkolymp.tkolympapp.TutorialHighlight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tkolymp.shared.event.EventInstance
+import com.tkolymp.shared.event.Event
 import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.shared.utils.formatFullCalendarDate
 import com.tkolymp.shared.viewmodels.BirthdayEntry
 import com.tkolymp.tkolympapp.LocalBottomBarPadding
 import com.tkolymp.tkolympapp.SwipeToReload
+import com.tkolymp.tkolympapp.ui.theme.AppTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DatePeriod
@@ -240,9 +244,23 @@ fun CalendarScreen(
     var onlyFree by rememberSaveable { mutableStateOf(false) }
     var hideCancelled by rememberSaveable { mutableStateOf(false) }
     var selectedTypes by rememberSavedStringSet()
-    var trainerView by rememberSaveable { mutableStateOf(false) }
+    var trainerView by rememberSaveable { mutableStateOf(true) }
     val tabSwitch = rememberFadeSwitch()
     val viewSwitch = rememberFadeSwitch()
+    // Target of an in-flight Trainers/Time switch: trainerView only changes after the fade-out, so taps are compared
+    // against this. A newer switch cancels the older one's animation, so the last tap wins.
+    var pendingTrainerView by remember { mutableStateOf<Boolean?>(null) }
+    val shownTrainerView = pendingTrainerView ?: trainerView
+    fun selectTrainerView(target: Boolean) {
+        if (target == shownTrainerView) return
+        pendingTrainerView = target
+        scope.launch {
+            viewSwitch.switchTo {
+                trainerView = target
+                if (pendingTrainerView == target) pendingTrainerView = null
+            }
+        }
+    }
     val calendarSkeletonMode = when {
         selectedTab == 0 -> CalendarSkeletonMode.Timeline
         trainerView -> CalendarSkeletonMode.Trainers
@@ -480,10 +498,8 @@ fun CalendarScreen(
                 if (selectedTab == 1 && (hasInstances || dayLoading)) {
                     SegmentedToggle(
                         labels = listOf(calStrings.viewTime, calStrings.viewTrainers),
-                        selectedIndex = if (trainerView) 1 else 0,
-                        onSelect = { i ->
-                            if ((i == 1) != trainerView) scope.launch { viewSwitch.switchTo { trainerView = i == 1 } }
-                        },
+                        selectedIndex = if (shownTrainerView) 1 else 0,
+                        onSelect = { i -> selectTrainerView(i == 1) },
                         modifier = Modifier.padding(horizontal = Spacing.default, vertical = Spacing.xs)
                     )
                 }
@@ -600,38 +616,14 @@ fun CalendarScreen(
                                             }
                                         }
                                     } else {
-                                        val lessons = instances.filter { it.event?.type.equals("lesson", ignoreCase = true) }
-                                        val others = instances - lessons.toSet()
-                                        Column(Modifier.padding(horizontal = Spacing.default), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                            if (others.isNotEmpty()) {
-                                                ScheduleCard {
-                                                    others.forEachIndexed { i, inst ->
-                                                        if (i > 0) RowDivider()
-                                                        EventScheduleRow(inst, myId, myCouples, withTrainer = true, onClick = { onOpen(inst) })
-                                                    }
-                                                }
-                                            }
-                                            lessons.groupBy { it.event.firstTrainerOrEmpty() }.forEach { (trainer, list) ->
-                                                val free = list.count { timelineInfo(it, myId, myCouples).isFree }
-                                                val place = list.firstNotNullOfOrNull { it.event?.locationText?.takeIf(String::isNotBlank) ?: it.event?.location?.name?.takeIf(String::isNotBlank) }
-                                                TrainerCard(
-                                                    name = trainer,
-                                                    summary = listOfNotNull(
-                                                        place,
-                                                        calStrings.eventsCount.replace("%d", list.size.toString()),
-                                                        formatTimes(list.first().since, list.last().until)
-                                                    ).joinToString(" · "),
-                                                    freeBadge = free.takeIf { it > 0 }?.let { calStrings.freeCount.replace("%d", it.toString()) },
-                                                    expanded = trainer !in collapsedTrainers,
-                                                    onToggle = { collapsedTrainers = if (trainer in collapsedTrainers) collapsedTrainers - trainer else collapsedTrainers + trainer }
-                                                ) {
-                                                    list.forEach { inst ->
-                                                        RowDivider()
-                                                        EventScheduleRow(inst, myId, myCouples, withTrainer = false, onClick = { onOpen(inst) })
-                                                    }
-                                                }
-                                            }
-                                        }
+                                        TrainerDayView(
+                                            instances = instances,
+                                            myId = myId,
+                                            myCouples = myCouples,
+                                            collapsedTrainers = collapsedTrainers,
+                                            onToggleTrainer = { trainer -> collapsedTrainers = if (trainer in collapsedTrainers) collapsedTrainers - trainer else collapsedTrainers + trainer },
+                                            onOpen = { inst -> onOpen(inst) }
+                                        )
                                     }
                                     }
                                 }
@@ -671,14 +663,15 @@ fun CalendarScreen(
             .sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first })
         CalendarBottomSheetContent(
             layout = when {
-                selectedTab == 1 && trainerView -> CalendarLayout.Trainers
+                selectedTab == 1 && shownTrainerView -> CalendarLayout.Trainers
                 else -> CalendarLayout.List
             },
             showTrainersLayout = selectedTab == 1,
             onLayoutSelect = { l ->
                 when (l) {
-                    CalendarLayout.List -> scope.launch { viewSwitch.switchTo { trainerView = false } }
-                    CalendarLayout.Trainers -> scope.launch { viewSwitch.switchTo { trainerView = true } }
+                    // The Mine tab only has the list layout, so List is a no-op there and must not touch the All-tab view
+                    CalendarLayout.List -> if (selectedTab == 1) selectTrainerView(false)
+                    CalendarLayout.Trainers -> selectTrainerView(true)
                     CalendarLayout.Axis -> { showBottomSheet = false; onNavigateTimeline?.invoke() }
                 }
             },
@@ -1063,4 +1056,97 @@ private fun weekRangeLabel(visibleDates: List<String>): String? {
     val lastMonth = getLocalizedMonthName(last.month.number, lang)
     return if (first.month == last.month) "${first.day}.–${last.day}. $lastMonth"
     else "${first.day}. ${getLocalizedMonthName(first.month.number, lang)} – ${last.day}. $lastMonth"
+}
+
+@Composable
+private fun CalendarBottomSheetPreviewContent() {
+    Surface {
+        CalendarBottomSheetContent(
+            layout = CalendarLayout.Trainers, showTrainersLayout = true, onLayoutSelect = {}, axisAvailable = true,
+            onlyFree = true, onOnlyFreeChange = {}, hideCancelled = false, onHideCancelledChange = {},
+            lessonCount = 12, groupCount = 3, selectedTypes = setOf("lesson"), onTypeToggle = {},
+            locations = listOf("Sál A" to 8, "Sál B" to 7), selectedLocations = emptySet(), onLocationToggle = {},
+            trainers = listOf("Jana Nováková" to 6, "Petr Svoboda" to 4), selectedTrainers = setOf("Petr Svoboda"), onTrainerToggle = {},
+            activeFilterCount = 3, onResetFilters = {}, resultCount = 4, onClose = {}
+        )
+    }
+}
+
+@Preview(name = "CalendarBottomSheetContent — Light")
+@Composable
+private fun CalendarBottomSheetContentPreviewLight() {
+    AppTheme(darkTheme = false) { CalendarBottomSheetPreviewContent() }
+}
+
+@Preview(name = "CalendarBottomSheetContent — Dark")
+@Composable
+private fun CalendarBottomSheetContentPreviewDark() {
+    AppTheme(darkTheme = true) { CalendarBottomSheetPreviewContent() }
+}
+
+/** Trainer view of one day: other events first, then a collapsible card per trainer (see groupByTrainer). */
+@Composable
+private fun TrainerDayView(
+    instances: List<EventInstance>,
+    myId: String?,
+    myCouples: List<String>,
+    collapsedTrainers: Set<String>,
+    onToggleTrainer: (String) -> Unit,
+    onOpen: (EventInstance) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val calStrings = AppStrings.current.calendarView
+    val (others, trainerGroups) = remember(instances) { groupByTrainer(instances) }
+    Column(modifier.padding(horizontal = Spacing.default), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (others.isNotEmpty()) {
+            ScheduleCard {
+                others.forEachIndexed { i, inst ->
+                    if (i > 0) RowDivider()
+                    EventScheduleRow(inst, myId, myCouples, withTrainer = true, onClick = { onOpen(inst) })
+                }
+            }
+        }
+        trainerGroups.forEach { group ->
+            val free = group.instances.count { timelineInfo(it, myId, myCouples).isFree }
+            TrainerCard(
+                name = group.trainer,
+                summary = listOfNotNull(
+                    group.place,
+                    calStrings.eventsCount.replace("%d", group.instances.size.toString()),
+                    formatTimes(group.firstSince, group.lastUntil)
+                ).joinToString(" · "),
+                freeBadge = free.takeIf { it > 0 }?.let { calStrings.freeCount.replace("%d", it.toString()) },
+                expanded = group.trainer !in collapsedTrainers,
+                onToggle = { onToggleTrainer(group.trainer) }
+            ) {
+                group.instances.forEach { inst ->
+                    RowDivider()
+                    EventScheduleRow(inst, myId, myCouples, withTrainer = false, onClick = { onOpen(inst) })
+                }
+            }
+        }
+    }
+}
+
+private val previewTrainerDay = listOf(
+    EventInstance(1, false, "2026-06-15T16:00:00+02:00", "2026-06-15T16:45:00+02:00", event = Event(1, "Lekce", type = "lesson", locationText = "Sál A", eventTrainersList = listOf("Jana Nováková"))),
+    EventInstance(2, false, "2026-06-15T16:45:00+02:00", "2026-06-15T17:30:00+02:00", event = Event(2, "Lekce", type = "lesson", locationText = "Sál A", eventTrainersList = listOf("Jana Nováková"))),
+    EventInstance(3, false, "2026-06-15T18:00:00+02:00", "2026-06-15T19:30:00+02:00", event = Event(3, "Společná lekce", type = "group", locationText = "Sál B", eventTrainersList = listOf("Petr Svoboda"))),
+    EventInstance(4, false, "2026-06-15T19:30:00+02:00", "2026-06-15T20:15:00+02:00", event = Event(4, "Volný trénink", type = "lesson", locationText = "Sál B"))
+)
+
+@Preview(name = "TrainerDayView — Light")
+@Composable
+private fun TrainerDayViewPreviewLight() {
+    AppTheme(darkTheme = false) {
+        Surface { TrainerDayView(previewTrainerDay, null, emptyList(), emptySet(), {}, {}) }
+    }
+}
+
+@Preview(name = "TrainerDayView — Dark")
+@Composable
+private fun TrainerDayViewPreviewDark() {
+    AppTheme(darkTheme = true) {
+        Surface { TrainerDayView(previewTrainerDay, null, emptyList(), emptySet(), {}, {}) }
+    }
 }

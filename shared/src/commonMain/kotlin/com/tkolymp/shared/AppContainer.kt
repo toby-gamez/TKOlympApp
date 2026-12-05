@@ -67,4 +67,7 @@ class AppContainer(
     val feedbackService: IFeedbackService,
     val changelogService: IChangelogService,
     val managementService: IManagementService,
+    val paymentQrImageService: com.tkolymp.shared.payments.IPaymentQrImageService,
+    val trainerAttendanceService: com.tkolymp.shared.attendance.ITrainerAttendanceService =
+        com.tkolymp.shared.attendance.TrainerAttendanceService(graphQlClient, cacheService),
 )

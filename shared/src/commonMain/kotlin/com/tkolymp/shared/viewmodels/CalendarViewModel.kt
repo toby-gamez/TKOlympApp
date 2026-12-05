@@ -5,6 +5,7 @@ import com.tkolymp.shared.Logger
 import com.tkolymp.shared.ServiceLocator
 import com.tkolymp.shared.cache.CacheService
 import com.tkolymp.shared.event.EventInstance
+import com.tkolymp.shared.calendar.isTrainerLesson
 import com.tkolymp.shared.storage.OfflineDataStorage
 import com.tkolymp.shared.personalevents.TrainingType
 import kotlinx.coroutines.CancellationException
@@ -40,7 +41,6 @@ import com.tkolymp.shared.json.AppJson
 import com.tkolymp.shared.sync.OfflineKeys
 import com.tkolymp.shared.utils.AppConstants
 import com.tkolymp.shared.event.EventType
-import com.tkolymp.shared.event.toEventType
 import com.tkolymp.shared.calendar.parseCalendarJson
 import com.tkolymp.shared.competitions.Competition
 import androidx.compose.runtime.Immutable
@@ -377,16 +377,15 @@ class CalendarViewModel(
         Map<String, Map<String, List<EventInstance>>>,
         Map<String, List<EventInstance>>
     > {
+        // Same rule as the trainer view (isTrainerLesson): a lesson without a trainer is an "other"
+        // event, so it never becomes a trainer key (filter chip) named after the event.
         val lessons = events.mapValues { (_, list) ->
-            list.filter { isLesson(it) }
-                .groupBy { inst ->
-                    inst.event.firstTrainerOrEmpty().ifBlank { inst.event?.name ?: "" }
-                }
+            list.filter(::isTrainerLesson)
+                .groupBy { inst -> inst.event.firstTrainerOrEmpty() }
                 .mapValues { (_, instances) -> instances.sortedBy { it.since } }
         }
         val other = events.mapValues { (_, list) ->
-            val lessonSet = list.filter { isLesson(it) }.toSet()
-            (list - lessonSet).sortedBy { it.since }
+            list.filterNot(::isTrainerLesson).sortedBy { it.since }
         }
         return lessons to other
     }
@@ -609,9 +608,6 @@ class CalendarViewModel(
         if (people.isEmpty()) return emptyMap()
         return groupBirthdaysByDate(people, visibleDates)
     }
-
-    private fun isLesson(inst: EventInstance): Boolean =
-        inst.event?.type?.toEventType() == EventType.LESSON
 
     fun clearError() {
         _state.value = _state.value.copy(error = null)

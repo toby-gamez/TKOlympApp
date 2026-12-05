@@ -44,10 +44,10 @@ class FeedbackService(
                 contentType(ContentType.Application.Json)
                 setBody(
                     CreateFeedbackRequest(
-                        name = name,
-                        email = email,
+                        name = name.trim(),
+                        email = email.trim(),
                         title = "",   // backend generates title from message when empty
-                        message = message,
+                        message = message.trim(),
                         platform = platformLabel,
                         type = typeWire,
                     )

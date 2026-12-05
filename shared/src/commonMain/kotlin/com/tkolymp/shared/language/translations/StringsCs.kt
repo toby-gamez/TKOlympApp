@@ -3,6 +3,7 @@ package com.tkolymp.shared.language.translations
 import com.tkolymp.shared.language.AboutStrings
 import com.tkolymp.shared.language.AddressStrings
 import com.tkolymp.shared.language.AnnouncementStrings
+import com.tkolymp.shared.language.AttendanceFillStrings
 import com.tkolymp.shared.language.ManagementStrings
 import com.tkolymp.shared.language.AuthStrings
 import com.tkolymp.shared.language.BoardTabStrings
@@ -369,6 +370,11 @@ val StringsCs = Strings(
     ),
     leaderboard = LeaderboardStrings(
         leaderboardTitle = "Žebříček",
+        scoreBreakdown = "Rozpis bodů",
+        groupsLabel = "Skupiny",
+        openProfile = "Otevřít profil",
+        rankOutOf = "{rank}. z {total}",
+        shareOfTotal = "{n} % z celku",
     ),
     languageScreen = LanguageScreenStrings(
         selectLanguage = "Vyberte jazyk aplikace",
@@ -439,11 +445,15 @@ val StringsCs = Strings(
         payAccountLabel = "Účet",
         payAccountMismatchWarning = "Tento účet není účtem klubu. Před platbou si ho ověřte u klubu.",
         payAmountLabel = "Částka",
+        payAmountUnknown = "Neznámá",
         payVariableSymbolLabel = "Variabilní symbol",
         paySpecificSymbolLabel = "Specifický symbol",
         payCopied = "Zkopírováno",
         payDraftTitle = "Platba z textu události",
         payDraftIntro = "Údaje jsou přečtené z textu. Zkontrolujte je a případně upravte.",
+        payQrImagesLoad = "Načíst QR platbu z obrázků",
+        payQrImagesHint = "Text události obsahuje obrázky z jiných webů. Stáhnou se až po klepnutí, aby se tyto weby nedozvěděly, kdo událost otevřel.",
+        payQrImagesNoneFound = "V obrázcích nebyl nalezen žádný platební QR kód.",
         payDraftDisclaimer = "Platební údaje byly pouze přečteny z textu události a mohou být chybné nebo neaktuální. Před platbou je vždy zkontrolujte podle pokynů trenéra.",
         payDraftNameLabel = "Jméno a příjmení",
         payDraftMessageLabel = "Zpráva pro příjemce",
@@ -1074,6 +1084,20 @@ val StringsCs = Strings(
         conflictsEmpty = "V příštích 30 dnech žádné kolize",
         cohortCompetitions = "Nadcházející soutěže",
         register = "Vytvořit účet",
+    ),
+    attendanceFill = AttendanceFillStrings(
+        bannerTitle = "akcí bez docházky",
+        bannerSubtitle = "{n} lidí stále nevyplněno · klepni a vyplň",
+        screenTitle = "Vyplnit docházku",
+        markDayAttended = "Všichni přišli",
+        markEventAttended = "Všichni přišli",
+        confirmDayTitle = "Označit {n} lidí jako přítomné?",
+        confirmDayText = "Veškerá nevyplněná docházka na lekcích dne {date} bude nastavena na Přítomen. Ostatní akce zůstanou beze změny.",
+        pendingPeople = "{n} nevyplněno",
+        allFilled = "Veškerá docházka je vyplněná",
+        allFilledHint = "Akce této sezóny, které trénuješ, se tu objeví po jejich skončení.",
+        saveFailed = "Část docházky se nepodařilo uložit",
+        untitledEvent = "Lekce",
     ),
     management = ManagementStrings(
         trainerMode = "Trenérský režim",

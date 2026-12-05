@@ -3,6 +3,7 @@ package com.tkolymp.shared.language.translations
 import com.tkolymp.shared.language.AboutStrings
 import com.tkolymp.shared.language.AddressStrings
 import com.tkolymp.shared.language.AnnouncementStrings
+import com.tkolymp.shared.language.AttendanceFillStrings
 import com.tkolymp.shared.language.ManagementStrings
 import com.tkolymp.shared.language.AuthStrings
 import com.tkolymp.shared.language.BoardTabStrings
@@ -333,6 +334,11 @@ val StringsDe = Strings(
     ),
     leaderboard = LeaderboardStrings(
         leaderboardTitle = "Rangliste",
+        scoreBreakdown = "Punkteaufschlüsselung",
+        groupsLabel = "Gruppen",
+        openProfile = "Profil öffnen",
+        rankOutOf = "{rank} von {total}",
+        shareOfTotal = "{n} % der Gesamtpunkte",
     ),
     languageScreen = LanguageScreenStrings(
         selectLanguage = "App-Sprache auswählen",
@@ -402,6 +408,7 @@ val StringsDe = Strings(
         payQrSaveFailed = "QR-Code konnte nicht gespeichert werden",
         payAccountLabel = "Konto",
         payAmountLabel = "Betrag",
+        payAmountUnknown = "Unbekannt",
         payVariableSymbolLabel = "Variabler Verwendungszweck",
         paySpecificSymbolLabel = "Spezifisches Symbol",
         payCopied = "Kopiert",
@@ -994,6 +1001,20 @@ val StringsDe = Strings(
         conflictsEmpty = "Keine Konflikte in den nächsten 30 Tagen",
         cohortCompetitions = "Kommende Wettbewerbe",
         register = "Konto erstellen",
+    ),
+    attendanceFill = AttendanceFillStrings(
+        bannerTitle = "Termine ohne Anwesenheit",
+        bannerSubtitle = "{n} Personen noch offen · tippen zum Ausfüllen",
+        screenTitle = "Anwesenheit eintragen",
+        markDayAttended = "Alle anwesend",
+        markEventAttended = "Alle anwesend",
+        confirmDayTitle = "{n} Personen als anwesend markieren?",
+        confirmDayText = "Alle offenen Anwesenheiten in Lektionen am {date} werden auf Anwesend gesetzt. Andere Termine bleiben unverändert.",
+        pendingPeople = "{n} offen",
+        allFilled = "Alle Anwesenheiten sind eingetragen",
+        allFilledHint = "Termine dieser Saison, die du trainierst, erscheinen hier nach ihrem Ende.",
+        saveFailed = "Einige Anwesenheiten konnten nicht gespeichert werden",
+        untitledEvent = "Lektion",
     ),
     management = ManagementStrings(
         trainerMode = "Trainermodus",

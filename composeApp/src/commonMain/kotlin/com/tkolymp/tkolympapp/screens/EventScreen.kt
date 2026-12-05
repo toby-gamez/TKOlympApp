@@ -46,6 +46,7 @@ import com.tkolymp.tkolympapp.ui.theme.BrandLightPrimary
 import com.tkolymp.tkolympapp.ui.theme.Spacing
 import com.tkolymp.tkolympapp.components.PaymentDraftCard
 import com.tkolymp.shared.payments.layoutPaymentHtml
+import com.tkolymp.tkolympapp.components.PaymentQrImagesPrompt
 import com.tkolymp.tkolympapp.components.PayActionsStyle
 import com.tkolymp.tkolympapp.components.PaymentPayActions
 import com.tkolymp.shared.utils.fileUrl
@@ -383,6 +384,15 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
                                         }
                                     }
                                 }
+
+                                // QR obrázky z cizích webů: stáhnou se až na klepnutí (soukromí)
+                                PaymentQrImagesPrompt(
+                                    pending = state.paymentQrImagesPending,
+                                    loading = state.isLoadingPaymentQrImages,
+                                    noneFound = state.paymentQrImagesNoneFound,
+                                    onLoad = { scope.launch { viewModel.loadPaymentQrsFromImages() } },
+                                    modifier = Modifier.padding(start = Spacing.default, end = Spacing.default, top = Spacing.medium)
+                                )
 
                                 // Záložní platba: účet z volného textu trenéra, když chybí hotový QR
                                 state.paymentDraft?.let { draft ->
