@@ -19,18 +19,22 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
-/** Soonest non-cancelled event of [federationCode] that has not ended yet, looking at this year and the next. */
-internal suspend fun ICompetitiveDataService.findNearestUpcomingEvent(federationCode: String): FederationEventSummary? {
+/** All non-cancelled events of [federationCode] starting on the nearest day that has any and not ended yet, looking at this year and the next. */
+internal suspend fun ICompetitiveDataService.findNearestUpcomingEvents(federationCode: String): List<FederationEventSummary> {
     val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
     val todayIso = today.toString()
     for (year in today.year..today.year + 1) {
         val upcoming = getEvents(federationCode, year).data
             .filter { !it.isCancelled && (it.endDate ?: it.startDate) >= todayIso }
-            .minByOrNull { it.startDate }
-        if (upcoming != null) return upcoming
+        val nearestDay = upcoming.minOfOrNull { it.startDate } ?: continue
+        return upcoming.filter { it.startDate == nearestDay }
     }
-    return null
+    return emptyList()
 }
+
+/** Soonest non-cancelled event of [federationCode] that has not ended yet, looking at this year and the next. */
+internal suspend fun ICompetitiveDataService.findNearestUpcomingEvent(federationCode: String): FederationEventSummary? =
+    findNearestUpcomingEvents(federationCode).firstOrNull()
 
 /** Organization list screen ("Taneční organizace"). */
 @Immutable
@@ -296,6 +300,8 @@ class FederationEventDetailViewModel(
         try {
             val e = service.getEventDetail(eventId)
             _state.update { it.copy(event = e ?: it.event, isLoading = false, error = if (e == null && it.event == null) AppError.notFound(null) else null) }
+            // Results of every discipline are needed up front for the "our results" summary.
+            e?.competitions?.let { cs -> kotlinx.coroutines.coroutineScope { cs.map { c -> async { loadResults(c.id) } }.awaitAll() } }
         } catch (e: CancellationException) { throw e } catch (e: Exception) {
             _state.update { it.copy(isLoading = false, error = AppError.network(e.message, e)) }
         }

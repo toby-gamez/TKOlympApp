@@ -244,6 +244,7 @@ fun CalendarScreen(
     var onlyFree by rememberSaveable { mutableStateOf(false) }
     var hideCancelled by rememberSaveable { mutableStateOf(false) }
     var selectedTypes by rememberSavedStringSet()
+    val activeFilterCount = selectedTrainers.size + selectedLocations.size + selectedTypes.size + (if (onlyFree) 1 else 0) + (if (hideCancelled) 1 else 0)
     var trainerView by rememberSaveable { mutableStateOf(true) }
     val tabSwitch = rememberFadeSwitch()
     val viewSwitch = rememberFadeSwitch()
@@ -373,7 +374,7 @@ fun CalendarScreen(
                     BarAction(
                         icon = Icons.Default.MoreVert,
                         contentDescription = AppStrings.current.commonActions.options,
-                        badge = calState.hasCancelledMineToShow || selectedTrainers.isNotEmpty() || selectedLocations.isNotEmpty(),
+                        badge = activeFilterCount > 0,
                         onPositioned = { b ->
                             filterBounds = b
                             if (tutorialActive && tutorialStep == 9) TutorialHighlight.rect = b
@@ -450,7 +451,6 @@ fun CalendarScreen(
                 }
                 val visibleDates = calState.visibleDates
                 val activeDate = activeDateIso
-                val activeFilterCount = selectedTrainers.size + selectedLocations.size + selectedTypes.size + (if (onlyFree) 1 else 0) + (if (hideCancelled) 1 else 0)
 
                 val today = remember(calState.todayString) {
                     try { LocalDate.parse(calState.todayString) } catch (_: Exception) { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
@@ -497,9 +497,9 @@ fun CalendarScreen(
                 val dayLoading = calState.isLoading && (activeDate == null || calState.competitionsByDay[activeDate].isNullOrEmpty())
                 if (selectedTab == 1 && (hasInstances || dayLoading)) {
                     SegmentedToggle(
-                        labels = listOf(calStrings.viewTime, calStrings.viewTrainers),
-                        selectedIndex = if (shownTrainerView) 1 else 0,
-                        onSelect = { i -> selectTrainerView(i == 1) },
+                        labels = listOf(calStrings.viewTrainers, calStrings.viewTime),
+                        selectedIndex = if (shownTrainerView) 0 else 1,
+                        onSelect = { i -> selectTrainerView(i == 0) },
                         modifier = Modifier.padding(horizontal = Spacing.default, vertical = Spacing.xs)
                     )
                 }
@@ -694,7 +694,7 @@ fun CalendarScreen(
             onTrainerToggle = { trainer ->
                 selectedTrainers = if (trainer in selectedTrainers) selectedTrainers - trainer else selectedTrainers + trainer
             },
-            activeFilterCount = selectedTrainers.size + selectedLocations.size + selectedTypes.size + (if (onlyFree) 1 else 0) + (if (hideCancelled) 1 else 0),
+            activeFilterCount = activeFilterCount,
             onResetFilters = {
                 selectedTrainers = emptySet(); selectedLocations = emptySet(); selectedTypes = emptySet()
                 onlyFree = false; hideCancelled = false

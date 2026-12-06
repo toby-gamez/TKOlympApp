@@ -386,7 +386,9 @@ class PeopleService(private val client: IGraphQlClient = ServiceLocator.graphQlC
                 val cName = cohortObj?.get("name")?.jsonPrimitive?.contentOrNull
                 val cColor = cohortObj?.get("colorRgb")?.jsonPrimitive?.contentOrNull
                 val cVis = cohortObj?.get("isVisible")?.jsonPrimitive?.contentOrNull?.let { it == "true" }
-                CohortMembership(Cohort(cId, cName, cColor, cVis))
+                val since = mObj.get("since")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                val until = mObj.get("until")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                CohortMembership(Cohort(cId, cName, cColor, cVis), since, until)
             } ?: emptyList()
 
             Person(id, first, last, prefix, suffix, birth, memberships, node.fileUrl())

@@ -6,7 +6,20 @@ import com.tkolymp.shared.utils.daysUntilNextBirthday
 import com.tkolymp.shared.utils.formatBirthDateString
 import com.tkolymp.shared.utils.turningAgeOnNextBirthday
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import kotlinx.datetime.number
+
+/** Colours of the person's currently active (since <= today <= until), visible cohorts. */
+fun activeCohortColors(p: Person): List<String> {
+    val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault()).toString()
+    return p.cohortMembershipsList
+        .filter { m -> (m.since.isNullOrBlank() || m.since <= today) && (m.until.isNullOrBlank() || m.until >= today) }
+        .mapNotNull { it.cohort }
+        .filter { it.isVisible != false }
+        .mapNotNull { it.colorRgb }
+        .filter { it.isNotBlank() }
+}
 
 fun birthdayEntryFor(p: Person): BirthdayEntry {
     val name = buildList {
@@ -16,11 +29,7 @@ fun birthdayEntryFor(p: Person): BirthdayEntry {
     }.joinToString(" ").let { base ->
         if (!p.suffixTitle.isNullOrBlank()) "$base, ${p.suffixTitle}" else base.ifBlank { p.id }
     }
-    val cohortColors = p.cohortMembershipsList
-        .mapNotNull { it.cohort }
-        .filter { it.isVisible != false }
-        .mapNotNull { it.colorRgb }
-        .filter { it.isNotBlank() }
+    val cohortColors = activeCohortColors(p)
     return BirthdayEntry(
         personId = p.id,
         name = name,

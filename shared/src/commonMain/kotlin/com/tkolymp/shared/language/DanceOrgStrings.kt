@@ -28,6 +28,7 @@ data class DanceOrgStrings(
     val noCompetitions: String = "Zatím žádné soutěže",
     val noResultsYet: String = "Výsledky zatím nejsou",
     val registeredHeader: String = "Přihlášení",
+    val ourResults: String = "Naši výsledky",
     val signUp: String = "Přihlásit se",
     val competitionsHeader: String = "Soutěže",
     val organizer: String = "Pořadatel",

@@ -84,7 +84,7 @@ data class OverviewState(
     val nextTraining: EventInstance? = null,
     val isOffline: Boolean = false,
     val paymentDaysUntilDue: Int? = null,
-    val nearestCompetition: FederationEventSummary? = null,
+    val nearestCompetitions: List<FederationEventSummary> = emptyList(),
     val isCompetitionLoading: Boolean = false,
     // Starts true: the load is kicked off right after the first frame, which must show skeletons, not empty states.
     override val isLoading: Boolean = true,
@@ -322,11 +322,7 @@ class OverviewViewModel(
                                         }.joinToString(" ").let { base ->
                                             if (!p.suffixTitle.isNullOrBlank()) "$base, ${p.suffixTitle}" else base.ifBlank { p.id }
                                         }
-                                        val cohortColors = p.cohortMembershipsList
-                                            .mapNotNull { it.cohort }
-                                            .filter { it.isVisible != false }
-                                            .mapNotNull { it.colorRgb }
-                                            .filter { it.isNotBlank() }
+                                        val cohortColors = activeCohortColors(p)
                                         BirthdayEntry(
                                             personId = p.id,
                                             name = name,
@@ -382,11 +378,7 @@ class OverviewViewModel(
                                                         }.joinToString(" ").let { base ->
                                                             if (!p.suffixTitle.isNullOrBlank()) "$base, ${p.suffixTitle}" else base.ifBlank { p.id }
                                                         }
-                                                        val cohortColors = p.cohortMembershipsList
-                                                            .mapNotNull { it.cohort }
-                                                            .filter { it.isVisible != false }
-                                                            .mapNotNull { it.colorRgb }
-                                                            .filter { it.isNotBlank() }
+                                                        val cohortColors = activeCohortColors(p)
                                                         BirthdayEntry(
                                                             personId = p.id,
                                                             name = name,
@@ -537,19 +529,19 @@ class OverviewViewModel(
         competitionJob?.cancel()
         _state.value = _state.value.copy(isCompetitionLoading = true)
         competitionJob = viewModelScope.launch {
-            val event = try {
-                findNearestCstsEvent()
-            } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+            val events = try {
+                findNearestCstsEvents()
+            } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() }
             // Never let a failed/empty answer wipe an event we already have.
             _state.value = _state.value.copy(
-                nearestCompetition = event ?: _state.value.nearestCompetition,
+                nearestCompetitions = events.ifEmpty { _state.value.nearestCompetitions },
                 isCompetitionLoading = false
             )
         }
     }
 
-    private suspend fun findNearestCstsEvent(): FederationEventSummary? =
-        competitiveDataService.findNearestUpcomingEvent(CSTS_CODE)
+    private suspend fun findNearestCstsEvents(): List<FederationEventSummary> =
+        competitiveDataService.findNearestUpcomingEvents(CSTS_CODE)
 
     private fun isLesson(inst: EventInstance): Boolean =
         inst.event?.type?.toEventType() == EventType.LESSON == true &&
