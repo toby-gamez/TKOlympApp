@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -358,9 +359,7 @@ fun PeopleScreen(onPersonClick: (String) -> Unit = {}, onBack: () -> Unit = {}, 
                                     p.cohortMembershipsList
                                         .filter { m ->
                                             val since = m.since
-                                            val until = m.until
-                                            (since == null || since <= todayIso) &&
-                                            (until == null || until >= todayIso)
+                                            (since == null || since <= todayIso) && m.until.isNullOrBlank()
                                         }
                                         .mapNotNull { it.cohort }
                                         .filter { it.isVisible != false }
@@ -370,14 +369,29 @@ fun PeopleScreen(onPersonClick: (String) -> Unit = {}, onBack: () -> Unit = {}, 
                                             }
                                         }
                                 }
-                                // cohort colour shows as the ring around the avatar (first current cohort)
+                                // ring around the avatar: segments in colours of all current cohorts (no end date)
+                                val ringFallback = MaterialTheme.colorScheme.primary
                                 val personName = listOfNotNull(p.firstName, p.lastName)
                                     .filter { it.isNotBlank() }.joinToString(" ")
 
                                 Box(
                                     modifier = Modifier
                                         .size(40.dp)
-                                        .border(2.dp, cohortColors.firstOrNull() ?: MaterialTheme.colorScheme.primary, CircleShape),
+                                        .drawBehind {
+                                            val stroke = 2.dp.toPx()
+                                            val inset = stroke / 2
+                                            val arcSize = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke)
+                                            val topLeft = androidx.compose.ui.geometry.Offset(inset, inset)
+                                            if (cohortColors.size <= 1) {
+                                                drawArc(cohortColors.firstOrNull() ?: ringFallback, 0f, 360f, false, topLeft, arcSize, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+                                            } else {
+                                                val sweep = 360f / cohortColors.size
+                                                val gap = 6f
+                                                cohortColors.forEachIndexed { i, c ->
+                                                    drawArc(c, -90f + i * sweep + gap / 2, sweep - gap, false, topLeft, arcSize, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+                                                }
+                                            }
+                                        },
                                     contentAlignment = Alignment.Center
                                 ) {
                                     InitialsAvatar(

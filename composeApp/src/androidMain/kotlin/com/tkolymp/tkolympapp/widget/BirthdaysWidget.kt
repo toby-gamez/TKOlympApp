@@ -99,7 +99,7 @@ class BirthdaysWidget : GlanceAppWidget() {
 @androidx.compose.runtime.Composable
 private fun BirthdayRow(entry: BirthdayEntry) {
     // Use the person's first active cohort color, fall back to primary red
-    val cohortColorRgb = entry.person.cohortMembershipsList.firstOrNull()?.cohort?.colorRgb
+    val cohortColorRgb = com.tkolymp.shared.viewmodels.activeCohortColors(entry.person).firstOrNull()
     val accentColor = runCatching {
         Color(android.graphics.Color.parseColor(cohortColorRgb))
     }.getOrDefault(Color(0xFFEE1733))

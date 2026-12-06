@@ -231,6 +231,36 @@ private fun EventContent(
                 }
             }
         }
+        val clubRows = event.competitions.flatMap { c ->
+            state.results[c.id]?.results.orEmpty().filter { it.isClub }.map { c to it }
+        }
+        if (clubRows.isNotEmpty()) {
+            item {
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = surfaceCardColors(), border = cardLineBorder()) {
+                    SelectionContainer {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(strings.ourResults, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                            clubRows.forEach { (c, r) ->
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    RankBadge(
+                                        if (r.rankingTo != null && r.rankingTo != r.ranking) "${r.ranking}.–${r.rankingTo}." else "${r.ranking}.",
+                                        winner = r.ranking == 1,
+                                        modifier = Modifier.widthIn(min = 40.dp)
+                                    )
+                                    Column(Modifier.weight(1f)) {
+                                        Text(r.competitorName ?: "—", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                                        Text(formatFederationCategory(c.categoryName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    r.pointGain?.toDoubleOrNull()?.takeIf { it > 0 }?.let {
+                                        InfoPill("+${it.toString().removeSuffix(".0")}${AppStrings.current.competition.pointsSuffix}", successContainerColor(), successColor())
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         item { SectionHeader(title = strings.competitionsHeader, modifier = Modifier.padding(horizontal = 0.dp).offset(x = (-16).dp)) }
         if (event.competitions.isEmpty()) {
             item { EmptyState(strings.noCompetitions, modifier = Modifier.padding(24.dp)) }

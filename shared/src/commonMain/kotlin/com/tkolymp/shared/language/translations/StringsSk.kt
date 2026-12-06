@@ -801,6 +801,7 @@ val StringsSk = Strings(
         noCompetitions = "Zatiaľ žiadne súťaže",
         noResultsYet = "Výsledky zatiaľ nie sú",
         registeredHeader = "Prihlásení",
+        ourResults = "Naše výsledky",
         signUp = "Prihlásiť sa",
         competitionsHeader = "Súťaže",
         organizer = "Organizátor",

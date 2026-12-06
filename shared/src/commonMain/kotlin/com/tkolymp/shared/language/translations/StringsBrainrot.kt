@@ -801,6 +801,7 @@ val StringsBrainrot = Strings(
         noCompetitions = "No comps yet",
         noResultsYet = "No results yet",
         registeredHeader = "Registered",
+        ourResults = "Our results",
         signUp = "Sign up",
         competitionsHeader = "Competitions",
         organizer = "Organizer",

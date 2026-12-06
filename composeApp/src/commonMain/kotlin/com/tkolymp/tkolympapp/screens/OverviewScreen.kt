@@ -191,7 +191,7 @@ fun OverviewScreen(
             if (state.paymentDaysUntilDue != null) add("payment")
             if (state.recentAnnouncements.isNotEmpty() || state.isLoading) add("board")
             if (state.campsMapByDay.isNotEmpty() || state.isLoading) add("camps")
-            if (state.nearestCompetition != null || state.isCompetitionLoading) add("competition")
+            if (state.nearestCompetitions.isNotEmpty() || state.isCompetitionLoading) add("competition")
             if (state.upcomingBirthdays.isNotEmpty()) add("birthdays")
         }
 
@@ -523,15 +523,19 @@ fun OverviewScreen(
                     onAction = onOpenCompetitions
                 )
                 Column(modifier = Modifier.padding(horizontal = Spacing.medium)) {
-                    val comp = state.nearestCompetition
-                    SkeletonCrossfade(comp == null && state.isCompetitionLoading) { showSkeleton ->
+                    val comps = state.nearestCompetitions
+                    SkeletonCrossfade(comps.isEmpty() && state.isCompetitionLoading) { showSkeleton ->
                     if (showSkeleton) {
                         SkeletonCountdownCard()
-                    } else if (comp == null) {
+                    } else if (comps.isEmpty()) {
                         EmptyState(title = AppStrings.current.competition.noUpcoming, icon = Icons.Outlined.EmojiEvents)
                     } else {
-                        StaggeredItem(index = 0, visible = cardsVisible) {
-                            NearestCompetitionCard(event = comp, onOpen = { onOpenFederationEvent(comp.id) })
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                            comps.forEachIndexed { i, comp ->
+                                StaggeredItem(index = i, visible = cardsVisible) {
+                                    NearestCompetitionCard(event = comp, onOpen = { onOpenFederationEvent(comp.id) })
+                                }
+                            }
                         }
                     }
                     }

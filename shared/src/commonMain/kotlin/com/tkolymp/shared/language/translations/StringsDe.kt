@@ -799,6 +799,7 @@ val StringsDe = Strings(
         noCompetitions = "Noch keine Wettkämpfe",
         noResultsYet = "Noch keine Ergebnisse",
         registeredHeader = "Angemeldet",
+        ourResults = "Unsere Ergebnisse",
         signUp = "Anmelden",
         competitionsHeader = "Wettkämpfe",
         organizer = "Veranstalter",
