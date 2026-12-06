@@ -1,6 +1,7 @@
 package com.tkolymp.shared.viewmodels
 
 import com.tkolymp.shared.utils.fileUrl
+import com.tkolymp.shared.utils.isTrainerPerson
 import androidx.lifecycle.ViewModel
 import com.tkolymp.shared.ServiceLocator
 import com.tkolymp.shared.people.progressNodes
@@ -55,7 +56,7 @@ class PersonViewModel(
                         val prefix = obj["prefixTitle"]?.jsonPrimitive?.contentOrNull
                         val suffix = obj["suffixTitle"]?.jsonPrimitive?.contentOrNull
                         val birth = obj["birthDate"]?.jsonPrimitive?.contentOrNull
-                        val isTrainer = obj["isTrainer"]?.jsonPrimitive?.contentOrNull?.let { it == "true" }
+                        val isTrainer = obj.isTrainerPerson()
                         // parse cohort memberships
                         val memberships = (obj["cohortMembershipsList"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { mEl ->
                             val mObj = mEl as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null

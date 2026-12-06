@@ -472,6 +472,51 @@ class PaymentTextParserTest {
     }
 
     @Test
+    fun clubPriceWithPerPersonSuffix() {
+        for (text in listOf(
+            "pro členy Olympu 1649 Kč/os\npro ostatní 1799 Kč/os",
+            "pro členy Olympu 1649 Kč/os, pro ostatní 1799 Kč/os",
+            "pro členy Olympu 1649 Kč/os\npro ostatní 1799 Kč/os\nÚčet: 1806875329/0800",
+            "pro členy Olympu 1649 Kč/os\n\npro ostatní 1799 Kč/os",
+            "Cena:\npro členy Olympu 1649 Kč/os\npro ostatní 1799 Kč/os",
+            "Cena:\n- pro členy Olympu 1649 Kč/os\n- pro ostatní 1799 Kč/os",
+            "Cena: pro členy Olympu 1649 Kč/os; pro ostatní 1799 Kč/os"
+        )) {
+            val parsed = parsePayment(text, profile, today)
+            assertEquals(listOf(164900L), parsed.amounts.map { it.amountMinor }, text)
+            assertEquals(164900, selectAmount(parsed, today)?.amountMinor, text)
+            assertFalse(needsUserChoice(parsed), text)
+        }
+    }
+
+    @Test
+    fun realCampTextWithEmojiBullets() {
+        val text = "🎄 Cena\n    ⭐ pro členy Olympu 1649 Kč/os \n    ⭐ pro ostatní 1799 Kč/os\n" +
+            "    ⭐ Platba za soustředění: účet klubu: 1806875329/0800, \n    ⭐ VS rodné číslo, \n    ⭐ SS: 20262812 \n"
+        val parsed = parsePayment(text, profile, today)
+        assertEquals(listOf(164900L), parsed.amounts.map { it.amountMinor })
+        assertFalse(needsUserChoice(parsed))
+        assertEquals("1806875329/0800", parsed.account)
+        assertEquals("20262812", parsed.ss)
+    }
+
+    @Test
+    fun realCampTextAsHtml() {
+        val tail = "<li>⭐ Platba za soustředění: účet klubu: 1806875329/0800, </li><li>⭐ VS rodné číslo, </li><li>⭐ SS: 20262812 </li></ul>"
+        val variants = listOf(
+            "<h3>🎄 Cena</h3><ul><li>⭐ pro členy Olympu 1649 Kč/os </li><li>⭐ pro ostatní 1799 Kč/os</li>$tail",
+            "<p>🎄 Cena</p><ul><li><p>⭐ pro členy Olympu 1649 Kč/os </p></li><li><p>⭐ pro ostatní 1799 Kč/os</p></li>$tail",
+            "<p>🎄 Cena<br>⭐ pro členy Olympu 1649 Kč/os <br>⭐ pro ostatní 1799 Kč/os<br>⭐ Platba za soustředění: účet klubu: 1806875329/0800, <br>⭐ VS rodné číslo, <br>⭐ SS: 20262812 </p>",
+            "<p><strong>🎄 Cena</strong></p><p>⭐ pro členy Olympu 1649 Kč/os</p><p>⭐ pro ostatní 1799 Kč/os</p><p>⭐ Platba za soustředění: účet klubu: 1806875329/0800,</p><p>⭐ VS rodné číslo,</p><p>⭐ SS: 20262812</p>"
+        )
+        for (html in variants) {
+            val parsed = parsePayment(htmlToPlainText(html), profile, today)
+            assertEquals(listOf(164900L), parsed.amounts.map { it.amountMinor }, html)
+            assertFalse(needsUserChoice(parsed), html)
+        }
+    }
+
+    @Test
     fun clubPriceKeepsItsDateTiers() {
         val text = "Klubová do 31. 5.: 5000 Kč\nKlubová po 31. 5.: 5500 Kč\nOstatní: 7000 Kč"
         val parsed = parsePayment(text, profile, today)

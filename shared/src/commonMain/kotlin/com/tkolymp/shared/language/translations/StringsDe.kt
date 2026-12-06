@@ -1050,7 +1050,6 @@ val StringsDe = Strings(
         noLocation = "Kein Ort",
         locationText = "Ort (Text)",
         capacity = "Kapazität (leer = unbegrenzt)",
-        summary = "Kurze Zusammenfassung",
         description = "Beschreibung",
         trainers = "Trainer",
         cohorts = "Gruppen",

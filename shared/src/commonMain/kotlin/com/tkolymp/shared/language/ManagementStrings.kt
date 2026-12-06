@@ -35,7 +35,6 @@ data class ManagementStrings(
     val noLocation: String = "No location",
     val locationText: String = "Location (text)",
     val capacity: String = "Capacity (empty = unlimited)",
-    val summary: String = "Short summary",
     val description: String = "Description",
     val trainers: String = "Trainers",
     val cohorts: String = "Groups",

@@ -206,7 +206,7 @@ class ManagementServiceTest {
             obj(
                 """{"id":"1","name":"Camp","type":"CAMP","since":"s","until":"u","locationId":null,"capacity":20,
                    "isVisible":true,"isPublic":false,"isLocked":true,"enableNotes":false,"isCancelled":false,
-                   "summary":null,"description":"<p>d</p>",
+                   "description":"<p>d</p>",
                    "eventInstanceTrainersByInstanceIdList":[{"personId":"42"}],"targetCohortsList":[{"cohortId":"5"}]}"""
             )
         )

@@ -1045,7 +1045,6 @@ val StringsBrainrot = Strings(
         noLocation = "No spot",
         locationText = "Spot (text)",
         capacity = "Capacity (empty = infinite aura)",
-        summary = "TL;DR",
         description = "Description",
         trainers = "Coaches",
         cohorts = "Squads",

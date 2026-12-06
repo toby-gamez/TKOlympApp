@@ -1052,7 +1052,6 @@ val StringsUa = Strings(
         noLocation = "Без місця",
         locationText = "Місце (текст)",
         capacity = "Місткість (порожньо = без обмежень)",
-        summary = "Короткий опис",
         description = "Опис",
         trainers = "Тренери",
         cohorts = "Групи",

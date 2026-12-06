@@ -1,0 +1,5 @@
+mutation UpdateAttendance($input: UpdateAttendanceInput!) {
+    updateAttendance(input: $input) {
+        result { id status }
+    }
+}

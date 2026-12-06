@@ -345,17 +345,13 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
 
                                 if (showRozpisTab) DetailToggle(selectedTab, onTabSelect)
 
-                                // Shrnutí a popis
-                                if (state.summary.isNotBlank() || state.eventDescription.isNotBlank()) {
-                                    val headerText = when {
-                                        state.summary.isNotBlank() && state.eventDescription.isNotBlank() -> AppStrings.current.events.summaryAndDescription
-                                        state.summary.isNotBlank() -> AppStrings.current.events.summaryOnly
-                                        else -> AppStrings.current.events.descriptionOnly
-                                    }
+                                // Popis
+                                if (state.eventDescription.isNotBlank()) {
+                                    val headerText = AppStrings.current.events.descriptionOnly
                                     DetailSectionLabel(headerText)
                                     Column(Modifier.padding(horizontal = Spacing.default), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                                        val parts = remember(state.summary, state.eventDescription, state.paymentQrs) {
-                                            layoutPaymentHtml(listOf(state.summary, state.eventDescription), state.paymentQrs)
+                                        val parts = remember(state.eventDescription, state.paymentQrs) {
+                                            layoutPaymentHtml(listOf(state.eventDescription), state.paymentQrs)
                                         }
                                         parts.forEach { part ->
                                             if (part.html.isNotEmpty()) HtmlText(

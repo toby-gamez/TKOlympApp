@@ -70,7 +70,6 @@ data class EventDraft(
     val isLocked: Boolean = false,
     val enableNotes: Boolean = false,
     val isCancelled: Boolean = false,
-    val summary: String = "",
     val description: String = "",
     val trainerPersonIds: List<String> = emptyList(),
     val cohortIds: List<String> = emptyList(),

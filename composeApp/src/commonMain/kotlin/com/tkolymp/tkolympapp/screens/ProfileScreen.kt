@@ -524,7 +524,7 @@ fun ProfileScreen(
                     }
                 }
 
-                val filteredOtherList = derived.otherList.filter { (k, _) -> k !in setOf("isTrainer", "username") }
+                val filteredOtherList = derived.otherList.filter { (k, _) -> k !in setOf("isTrainer", "roles", "username") }
                 if (filteredOtherList.isNotEmpty()) {
                     StaggeredItem(index = 10, visible = sectionsVisible, baseDelayMs = 50) {
                         Card(modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.xs), shape = RoundedCornerShape(16.dp), colors = surfaceCardColors(), border = cardLineBorder()) {

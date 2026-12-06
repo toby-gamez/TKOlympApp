@@ -237,7 +237,7 @@ fun parsePayment(text: String, profile: PaymentProfile? = null, today: LocalDate
         }
     }
     if (current.isNotEmpty()) programs += PriceProgram(currentTitle, current.toList())
-    val priceBlocks = mergePerDayPrograms(programs)
+    val priceBlocks = mergeAudienceVariants(mergePerDayPrograms(programs))
 
     // Without an explicit VS the trainer expects the birth number, so that is the default.
     val variableSymbol = vs ?: VsSource.BirthNumberFromProfile
@@ -286,6 +286,24 @@ private fun mergePerDayPrograms(programs: List<PriceProgram>): List<PriceProgram
             result.isEmpty() -> early += p.options
             else -> result[result.lastIndex] = result.last().let { it.copy(options = (it.options + p.options).distinct()) }
         }
+    }
+    return result
+}
+
+/**
+ * Club and "others" prices are price levels of one program, not separate programs: an untitled block whose prices
+ * are all audience-labeled joins the block before it when that one is audience-labeled too and they share no
+ * audience (e.g. the two lines are set apart by a blank line).
+ */
+private fun mergeAudienceVariants(programs: List<PriceProgram>): List<PriceProgram> {
+    fun labeled(p: PriceProgram) = p.options.isNotEmpty() && p.options.all { it.audience != null }
+    val result = mutableListOf<PriceProgram>()
+    for (p in programs) {
+        val prev = result.lastOrNull()
+        if (prev != null && p.title == null && labeled(p) && labeled(prev) &&
+            prev.options.map { it.audience }.intersect(p.options.map { it.audience }.toSet()).isEmpty()
+        ) result[result.lastIndex] = prev.copy(options = (prev.options + p.options).distinct())
+        else result += p
     }
     return result
 }

@@ -15,7 +15,6 @@ import com.tkolymp.tkolympapp.components.skeleton.SkeletonForm
 import com.tkolymp.tkolympapp.components.cardLineBorder
 import com.tkolymp.tkolympapp.components.surfaceCardColors
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +32,7 @@ import com.tkolymp.tkolympapp.components.Card
 import com.tkolymp.tkolympapp.components.CircularProgressIndicator
 import com.tkolymp.tkolympapp.components.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import com.tkolymp.tkolympapp.components.FilterChip
@@ -42,16 +42,13 @@ import androidx.compose.material3.MaterialTheme
 import com.tkolymp.tkolympapp.components.OutlinedTextField
 import com.tkolymp.tkolympapp.components.Scaffold
 import androidx.compose.material3.Text
-import com.tkolymp.tkolympapp.components.TopAppBar
 import androidx.compose.runtime.Composable
-import com.tkolymp.tkolympapp.util.SkeletonCrossfade
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
@@ -64,9 +61,15 @@ import com.tkolymp.shared.viewmodels.EventEditViewModel
 import com.tkolymp.tkolympapp.components.DateTimeFields
 import com.tkolymp.tkolympapp.components.ErrorBanner
 import com.tkolymp.tkolympapp.components.OptionChips
+import com.tkolymp.tkolympapp.components.OutlinedTextField
 import com.tkolymp.tkolympapp.components.RichHtmlEditor
-import com.tkolymp.tkolympapp.components.rememberRichHtmlEditorState
 import com.tkolymp.tkolympapp.components.SwitchRow
+import com.tkolymp.tkolympapp.components.TopAppBar
+import com.tkolymp.tkolympapp.components.cardLineBorder
+import com.tkolymp.tkolympapp.components.rememberRichHtmlEditorState
+import com.tkolymp.tkolympapp.components.skeleton.SkeletonForm
+import com.tkolymp.tkolympapp.components.surfaceCardColors
+import com.tkolymp.tkolympapp.util.SkeletonCrossfade
 
 internal fun ManagedEventType.label(): String {
     val s = AppStrings.current.management
@@ -258,12 +261,6 @@ fun EventEditScreen(
 
             Card(modifier = Modifier.fillMaxWidth(), colors = surfaceCardColors(), border = cardLineBorder()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedTextField(
-                        value = draft.summary,
-                        onValueChange = { v -> viewModel.updateDraft { it.copy(summary = v) } },
-                        label = { Text(strings.summary) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
                     RichHtmlEditor(state = descriptionEditor, label = strings.description, minLines = 5)
                 }
             }

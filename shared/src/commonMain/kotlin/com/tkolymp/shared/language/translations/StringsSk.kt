@@ -1052,7 +1052,6 @@ val StringsSk = Strings(
         noLocation = "Bez miesta",
         locationText = "Miesto (text)",
         capacity = "Kapacita (prázdne = neobmedzene)",
-        summary = "Krátke zhrnutie",
         description = "Popis",
         trainers = "Tréneri",
         cohorts = "Skupiny",

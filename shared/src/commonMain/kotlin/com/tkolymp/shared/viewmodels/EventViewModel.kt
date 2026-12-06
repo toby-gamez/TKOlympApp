@@ -21,6 +21,11 @@ import kotlinx.serialization.json.longOrNull
 import kotlin.time.Duration.Companion.days
 import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.shared.payments.PaymentLoader
+import com.tkolymp.shared.payments.ParsedPayment
+import com.tkolymp.shared.payments.PaymentProfile
+import com.tkolymp.shared.payments.htmlToPlainText
+import com.tkolymp.shared.payments.parsePayment
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -48,7 +53,6 @@ data class EventState(
     val imageUrl: String? = null,
     val eventType: String = "",
     val eventDescription: String = "",
-    val summary: String = "",
     val paymentQrs: List<com.tkolymp.shared.payments.QrPayment> = emptyList(),
     /** Payment details parsed from the trainer's free text; set only when there is no ready QR. */
     val paymentDraft: com.tkolymp.shared.payments.ParsedPayment? = null,
@@ -214,7 +218,6 @@ class EventViewModel(
                 else -> AppStrings.current.dialogs.noName
             }
             val eventDescription = eventObj.str("description") ?: ""
-            val summary = eventObj.str("summary") ?: ""
             val locationName = eventObj.get("location")?.asJsonObjectOrNull()?.str("name") ?: eventObj.str("locationText")
             val isVisible = eventObj.bool("isVisible") ?: false
             val isPublic = eventObj.bool("isPublic") ?: false
@@ -277,25 +280,29 @@ class EventViewModel(
             // Year-less dates in the payment text refer to the event, so the draft needs its last day.
             val eventEnd = (lastDate ?: firstDate)?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
             val payments = PaymentLoader().load(
-                qrHtml = summary + eventDescription,
-                draftHtml = summary + "\n" + eventDescription,
+                qrHtml = eventDescription,
+                draftHtml = eventDescription,
                 today = today(),
                 eventEnd = eventEnd
             )
             // Image QRs read before come straight from the cache, so a refresh shows them at once
             // instead of flashing the text draft until the images are read again.
             val cachedImageQrs = try {
-                imageQrService()?.cachedPayments(summary + eventDescription)?.let { completeImagePayments(it) }
+                imageQrService()?.cachedPayments(eventDescription)?.let { completeImagePayments(it) }
             } catch (e: CancellationException) { throw e } catch (_: Exception) { null } ?: emptyList()
 
             // A paylibo link is the trainer's own QR and always wins; an image QR replaces the draft
             // only when it is the same payment (see reconcileImageQrsWithDraft).
             val linkQrs = payments.qrs
             val textDraft = payments.draft?.let { d -> payments.profile?.let { p -> d to p } }
-            linkPaymentQrs = linkQrs
+            // The price of a QR that names none is read from the text, even when the text draft itself is not shown.
+            val priceText = parsePayment(htmlToPlainText(eventDescription), null, today(), eventEnd)
+            textPrice = priceText
+            val filledLinkQrs = com.tkolymp.shared.payments.fillAmountlessQrs(linkQrs, priceText, today())
+            linkPaymentQrs = filledLinkQrs
             textPaymentDraft = textDraft
             val (shownImageQrs, keptDraft) = com.tkolymp.shared.payments.reconcileImageQrsWithDraft(cachedImageQrs, textDraft?.first, today())
-            val paymentQrs = (linkQrs + shownImageQrs).distinct()
+            val paymentQrs = com.tkolymp.shared.payments.fillAmountlessQrs((filledLinkQrs + shownImageQrs).distinct(), priceText, today()).distinct()
 
             _state.value = _state.value.copy(
                 eventJson = ev,
@@ -309,7 +316,6 @@ class EventViewModel(
                 imageUrl = com.tkolymp.shared.utils.resolveFileUrl(eventObj.get("coverImage")?.asJsonObjectOrNull()?.str("url")),
                 eventType = type,
                 eventDescription = eventDescription,
-                summary = summary,
                 locationName = locationName,
                 isVisible = isVisible,
                 isPublic = isPublic,
@@ -349,7 +355,7 @@ class EventViewModel(
             // QR payments drawn as plain images: decoded after the event is shown, so a slow or missing
             // image never delays the screen. Only inline/trusted images are fetched here; other hosts
             // wait for the user (see loadPaymentQrsFromImages).
-            paymentImageHtml = summary + eventDescription
+            paymentImageHtml = eventDescription
             addImagePaymentQrs(ev, paymentImageHtml, allowDownload = false)
         } catch (e: CancellationException) { throw e } catch (ex: Exception) {
             _state.value = _state.value.copy(isLoading = false, error = AppError.generic(ex.message ?: AppStrings.current.errorMessages.errorLoadingEvent, ex))
@@ -377,6 +383,7 @@ class EventViewModel(
     /** Payments of the event shown, kept so image QRs found later can be merged in again. */
     private var linkPaymentQrs: List<com.tkolymp.shared.payments.QrPayment> = emptyList()
     private var textPaymentDraft: Pair<ParsedPayment, PaymentProfile>? = null
+    private var textPrice: ParsedPayment? = null
 
     private fun today() = Clock.System.todayIn(TimeZone.currentSystemDefault())
 
@@ -413,7 +420,7 @@ class EventViewModel(
         val draft = textPaymentDraft
         val (shown, keptDraft) = com.tkolymp.shared.payments.reconcileImageQrsWithDraft(fromImages, draft?.first, today())
         _state.value = _state.value.copy(
-            paymentQrs = (linkPaymentQrs + shown).distinct(),
+            paymentQrs = com.tkolymp.shared.payments.fillAmountlessQrs((linkPaymentQrs + shown).distinct(), textPrice, today()).distinct(),
             paymentDraft = keptDraft,
             paymentProfile = if (keptDraft != null) draft?.second else null
         )
@@ -501,7 +508,7 @@ class EventViewModel(
         val s = _state.value
         // Build event data from state
         val title = s.eventName.ifBlank { AppStrings.current.events.event }
-        val description = s.summary.ifBlank { s.eventDescription }.ifBlank { null }
+        val description = s.eventDescription.ifBlank { null }
         val location = s.locationName
 
         // Use first instance for time; fall back to 1-hour block starting now

@@ -1044,7 +1044,6 @@ val StringsVi = Strings(
         noLocation = "Không có địa điểm",
         locationText = "Địa điểm (văn bản)",
         capacity = "Sức chứa (để trống = không giới hạn)",
-        summary = "Tóm tắt ngắn",
         description = "Mô tả",
         trainers = "Huấn luyện viên",
         cohorts = "Nhóm",

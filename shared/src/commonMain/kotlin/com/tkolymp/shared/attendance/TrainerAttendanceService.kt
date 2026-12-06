@@ -1,0 +1,197 @@
+package com.tkolymp.shared.attendance
+
+import com.tkolymp.shared.Logger
+import com.tkolymp.shared.cache.CacheService
+import com.tkolymp.shared.graphql.GraphQlOperations
+import com.tkolymp.shared.network.IGraphQlClient
+import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import kotlin.time.Instant
+
+/** Attendance value of one registration, mirrors the API's `AttendanceType`. */
+enum class AttendanceStatus { UNKNOWN, ATTENDED, NOT_EXCUSED;
+    companion object {
+        fun parse(raw: String?): AttendanceStatus = entries.firstOrNull { it.name == raw } ?: UNKNOWN
+    }
+}
+
+/** One person whose attendance a trainer fills in; [registrationId] is the `eirId` the mutation takes. */
+data class AttendanceRow(
+    val registrationId: String,
+    val name: String,
+    val status: AttendanceStatus,
+)
+
+/** A past event the trainer trains that still has attendance to fill. */
+data class PendingAttendanceEvent(
+    val id: Long,
+    val name: String,
+    val type: String?,
+    val since: String?,
+    val until: String?,
+    val location: String?,
+    val rows: List<AttendanceRow>,
+) {
+    val pendingCount: Int get() = rows.count { it.status == AttendanceStatus.UNKNOWN }
+
+    /** Only lessons get the bulk "everyone attended" action; group events, camps etc. are filled per person. */
+    val isLesson: Boolean get() = type == "LESSON"
+}
+
+interface ITrainerAttendanceService {
+    /**
+     * Past, non-cancelled events trained by any of [trainerPersonIds] in [sinceIso, untilIso) that still have
+     * at least one registration with unknown attendance, newest first.
+     */
+    suspend fun fetchPendingEvents(
+        trainerPersonIds: Collection<String>,
+        sinceIso: String,
+        untilIso: String,
+        now: Instant,
+        forceRefresh: Boolean = false
+    ): List<PendingAttendanceEvent>
+
+    /** Sets the attendance of one registration; throws when the server rejects it. */
+    suspend fun setAttendance(registrationId: String, status: AttendanceStatus)
+}
+
+class TrainerAttendanceService(
+    private val client: IGraphQlClient,
+    private val cache: CacheService,
+) : ITrainerAttendanceService {
+
+    override suspend fun fetchPendingEvents(
+        trainerPersonIds: Collection<String>,
+        sinceIso: String,
+        untilIso: String,
+        now: Instant,
+        forceRefresh: Boolean
+    ): List<PendingAttendanceEvent> {
+        if (trainerPersonIds.isEmpty()) return emptyList()
+        val ids = trainerPersonIds.sorted()
+        val cacheKey = "$CACHE_PREFIX${ids.joinToString(",")}_${sinceIso}_$untilIso"
+        if (!forceRefresh) {
+            try {
+                cache.get<List<PendingAttendanceEvent>>(cacheKey)?.let { return it }
+            } catch (e: CancellationException) { throw e } catch (_: Exception) {}
+        }
+
+        val all = mutableListOf<JsonObject>()
+        var offset = 0
+        while (true) {
+            val variables = buildJsonObject {
+                put("condition", buildJsonObject {
+                    put("overlaps", buildJsonObject {
+                        put("start", JsonPrimitive(sinceIso))
+                        put("end", JsonPrimitive(untilIso))
+                    })
+                    put("isCancelled", JsonPrimitive(false))
+                })
+                put("calendarFilter", buildJsonObject {
+                    put("trainerIds", buildJsonArray { ids.forEach { id -> add(id.toLongOrNull()?.let(::JsonPrimitive) ?: JsonPrimitive(id)) } })
+                })
+                put("first", JsonPrimitive(PAGE_SIZE))
+                put("offset", JsonPrimitive(offset))
+            }
+            val page = TrainerAttendanceParser.eventObjects(client.post(GraphQlOperations.TrainerAttendanceEvents, variables))
+            all += page
+            if (page.size < PAGE_SIZE || offset >= MAX_EVENTS) break
+            offset += PAGE_SIZE
+        }
+
+        val result = TrainerAttendanceParser.parsePending(all, now)
+        Logger.d("TrainerAttendanceService", "fetchPendingEvents: ${all.size} events, ${result.size} pending")
+        try { cache.put(cacheKey, result) } catch (e: CancellationException) { throw e } catch (_: Exception) {}
+        return result
+    }
+
+    override suspend fun setAttendance(registrationId: String, status: AttendanceStatus) {
+        val variables = buildJsonObject {
+            put("input", buildJsonObject {
+                put("eirId", registrationId.toLongOrNull()?.let(::JsonPrimitive) ?: JsonPrimitive(registrationId))
+                put("status", JsonPrimitive(status.name))
+            })
+        }
+        val resp = client.post(GraphQlOperations.UpdateAttendance, variables)
+        val result = ((resp as? JsonObject)?.get("data") as? JsonObject)
+            ?.let { it["updateAttendance"] as? JsonObject }
+            ?.let { it["result"] as? JsonObject }
+            ?: throw IllegalStateException("updateAttendance returned no result")
+        val saved = (result["status"] as? JsonPrimitive)?.contentOrNull
+        if (saved != status.name) throw IllegalStateException("updateAttendance saved $saved instead of ${status.name}")
+        try { cache.invalidatePrefix(CACHE_PREFIX) } catch (e: CancellationException) { throw e } catch (_: Exception) {}
+    }
+
+    companion object {
+        const val CACHE_PREFIX = "trainer_attendance_"
+        private const val PAGE_SIZE = 200
+        private const val MAX_EVENTS = 2000
+    }
+}
+
+/** Pure parsing of the TrainerAttendanceEvents response, kept separate for unit tests. */
+object TrainerAttendanceParser {
+
+    private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
+    private fun JsonObject.obj(key: String): JsonObject? = this[key] as? JsonObject
+
+    fun eventObjects(resp: JsonElement): List<JsonObject> =
+        ((((resp as? JsonObject)?.get("data") as? JsonObject)?.get("eventsList")) as? JsonArray)
+            ?.mapNotNull { it as? JsonObject }
+            .orEmpty()
+
+    private fun fullName(first: String?, last: String?) = listOfNotNull(first, last).filter { it.isNotBlank() }.joinToString(" ")
+
+    private fun registrationName(r: JsonObject): String {
+        r.obj("person")?.let { p -> fullName(p.str("firstName"), p.str("lastName")).takeIf { it.isNotBlank() }?.let { return it } }
+        r.obj("couple")?.let { c ->
+            val man = c.obj("man")?.let { fullName(it.str("firstName"), it.str("lastName")) }.orEmpty()
+            val woman = c.obj("woman")?.let { fullName(it.str("firstName"), it.str("lastName")) }.orEmpty()
+            listOf(man, woman).filter { it.isNotBlank() }.joinToString(" – ").takeIf { it.isNotBlank() }?.let { return it }
+        }
+        return "?"
+    }
+
+    /**
+     * Attendance is kept on leaf registrations: a couple's registration has per-person children, and only
+     * those children carry a meaningful status. Cancelled registrations are skipped.
+     */
+    fun rowsOf(event: JsonObject): List<AttendanceRow> {
+        val regs = (event["registrationsList"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+        val parentIds = regs.mapNotNull { it.str("parentRegistrationId") }.toSet()
+        return regs
+            .filter { it.str("registrationStatus") != "CANCELLED" }
+            .filter { r -> r.str("id")?.let { it !in parentIds } == true }
+            .map { r -> AttendanceRow(r.str("id")!!, registrationName(r), AttendanceStatus.parse(r.str("status"))) }
+            .sortedBy { it.name }
+    }
+
+    fun parsePending(events: List<JsonObject>, now: Instant): List<PendingAttendanceEvent> = events.mapNotNull { e ->
+        val id = e.str("id")?.toLongOrNull() ?: return@mapNotNull null
+        if (e.str("isCancelled") == "true") return@mapNotNull null
+        val until = e.str("until")
+        val ended = until?.let { runCatching { Instant.parse(it) }.getOrNull() }?.let { it <= now } ?: false
+        if (!ended) return@mapNotNull null
+        val unknownStat = (e.obj("stats")?.get("unknown") as? JsonPrimitive)?.intOrNull
+        if (unknownStat == 0) return@mapNotNull null
+        val rows = rowsOf(e)
+        if (rows.none { it.status == AttendanceStatus.UNKNOWN }) return@mapNotNull null
+        PendingAttendanceEvent(
+            id = id,
+            name = e.str("name")?.takeIf { it.isNotBlank() } ?: "",
+            type = e.str("type"),
+            since = e.str("since"),
+            until = until,
+            location = e.obj("location")?.str("name") ?: e.str("locationText")?.takeIf { it.isNotBlank() },
+            rows = rows,
+        )
+    }.sortedByDescending { it.since }
+}
