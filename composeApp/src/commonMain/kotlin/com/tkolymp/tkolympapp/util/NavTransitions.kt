@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.compose.DefaultNavTransitions
 import com.tkolymp.tkolympapp.ui.theme.isAppleStyle
 
 /*
@@ -70,3 +71,24 @@ fun NavScope.tabExit(): ExitTransition =
 /** Tab root revealed by back from a pushed screen. iOS: the normal pop; Android: the fade it always had. */
 fun NavScope.tabPopEnter(): EnterTransition =
     if (isAppleStyle) popEnter() else fadeIn(tween(300))
+
+/*
+ * Predictive back (Navigation 2.10+). Destinations don't fall back to their popEnter/popExit during the
+ * gesture, only to the NavHost-level predictivePop* transitions, whose default is a shrinking
+ * "scale + reveal". On Android we route the gesture through the same transitions as a normal back; the
+ * library drives them with the gesture progress. iOS keeps the library's own gesture transitions.
+ */
+
+/** Screen revealed by the predictive back gesture. [swipeEdge] is only used by the iOS defaults. */
+fun NavScope.predictivePopEnter(swipeEdge: Int): EnterTransition = when {
+    isAppleStyle -> DefaultNavTransitions.predictivePopEnterTransition.invoke(this, swipeEdge)
+    targetState.isTabRoot() -> tabPopEnter()
+    else -> popEnter()
+}
+
+/** Screen leaving through the predictive back gesture. */
+fun NavScope.predictivePopExit(swipeEdge: Int): ExitTransition = when {
+    isAppleStyle -> DefaultNavTransitions.predictivePopExitTransition.invoke(this, swipeEdge)
+    initialState.isTabRoot() -> tabExit()
+    else -> popExit()
+}
