@@ -1025,6 +1025,7 @@ val StringsEn = Strings(
         allFilledHint = "Events of this season you train will appear here once they end.",
         saveFailed = "Some attendance could not be saved",
         untitledEvent = "Lesson",
+        attended = "Present",
     ),
     management = ManagementStrings(
         trainerMode = "Trainer mode",

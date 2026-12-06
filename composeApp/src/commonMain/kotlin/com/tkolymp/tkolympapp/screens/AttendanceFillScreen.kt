@@ -61,7 +61,7 @@ fun AttendanceFillScreen(
     onOpenEvent: (Long) -> Unit,
     bottomPadding: Dp = 0.dp
 ) {
-    val viewModel = viewModel<TrainerAttendanceViewModel>()
+    val viewModel = viewModel { TrainerAttendanceViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }

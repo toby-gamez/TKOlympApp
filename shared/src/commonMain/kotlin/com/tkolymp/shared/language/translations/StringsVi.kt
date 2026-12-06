@@ -1009,6 +1009,7 @@ val StringsVi = Strings(
         allFilledHint = "Các buổi bạn dạy trong mùa này sẽ hiện ở đây sau khi kết thúc.",
         saveFailed = "Không thể lưu một số điểm danh",
         untitledEvent = "Buổi học",
+        attended = "Có mặt",
     ),
     management = ManagementStrings(
         trainerMode = "Chế độ huấn luyện viên",

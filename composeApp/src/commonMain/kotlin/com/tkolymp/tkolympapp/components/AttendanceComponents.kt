@@ -1,6 +1,7 @@
 package com.tkolymp.tkolympapp.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -150,6 +151,9 @@ fun AttendanceEventCard(
     }
 }
 
+/** Below this width the two status chips would leave the name only a few letters, so it gets its own line. */
+private val PersonRowSingleLineMinWidth = 520.dp
+
 @Composable
 private fun AttendancePersonRow(
     row: AttendanceRow,
@@ -157,44 +161,74 @@ private fun AttendancePersonRow(
     onSetStatus: (AttendanceStatus) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val stats = AppStrings.current.stats
-    Row(
-        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = Spacing.default),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.small)
-    ) {
-        Text(
-            row.name,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (row.status == AttendanceStatus.UNKNOWN) FontWeight.SemiBold else FontWeight.Normal,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (isSaving) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-        FilterChip(
-            selected = row.status == AttendanceStatus.ATTENDED,
-            onClick = { onSetStatus(AttendanceStatus.ATTENDED) },
-            label = { Text(stats.attendanceAttended) },
-            leadingIcon = { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp)) },
-            colors = FilterChipDefaults.filterChipColors(
-                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val name: @Composable (Modifier) -> Unit = { m ->
+            Text(
+                row.name,
+                modifier = m,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (row.status == AttendanceStatus.UNKNOWN) FontWeight.SemiBold else FontWeight.Normal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-        )
-        FilterChip(
-            selected = row.status == AttendanceStatus.NOT_EXCUSED,
-            onClick = { onSetStatus(AttendanceStatus.NOT_EXCUSED) },
-            label = { Text(stats.attendanceNotExcused) },
-            leadingIcon = { Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(16.dp)) },
-            colors = FilterChipDefaults.filterChipColors(
-                selectedContainerColor = MaterialTheme.colorScheme.errorContainer,
-                selectedLabelColor = MaterialTheme.colorScheme.onErrorContainer,
-                selectedLeadingIconColor = MaterialTheme.colorScheme.onErrorContainer
-            )
-        )
+        }
+        if (maxWidth >= PersonRowSingleLineMinWidth) {
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = Spacing.default),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.small)
+            ) {
+                name(Modifier.weight(1f))
+                if (isSaving) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                AttendanceStatusChips(row.status, onSetStatus)
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.default, vertical = Spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                    name(Modifier.weight(1f, fill = false))
+                    if (isSaving) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                    AttendanceStatusChips(row.status, onSetStatus, chipModifier = Modifier.weight(1f))
+                }
+            }
+        }
     }
+}
+
+@Composable
+private fun AttendanceStatusChips(
+    status: AttendanceStatus,
+    onSetStatus: (AttendanceStatus) -> Unit,
+    chipModifier: Modifier = Modifier
+) {
+    FilterChip(
+        selected = status == AttendanceStatus.ATTENDED,
+        onClick = { onSetStatus(AttendanceStatus.ATTENDED) },
+        label = { Text(AppStrings.current.attendanceFill.attended) },
+        leadingIcon = { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp)) },
+        modifier = chipModifier,
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
+        )
+    )
+    FilterChip(
+        selected = status == AttendanceStatus.NOT_EXCUSED,
+        onClick = { onSetStatus(AttendanceStatus.NOT_EXCUSED) },
+        label = { Text(AppStrings.current.stats.attendanceNotExcused) },
+        leadingIcon = { Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(16.dp)) },
+        modifier = chipModifier,
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.errorContainer,
+            selectedLabelColor = MaterialTheme.colorScheme.onErrorContainer,
+            selectedLeadingIconColor = MaterialTheme.colorScheme.onErrorContainer
+        )
+    )
 }
 
 private val previewEvent = PendingAttendanceEvent(
@@ -227,5 +261,17 @@ private fun AttendanceEventCardPreviewLight() {
 @Preview(name = "AttendanceEventCard — Dark")
 @Composable
 private fun AttendanceEventCardPreviewDark() {
+    AppTheme(darkTheme = true) { AttendanceEventCard(previewEvent, emptySet(), { _, _ -> }, {}, {}) }
+}
+
+@Preview(name = "AttendanceEventCard — phone width, Light", widthDp = 360)
+@Composable
+private fun AttendanceEventCardNarrowPreviewLight() {
+    AppTheme(darkTheme = false) { AttendanceEventCard(previewEvent, setOf("1"), { _, _ -> }, {}, {}) }
+}
+
+@Preview(name = "AttendanceEventCard — phone width, Dark", widthDp = 360)
+@Composable
+private fun AttendanceEventCardNarrowPreviewDark() {
     AppTheme(darkTheme = true) { AttendanceEventCard(previewEvent, emptySet(), { _, _ -> }, {}, {}) }
 }

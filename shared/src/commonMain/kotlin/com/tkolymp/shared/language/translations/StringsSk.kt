@@ -1017,6 +1017,7 @@ val StringsSk = Strings(
         allFilledHint = "Akcie tejto sezóny, ktoré trénuješ, sa tu objavia po ich skončení.",
         saveFailed = "Časť dochádzky sa nepodarilo uložiť",
         untitledEvent = "Lekcia",
+        attended = "Prítomný",
     ),
     management = ManagementStrings(
         trainerMode = "Trénerský režim",

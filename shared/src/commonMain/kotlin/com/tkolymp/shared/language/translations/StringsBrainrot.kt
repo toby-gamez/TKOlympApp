@@ -1010,6 +1010,7 @@ val StringsBrainrot = Strings(
         allFilledHint = "Your season's sessions pop up here once they wrap.",
         saveFailed = "Some attendance didn't save, L",
         untitledEvent = "Lesson",
+        attended = "Pulled up",
     ),
     management = ManagementStrings(
         trainerMode = "Coach mode fr",

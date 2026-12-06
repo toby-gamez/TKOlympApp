@@ -1016,6 +1016,7 @@ val StringsSl = Strings(
         allFilledHint = "Dogodki te sezone, ki jih treniraš, se bodo tukaj pojavili po koncu.",
         saveFailed = "Dela prisotnosti ni bilo mogoče shraniti",
         untitledEvent = "Lekcija",
+        attended = "Prisoten",
     ),
     management = ManagementStrings(
         trainerMode = "Trenerski način",

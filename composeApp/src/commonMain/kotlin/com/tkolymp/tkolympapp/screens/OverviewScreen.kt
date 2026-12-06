@@ -162,7 +162,7 @@ fun OverviewScreen(
         val state by viewModel.state.collectAsStateWithLifecycle()
         val scope = rememberCoroutineScope()
 
-        val attendanceViewModel = viewModel<TrainerAttendanceViewModel>()
+        val attendanceViewModel = viewModel { TrainerAttendanceViewModel() }
         val attendance by attendanceViewModel.state.collectAsStateWithLifecycle()
 
         LaunchedEffect(Unit) {
@@ -193,6 +193,16 @@ fun OverviewScreen(
             if (state.campsMapByDay.isNotEmpty() || state.isLoading) add("camps")
             if (state.nearestCompetition != null || state.isCompetitionLoading) add("competition")
             if (state.upcomingBirthdays.isNotEmpty()) add("birthdays")
+        }
+
+        // The banner usually arrives after the first layout. The list keeps its current first item in place when an
+        // item is inserted above it, which would leave the banner just above the screen; unless the user has
+        // already scrolled, go back to the top so it is seen.
+        val showAttendance = "attendance" in sectionKeys
+        LaunchedEffect(showAttendance) {
+            if (showAttendance && listState.firstVisibleItemIndex <= 1 && listState.firstVisibleItemScrollOffset == 0) {
+                listState.scrollToItem(0)
+            }
         }
 
         // Always-fresh bounds per section — updated unconditionally by onGloballyPositioned

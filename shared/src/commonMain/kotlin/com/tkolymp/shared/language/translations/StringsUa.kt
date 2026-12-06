@@ -1017,6 +1017,7 @@ val StringsUa = Strings(
         allFilledHint = "Події цього сезону, які ви тренуєте, з'являться тут після завершення.",
         saveFailed = "Частину відвідуваності не вдалося зберегти",
         untitledEvent = "Урок",
+        attended = "Присутній",
     ),
     management = ManagementStrings(
         trainerMode = "Режим тренера",

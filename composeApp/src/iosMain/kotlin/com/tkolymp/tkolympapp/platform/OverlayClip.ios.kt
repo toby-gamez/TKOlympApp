@@ -6,7 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import com.tkolymp.tkolympapp.components.LocalOverlayBounds
 import com.tkolymp.tkolympapp.components.OverlayBounds
@@ -35,16 +35,20 @@ internal class OverlayClip {
     @OptIn(ExperimentalForeignApi::class)
     fun update(coordinates: LayoutCoordinates, density: Float, bars: OverlayBounds?) {
         val view = view ?: return
-        val origin = coordinates.positionInWindow()
         val shown = coordinates.boundsInWindow().let {
             if (bars == null) it
             else it.copy(top = maxOf(it.top, bars.top), bottom = minOf(it.bottom, bars.bottom))
         }
         val width = coordinates.size.width / density
         val height = coordinates.size.height / density
+        // The window rect includes any scale above the control (the sheet draws its content at ~0.96 at the medium
+        // detent), but the mask is in the view's own, unscaled points: map the rect back to local coordinates first,
+        // or the mask comes out short and cuts the control's right edge.
+        val topLeft = coordinates.windowToLocal(Offset(shown.left, shown.top))
+        val bottomRight = coordinates.windowToLocal(Offset(shown.right, shown.bottom))
         val visible = listOf(
-            (shown.left - origin.x) / density, (shown.top - origin.y) / density,
-            shown.width / density, shown.height / density
+            topLeft.x / density, topLeft.y / density,
+            (bottomRight.x - topLeft.x) / density, (bottomRight.y - topLeft.y) / density
         )
         if (visible == applied) return
         applied = visible
