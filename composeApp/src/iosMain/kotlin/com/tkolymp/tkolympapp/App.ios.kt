@@ -8,12 +8,26 @@ import com.tkolymp.shared.ServiceLocator
 import com.tkolymp.shared.appearance.AppearanceSettings
 import com.tkolymp.tkolympapp.platform.applyThemeToWindows
 import com.tkolymp.tkolympapp.platform.clearImageCaches
+import com.tkolymp.tkolympapp.widget.WidgetSync
 import platform.Foundation.NSBundle
+import platform.Foundation.NSNotificationCenter
+import platform.Foundation.NSOperationQueue
+import platform.UIKit.UIApplicationDidEnterBackgroundNotification
 
 @Composable
 fun App() {
     val themeMode by AppearanceSettings.themeMode.collectAsStateWithLifecycle()
     LaunchedEffect(themeMode) { applyThemeToWindows(themeMode) }
+
+    // Home-screen widgets read a snapshot the app writes: refresh it once the services are up and
+    // whenever the app goes to the background (the usual moment someone then looks at the home screen).
+    LaunchedEffect(Unit) {
+        while (!ServiceLocator.isInitialized) kotlinx.coroutines.delay(100)
+        WidgetSync.refresh()
+        NSNotificationCenter.defaultCenter.addObserverForName(
+            UIApplicationDidEnterBackgroundNotification, null, NSOperationQueue.mainQueue
+        ) { _ -> WidgetSync.refresh() }
+    }
 
     AppContent(
         platformInit = {
@@ -25,7 +39,7 @@ fun App() {
                 // Coil lives in this module, so its caches join the logout cleanup here.
                 val deleteFiles = ServiceLocator.localFilesCleaner
                 ServiceLocator.localFilesCleaner = {
-                    try { deleteFiles?.invoke() } finally { clearImageCaches() }
+                    try { deleteFiles?.invoke() } finally { clearImageCaches(); WidgetSync.clear() }
                 }
             }
         }

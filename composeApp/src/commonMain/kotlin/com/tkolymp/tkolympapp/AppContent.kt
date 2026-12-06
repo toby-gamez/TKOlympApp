@@ -323,7 +323,13 @@ fun AppContent(
                 }
             }
 
-            LaunchedEffect(loggedIn, navReady) {
+            // iOS widget taps while the app is running (or before the UI was up).
+            val runtimeDeepLink by DeepLinks.pending.collectAsStateWithLifecycle()
+            LaunchedEffect(runtimeDeepLink) {
+                if (runtimeDeepLink != null) pendingInitialRoute = DeepLinks.consume()
+            }
+
+            LaunchedEffect(loggedIn, navReady, pendingInitialRoute) {
                 val route = pendingInitialRoute
                 if (loggedIn == true && navReady && route != null) {
                     pendingInitialRoute = null

@@ -1,0 +1,227 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%lld" : {
+
+    },
+    "Birthdays" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Narozeniny"
+          }
+        }
+      }
+    },
+    "Board" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nástěnka"
+          }
+        }
+      }
+    },
+    "Calendar" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalendář"
+          }
+        }
+      }
+    },
+    "Choose up to 5 shortcuts." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyberte až 5 zkratek."
+          }
+        }
+      }
+    },
+    "Club members' birthdays in the next 30 days." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Narozeniny členů klubu v příštích 30 dnech."
+          }
+        }
+      }
+    },
+    "Competitions" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soutěže"
+          }
+        }
+      }
+    },
+    "Configure Toolbox" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastavit Nástroje"
+          }
+        }
+      }
+    },
+    "Events" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soustředění"
+          }
+        }
+      }
+    },
+    "My Nearest Event" : {
+
+    },
+    "My Next Training" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nejbližší trénink"
+          }
+        }
+      }
+    },
+    "My Trainings" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moje tréninky"
+          }
+        }
+      }
+    },
+    "My upcoming trainings and events for the next 14 days." : {
+
+    },
+    "My upcoming trainings for the next 14 days." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moje nadcházející tréninky na příštích 14 dní."
+          }
+        }
+      }
+    },
+    "Nearest Competition" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nejbližší soutěž"
+          }
+        }
+      }
+    },
+    "Overview" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přehled"
+          }
+        }
+      }
+    },
+    "Profile" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil"
+          }
+        }
+      }
+    },
+    "Shortcut" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zkratka"
+          }
+        }
+      }
+    },
+    "Shortcuts" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zkratky"
+          }
+        }
+      }
+    },
+    "Shortcuts to parts of the app." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zkratky do částí aplikace."
+          }
+        }
+      }
+    },
+    "Show labels" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazit popisky"
+          }
+        }
+      }
+    },
+    "The club's nearest competition, with a countdown." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nejbližší soutěž klubu a odpočet."
+          }
+        }
+      }
+    },
+    "The next day with my trainings, with a countdown." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nejbližší den s mými tréninky a odpočet."
+          }
+        }
+      }
+    },
+    "Toolbox" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nástroje"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -6,7 +6,36 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		A1B2C3D4E5F6071829304A0C /* TKOlympWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829304A01 /* TKOlympWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A1B2C3D4E5F6071829304A0E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2C543B5817AD28F086E4BFD5 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A1B2C3D4E5F6071829304A04;
+			remoteInfo = TKOlympWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A1B2C3D4E5F6071829304A0B /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A1B2C3D4E5F6071829304A0C /* TKOlympWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		A1B2C3D4E5F6071829304A01 /* TKOlympWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TKOlympWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		58F428968770ACA12DAEB152 /* TK Olymp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "TK Olymp.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -17,6 +46,13 @@
 				Info.plist,
 			);
 			target = 7081FFF7D6E34C0F78D1CD78 /* iosApp */;
+		};
+		A1B2C3D4E5F6071829304A03 /* Exceptions for "TKOlympWidgets" folder in "TKOlympWidgets" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = A1B2C3D4E5F6071829304A04 /* TKOlympWidgets */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -34,10 +70,25 @@
 			path = iosApp;
 			sourceTree = "<group>";
 		};
+		A1B2C3D4E5F6071829304A02 /* TKOlympWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A1B2C3D4E5F6071829304A03 /* Exceptions for "TKOlympWidgets" folder in "TKOlympWidgets" target */,
+			);
+			path = TKOlympWidgets;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		1555E57A030222766FC3B52E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1B2C3D4E5F6071829304A06 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -52,6 +103,7 @@
 			children = (
 				70DCB34F0E96D63F3EDA9467 /* Configuration */,
 				8E2112D62A7777243E65E04A /* iosApp */,
+				A1B2C3D4E5F6071829304A02 /* TKOlympWidgets */,
 				D8F69465F658990C4CE09F10 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -60,6 +112,7 @@
 			isa = PBXGroup;
 			children = (
 				58F428968770ACA12DAEB152 /* TK Olymp.app */,
+				A1B2C3D4E5F6071829304A01 /* TKOlympWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -76,10 +129,12 @@
 				6C976418A06F81E18215815B /* Sources */,
 				1555E57A030222766FC3B52E /* Frameworks */,
 				2B65D0C1396DA8B211EBE924 /* Resources */,
+				A1B2C3D4E5F6071829304A0B /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				A1B2C3D4E5F6071829304A0D /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				8E2112D62A7777243E65E04A /* iosApp */,
@@ -90,6 +145,28 @@
 			productName = iosApp;
 			productReference = 58F428968770ACA12DAEB152 /* TK Olymp.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A1B2C3D4E5F6071829304A04 /* TKOlympWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1B2C3D4E5F6071829304A08 /* Build configuration list for PBXNativeTarget "TKOlympWidgets" */;
+			buildPhases = (
+				A1B2C3D4E5F6071829304A05 /* Sources */,
+				A1B2C3D4E5F6071829304A06 /* Frameworks */,
+				A1B2C3D4E5F6071829304A07 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A1B2C3D4E5F6071829304A02 /* TKOlympWidgets */,
+			);
+			name = TKOlympWidgets;
+			packageProductDependencies = (
+			);
+			productName = TKOlympWidgets;
+			productReference = A1B2C3D4E5F6071829304A01 /* TKOlympWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -102,6 +179,9 @@
 				LastUpgradeCheck = 1620;
 				TargetAttributes = {
 					7081FFF7D6E34C0F78D1CD78 = {
+						CreatedOnToolsVersion = 16.2;
+					};
+					A1B2C3D4E5F6071829304A04 = {
 						CreatedOnToolsVersion = 16.2;
 					};
 				};
@@ -127,12 +207,20 @@
 			projectRoot = "";
 			targets = (
 				7081FFF7D6E34C0F78D1CD78 /* iosApp */,
+				A1B2C3D4E5F6071829304A04 /* TKOlympWidgets */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		2B65D0C1396DA8B211EBE924 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1B2C3D4E5F6071829304A07 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -190,7 +278,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1B2C3D4E5F6071829304A05 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A1B2C3D4E5F6071829304A0D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A1B2C3D4E5F6071829304A04 /* TKOlympWidgets */;
+			targetProxy = A1B2C3D4E5F6071829304A0E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		288A1B8B91F2309AA510432E /* Release */ = {
@@ -199,6 +302,7 @@
 				ARCHS = arm64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = iosApp/iosApp.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_ASSET_PATHS = "\"iosApp/Preview Content\"";
@@ -294,6 +398,7 @@
 				ARCHS = arm64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = iosApp/iosApp.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_ASSET_PATHS = "\"iosApp/Preview Content\"";
@@ -376,6 +481,59 @@
 			};
 			name = Release;
 		};
+		A1B2C3D4E5F6071829304A09 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
+				CODE_SIGN_ENTITLEMENTS = TKOlympWidgets/TKOlympWidgets.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "${TEAM_ID}";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TKOlympWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "TK Olymp";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(inherited).widgets";
+				PRODUCT_NAME = TKOlympWidgets;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+			};
+			name = Debug;
+		};
+		A1B2C3D4E5F6071829304A0A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
+				CODE_SIGN_ENTITLEMENTS = TKOlympWidgets/TKOlympWidgets.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "${TEAM_ID}";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TKOlympWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "TK Olymp";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(inherited).widgets";
+				PRODUCT_NAME = TKOlympWidgets;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -393,6 +551,15 @@
 			buildConfigurations = (
 				AF97F70EBA45C6E1372B7573 /* Debug */,
 				288A1B8B91F2309AA510432E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1B2C3D4E5F6071829304A08 /* Build configuration list for PBXNativeTarget "TKOlympWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1B2C3D4E5F6071829304A09 /* Debug */,
+				A1B2C3D4E5F6071829304A0A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

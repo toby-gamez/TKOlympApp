@@ -11,6 +11,19 @@
 	<key>TENANT_ID</key>
 	<string>1</string>
 
+	<!-- Home-screen widget taps open tkolymp://open?route=… -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.tkolymp.tkolympapp.widget</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>tkolymp</string>
+			</array>
+		</dict>
+	</array>
+
 	<!-- Privacy usage descriptions (required by App Store Review) -->
 	<key>NSCalendarsWriteOnlyAccessDescription</key>
 	<string>TK Olymp přidává tréninky a události přímo do vašeho kalendáře.</string>
