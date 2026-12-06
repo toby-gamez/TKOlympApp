@@ -53,7 +53,8 @@ class LoginViewModel(
             val ok = authService.login(_state.value.username, _state.value.password)
             if (!ok) {
                 val msg = AppStrings.current.errorMessages.errorLogin
-                _state.value = _state.value.copy(isLoading = false, error = AppError.generic(msg))
+                // Wrong username/password is user input, not an app bug: use the raw type so it isn't auto-reported.
+                _state.value = _state.value.copy(isLoading = false, error = AppError.Generic(msg))
                 _sideEffect.trySend(LoginSideEffect.LoginError(msg))
                 return false
             }

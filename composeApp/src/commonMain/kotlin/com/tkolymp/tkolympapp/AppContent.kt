@@ -5,6 +5,8 @@ import com.tkolymp.tkolympapp.util.pushEnter
 import com.tkolymp.tkolympapp.util.pushExit
 import com.tkolymp.tkolympapp.util.popEnter
 import com.tkolymp.tkolympapp.util.popExit
+import com.tkolymp.tkolympapp.util.predictivePopEnter
+import com.tkolymp.tkolympapp.util.predictivePopExit
 import com.tkolymp.tkolympapp.util.tabEnter
 import com.tkolymp.tkolympapp.util.tabExit
 import com.tkolymp.tkolympapp.util.tabPopEnter
@@ -508,7 +510,9 @@ fun AppNavHost(
 ) {
     NavHost(
         navController = navController,
-        startDestination = "overview"
+        startDestination = "overview",
+        predictivePopEnterTransition = { edge -> predictivePopEnter(edge) },
+        predictivePopExitTransition = { edge -> predictivePopExit(edge) }
     ) {
         composable(
             route = "overview",
