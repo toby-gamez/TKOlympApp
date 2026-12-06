@@ -202,8 +202,8 @@ object CalendarUtils {
         val tomorrow = today.plus(1, DateTimeUnit.DAY)
         
         return when (date) {
-            today -> "dnes"
-            tomorrow -> "zítra"
+            today -> AppStrings.current.timeline.today
+            tomorrow -> AppStrings.current.timeline.tomorrow
             else -> {
                 if (includeYear || date.year != today.year) {
                     "${date.day}. ${getMonthName(date.month.number)} ${date.year}"
@@ -214,26 +214,8 @@ object CalendarUtils {
         }
     }
     
-    /**
-     * Get Czech month name
-     */
-    fun getMonthName(month: Int): String {
-        return when (month) {
-            1 -> "ledna"
-            2 -> "února"
-            3 -> "března"
-            4 -> "dubna"
-            5 -> "května"
-            6 -> "června"
-            7 -> "července"
-            8 -> "srpna"
-            9 -> "září"
-            10 -> "října"
-            11 -> "listopadu"
-            12 -> "prosince"
-            else -> ""
-        }
-    }
+    /** Short month name in the current app language, for [month] in 1..12. */
+    fun getMonthName(month: Int): String = AppStrings.current.danceOrg.monthShort(month)
     
     /**
      * Format day label for multi-day view (e.g., "Po 15.3.")

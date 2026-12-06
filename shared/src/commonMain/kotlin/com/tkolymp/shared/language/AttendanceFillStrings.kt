@@ -1,0 +1,17 @@
+package com.tkolymp.shared.language
+
+/** Trainer attendance filling: the overview banner and the attendance screen. Placeholders: {n}, {date}; the banner shows the count itself next to [bannerTitle]. */
+data class AttendanceFillStrings(
+    val bannerTitle: String = "events without attendance",
+    val bannerSubtitle: String = "{n} people still unfilled · tap to fill in",
+    val screenTitle: String = "Fill in attendance",
+    val markDayAttended: String = "Everyone attended",
+    val markEventAttended: String = "All attended",
+    val confirmDayTitle: String = "Mark {n} people as attended?",
+    val confirmDayText: String = "All unfilled attendance in lessons on {date} will be set to Attended. Other events stay untouched.",
+    val pendingPeople: String = "{n} unfilled",
+    val allFilled: String = "All attendance is filled in",
+    val allFilledHint: String = "Events of this season you train will appear here once they end.",
+    val saveFailed: String = "Some attendance could not be saved",
+    val untitledEvent: String = "Lesson",
+)

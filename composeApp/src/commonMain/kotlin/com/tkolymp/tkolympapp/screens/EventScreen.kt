@@ -46,6 +46,7 @@ import com.tkolymp.tkolympapp.ui.theme.BrandLightPrimary
 import com.tkolymp.tkolympapp.ui.theme.Spacing
 import com.tkolymp.tkolympapp.components.PaymentDraftCard
 import com.tkolymp.shared.payments.layoutPaymentHtml
+import com.tkolymp.tkolympapp.components.PaymentQrImagesPrompt
 import com.tkolymp.tkolympapp.components.PayActionsStyle
 import com.tkolymp.tkolympapp.components.PaymentPayActions
 import com.tkolymp.shared.utils.fileUrl
@@ -344,17 +345,13 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
 
                                 if (showRozpisTab) DetailToggle(selectedTab, onTabSelect)
 
-                                // Shrnutí a popis
-                                if (state.summary.isNotBlank() || state.eventDescription.isNotBlank()) {
-                                    val headerText = when {
-                                        state.summary.isNotBlank() && state.eventDescription.isNotBlank() -> AppStrings.current.events.summaryAndDescription
-                                        state.summary.isNotBlank() -> AppStrings.current.events.summaryOnly
-                                        else -> AppStrings.current.events.descriptionOnly
-                                    }
+                                // Popis
+                                if (state.eventDescription.isNotBlank()) {
+                                    val headerText = AppStrings.current.events.descriptionOnly
                                     DetailSectionLabel(headerText)
                                     Column(Modifier.padding(horizontal = Spacing.default), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                                        val parts = remember(state.summary, state.eventDescription, state.paymentQrs) {
-                                            layoutPaymentHtml(listOf(state.summary, state.eventDescription), state.paymentQrs)
+                                        val parts = remember(state.eventDescription, state.paymentQrs) {
+                                            layoutPaymentHtml(listOf(state.eventDescription), state.paymentQrs)
                                         }
                                         parts.forEach { part ->
                                             if (part.html.isNotEmpty()) HtmlText(
@@ -383,6 +380,15 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
                                         }
                                     }
                                 }
+
+                                // QR obrázky z cizích webů: stáhnou se až na klepnutí (soukromí)
+                                PaymentQrImagesPrompt(
+                                    pending = state.paymentQrImagesPending,
+                                    loading = state.isLoadingPaymentQrImages,
+                                    noneFound = state.paymentQrImagesNoneFound,
+                                    onLoad = { scope.launch { viewModel.loadPaymentQrsFromImages() } },
+                                    modifier = Modifier.padding(start = Spacing.default, end = Spacing.default, top = Spacing.medium)
+                                )
 
                                 // Záložní platba: účet z volného textu trenéra, když chybí hotový QR
                                 state.paymentDraft?.let { draft ->

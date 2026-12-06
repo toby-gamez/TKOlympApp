@@ -64,6 +64,7 @@ import androidx.compose.material3.Text
 import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.AppTopBar
 import com.tkolymp.tkolympapp.components.PlatformTopBar
+import com.tkolymp.tkolympapp.components.AttendancePendingBanner
 import com.tkolymp.tkolympapp.components.CampCard
 import com.tkolymp.tkolympapp.components.InfoBanner
 import com.tkolymp.tkolympapp.components.TimelineDot
@@ -109,6 +110,7 @@ import androidx.compose.material.icons.filled.ArrowOutward
 import androidx.compose.material.icons.outlined.EventAvailable
 import com.tkolymp.shared.viewmodels.BirthdayEntry
 import com.tkolymp.shared.viewmodels.OverviewViewModel
+import com.tkolymp.shared.viewmodels.TrainerAttendanceViewModel
 import com.tkolymp.shared.viewmodels.minutesUntil
 import com.tkolymp.shared.utils.formatTimes
 import com.tkolymp.shared.event.EventInstance
@@ -143,7 +145,8 @@ fun OverviewScreen(
     onOpenPerson: (String) -> Unit = {},
     onOpenCompetitions: () -> Unit = {},
     onOpenPayments: () -> Unit = {},
-    onOpenFederationEvent: (Long) -> Unit = {}
+    onOpenFederationEvent: (Long) -> Unit = {},
+    onOpenAttendance: () -> Unit = {}
 ) {
     Scaffold(
         appleTypography = false, // Overview's design is fixed (owner rule); keep its type scale.
@@ -159,9 +162,14 @@ fun OverviewScreen(
         val state by viewModel.state.collectAsStateWithLifecycle()
         val scope = rememberCoroutineScope()
 
+        val attendanceViewModel = viewModel<TrainerAttendanceViewModel>()
+        val attendance by attendanceViewModel.state.collectAsStateWithLifecycle()
+
         LaunchedEffect(Unit) {
             viewModel.loadOverview(forceRefresh = false)
         }
+        // Re-runs on every return to Overview; the service cache is dropped after each saved attendance.
+        LaunchedEffect(Unit) { attendanceViewModel.load() }
 
         // The first time Overview is shown in this app session it always settles in, even when cached data is
         // already there; returning to it later (e.g. back from a detail screen) shows immediately instead of replaying.
@@ -178,6 +186,7 @@ fun OverviewScreen(
 
         // A category without items is not shown at all; while loading it stays so its spinner can appear.
         val sectionKeys = buildList {
+            if (attendance.isTrainer && attendance.pendingEventCount > 0) add("attendance")
             if (state.trainingSelectedDate != null || state.nextTraining != null || state.isLoading) add("trainings")
             if (state.paymentDaysUntilDue != null) add("payment")
             if (state.recentAnnouncements.isNotEmpty() || state.isLoading) add("board")
@@ -215,8 +224,11 @@ fun OverviewScreen(
 
         SwipeToReload(
             isRefreshing = state.isLoading,
-            onRefresh = { scope.launch { viewModel.loadOverview(forceRefresh = true) } },
-            modifier = Modifier.padding(top = padding.calculateTopPadding())
+            onRefresh = {
+                scope.launch { viewModel.loadOverview(forceRefresh = true) }
+                scope.launch { attendanceViewModel.load(forceRefresh = true) }
+            },
+            modifier = Modifier.padding(top = padding.calculateTopPadding(), bottom = bottomPadding)
         ) {
             LazyColumn(
                 state = listState,
@@ -227,6 +239,15 @@ fun OverviewScreen(
             ) {
 
             val announcements = state.recentAnnouncements
+
+            if ("attendance" in sectionKeys) item(key = "attendance") {
+                AttendancePendingBanner(
+                    pendingEvents = attendance.pendingEventCount,
+                    pendingPeople = attendance.pendingPeopleCount,
+                    onClick = onOpenAttendance,
+                    modifier = cozyItem().padding(start = Spacing.default, end = Spacing.default, top = Spacing.default)
+                )
+            }
 
             // Trainings section
             if ("trainings" in sectionKeys) item(key = "trainings") {

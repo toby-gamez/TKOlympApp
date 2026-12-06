@@ -159,6 +159,7 @@ suspend fun initNetworking(baseUrl: String, tenantId: String = "1") {
         feedbackService = feedbackSvc,
         changelogService = changelogSvc,
         managementService = com.tkolymp.shared.management.ManagementService(gql, cache),
+        paymentQrImageService = com.tkolymp.shared.payments.PaymentQrImageService(client, cache, tokenProvider = { storage.getToken() }),
     )
 
     ServiceLocator.init(container)

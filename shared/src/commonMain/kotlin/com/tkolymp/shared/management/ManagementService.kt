@@ -1,5 +1,7 @@
 package com.tkolymp.shared.management
 
+import com.tkolymp.shared.utils.isAdminPerson
+import com.tkolymp.shared.utils.isTrainerPerson
 import com.tkolymp.shared.graphql.GraphQlOperations
 import com.tkolymp.shared.Logger
 import com.tkolymp.shared.cache.CacheService
@@ -98,8 +100,8 @@ class ManagementService(
             ?.mapNotNull { (it as? JsonObject)?.str("id")?.toLongOrNull() }
             .orEmpty()
         val id = ids.firstOrNull() ?: throw IllegalStateException("saveEvents returned no event instance")
-        // saveEvents has no summary/description fields; set them on the created instance.
-        if (draft.summary.isNotBlank() || draft.description.isNotBlank()) {
+        // saveEvents has no description field; set it on the created instance.
+        if (draft.description.isNotBlank()) {
             client.post(ManagementGraphQl.UPDATE_EVENT_INSTANCE_MUTATION, ManagementGraphQl.updateEventVariables(id, ManagementGraphQl.textPatch(draft)))
         }
         invalidateEvents(id)
@@ -276,7 +278,6 @@ internal object ManagementGraphQl {
         isLocked = inst.obj("registrationInfo")?.bool("registrationOpen")?.not() ?: inst.bool("isLocked") ?: false,
         enableNotes = inst.bool("enableNotes") ?: false,
         isCancelled = inst.bool("isCancelled") ?: false,
-        summary = inst.str("summary").orEmpty(),
         description = inst.str("description").orEmpty(),
         trainerPersonIds = (inst["eventInstanceTrainersByInstanceIdList"] as? JsonArray).objects().mapNotNull { it.str("personId") },
         cohortIds = (inst["targetCohortsList"] as? JsonArray).objects().mapNotNull { it.str("cohortId") },
@@ -339,12 +340,10 @@ internal object ManagementGraphQl {
         put("registrationPeriod", registrationPeriod(draft.isLocked))
         put("enableNotes", draft.enableNotes)
         put("isCancelled", draft.isCancelled)
-        put("summary", draft.summary)
         put("description", draft.description)
     }
 
     fun textPatch(draft: EventDraft): JsonObject = buildJsonObject {
-        put("summary", draft.summary)
         put("description", draft.description)
     }
 

@@ -177,7 +177,8 @@ fun CalendarViewScreen(
         topBar = {
             PlatformTopBar(
                 title = if (onSwitchToBlocks != null) AppStrings.current.navigation.calendar else AppStrings.current.timeline.timeline,
-                subtitle = viewModel.getDateLabel(),
+                // Pass the collected state so the subtitle recomposes when the date/view mode changes
+                subtitle = viewModel.getDateLabel(state),
                 onBack = onBack,
                 actions = listOf(
                     BarAction(Icons.AutoMirrored.Filled.KeyboardArrowLeft, AppStrings.current.calendarView.previous) { scope.launch { viewModel.navigatePrevious() } },
@@ -245,7 +246,7 @@ fun CalendarViewScreen(
                     }
                     ViewMode.THREE_DAY, ViewMode.WEEK -> {
                         MultiDayTimelineView(
-                            dates = viewModel.getDatesInRange(),
+                            dates = viewModel.getDatesInRange(state),
                             events = state.layoutData.values.toList(),
                             onEventClick = onEventClick
                         )

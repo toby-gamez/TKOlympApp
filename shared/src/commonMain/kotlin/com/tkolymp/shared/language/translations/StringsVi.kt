@@ -3,6 +3,7 @@ package com.tkolymp.shared.language.translations
 import com.tkolymp.shared.language.AboutStrings
 import com.tkolymp.shared.language.AddressStrings
 import com.tkolymp.shared.language.AnnouncementStrings
+import com.tkolymp.shared.language.AttendanceFillStrings
 import com.tkolymp.shared.language.ManagementStrings
 import com.tkolymp.shared.language.AuthStrings
 import com.tkolymp.shared.language.BoardTabStrings
@@ -321,6 +322,11 @@ val StringsVi = Strings(
     ),
     leaderboard = LeaderboardStrings(
         leaderboardTitle = "Bảng xếp hạng",
+        scoreBreakdown = "Chi tiết điểm",
+        groupsLabel = "Nhóm",
+        openProfile = "Mở hồ sơ",
+        rankOutOf = "{rank} / {total}",
+        shareOfTotal = "{n} % tổng điểm",
     ),
     languageScreen = LanguageScreenStrings(
         selectLanguage = "Chọn ngôn ngữ ứng dụng",
@@ -390,6 +396,7 @@ val StringsVi = Strings(
         payQrSaveFailed = "Không thể lưu mã QR",
         payAccountLabel = "Tài khoản",
         payAmountLabel = "Số tiền",
+        payAmountUnknown = "Không rõ",
         payVariableSymbolLabel = "Ký hiệu biến",
         paySpecificSymbolLabel = "Ký hiệu cụ thể",
         payCopied = "Đã sao chép",
@@ -989,12 +996,19 @@ val StringsVi = Strings(
         validationError = "Vui lòng điền vào tất cả các trường.",
         privacyNotice = "Tên, e-mail và tin nhắn của bạn chỉ được gửi đến nhà phát triển ứng dụng (tobiso.com) để xử lý phản hồi này.",
     ),
-    club = com.tkolymp.shared.language.ClubStrings(
-        conflictsTitle = "Trùng lịch",
-        conflictsHint = "Các sự kiện trùng giờ của cùng một người trong 30 ngày tới",
-        conflictsEmpty = "Không có trùng lịch trong 30 ngày tới",
-        cohortCompetitions = "Giải đấu sắp tới",
-        register = "Tạo tài khoản",
+    attendanceFill = AttendanceFillStrings(
+        bannerTitle = "sự kiện chưa điểm danh",
+        bannerSubtitle = "{n} người chưa điểm danh · chạm để điền",
+        screenTitle = "Điểm danh",
+        markDayAttended = "Tất cả có mặt",
+        markEventAttended = "Tất cả có mặt",
+        confirmDayTitle = "Đánh dấu {n} người có mặt?",
+        confirmDayText = "Mọi điểm danh chưa điền của các buổi học ngày {date} sẽ được đặt là Có mặt. Các sự kiện khác giữ nguyên.",
+        pendingPeople = "{n} chưa điền",
+        allFilled = "Đã điểm danh đầy đủ",
+        allFilledHint = "Các buổi bạn dạy trong mùa này sẽ hiện ở đây sau khi kết thúc.",
+        saveFailed = "Không thể lưu một số điểm danh",
+        untitledEvent = "Buổi học",
     ),
     management = ManagementStrings(
         trainerMode = "Chế độ huấn luyện viên",
@@ -1030,7 +1044,6 @@ val StringsVi = Strings(
         noLocation = "Không có địa điểm",
         locationText = "Địa điểm (văn bản)",
         capacity = "Sức chứa (để trống = không giới hạn)",
-        summary = "Tóm tắt ngắn",
         description = "Mô tả",
         trainers = "Huấn luyện viên",
         cohorts = "Nhóm",

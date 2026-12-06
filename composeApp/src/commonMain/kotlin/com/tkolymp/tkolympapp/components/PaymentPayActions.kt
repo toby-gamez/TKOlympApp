@@ -65,10 +65,12 @@ fun PaymentPayActions(
     val fileName = "tkolymp_payment_${variableSymbol ?: specificSymbol ?: "qr"}"
     val shareQr = rememberShareImageCallback(fileBaseName = fileName, shareTitle = misc.payQrShare)
     val saveQr = rememberSaveImageToGalleryCallback(fileBaseName = fileName)
-    val amount = amountMinor?.let(::formatMinorUnits)
+    // A QR without a price stays without one: the amount is never guessed, the payer types it in the bank.
+    val knownAmountMinor = amountMinor?.takeIf { it > 0 }
+    val amount = knownAmountMinor?.let(::formatMinorUnits)
 
-    val qrBitmap = remember(bankAccount, amountMinor, currency, variableSymbol, specificSymbol, message) {
-        buildSpdPayload(bankAccount, amountMinor, currency, variableSymbol, specificSymbol, message)
+    val qrBitmap = remember(bankAccount, knownAmountMinor, currency, variableSymbol, specificSymbol, message) {
+        buildSpdPayload(bankAccount, knownAmountMinor, currency, variableSymbol, specificSymbol, message)
             ?.let { renderQrImageBitmap(it) }
     }
 
@@ -77,9 +79,9 @@ fun PaymentPayActions(
         onMessage(misc.payCopied)
     }
 
-    val details = buildList {
+    val details = buildList<Triple<String, String, String?>> {
         add(Triple(misc.payAccountLabel, bankAccount, bankAccount))
-        if (amount != null) add(Triple(misc.payAmountLabel, "$amount $currency", amount))
+        add(Triple(misc.payAmountLabel, if (amount != null) "$amount $currency" else misc.payAmountUnknown, amount))
         if (!variableSymbol.isNullOrBlank()) add(Triple(misc.payVariableSymbolLabel, variableSymbol, variableSymbol))
         if (!specificSymbol.isNullOrBlank()) add(Triple(misc.paySpecificSymbolLabel, specificSymbol, specificSymbol))
         if (!message.isNullOrBlank()) add(Triple(misc.payDraftMessageLabel, message, message))
@@ -95,7 +97,11 @@ fun PaymentPayActions(
         }
         details.forEachIndexed { index, (label, shown, copied) ->
             if (index > 0) RowDivider()
-            ProfileValueRow(label, shown, onClick = { copy(copied) }, trailingIcon = Icons.Default.ContentCopy)
+            if (copied != null) {
+                ProfileValueRow(label, shown, onClick = { copy(copied) }, trailingIcon = Icons.Default.ContentCopy)
+            } else {
+                ProfileValueRow(label, shown, valueColor = MaterialTheme.colorScheme.error)
+            }
         }
     }
     val qrBlock: @Composable () -> Unit = {
@@ -104,6 +110,8 @@ fun PaymentPayActions(
                 PaymentQrImage(bitmap = qrBitmap, size = 200.dp)
                 if (amount != null) {
                     Text("$amount $currency", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                } else {
+                    Text(misc.payAmountUnknown, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                 }
             }
         }

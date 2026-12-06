@@ -3,6 +3,7 @@ package com.tkolymp.shared.language.translations
 import com.tkolymp.shared.language.AboutStrings
 import com.tkolymp.shared.language.AddressStrings
 import com.tkolymp.shared.language.AnnouncementStrings
+import com.tkolymp.shared.language.AttendanceFillStrings
 import com.tkolymp.shared.language.ManagementStrings
 import com.tkolymp.shared.language.AuthStrings
 import com.tkolymp.shared.language.BoardTabStrings
@@ -334,6 +335,11 @@ val StringsBrainrot = Strings(
     ),
     leaderboard = LeaderboardStrings(
         leaderboardTitle = "Top G Board",
+        scoreBreakdown = "Aura breakdown",
+        groupsLabel = "Squads",
+        openProfile = "Peep profile",
+        rankOutOf = "{rank} outta {total}",
+        shareOfTotal = "{n} % of the aura",
     ),
     languageScreen = LanguageScreenStrings(
         selectLanguage = "Pick ur vibe language",
@@ -403,6 +409,7 @@ val StringsBrainrot = Strings(
         payQrSaveFailed = "QR code failed to save, L",
         payAccountLabel = "Account",
         payAmountLabel = "Amount",
+        payAmountUnknown = "Unknown fr",
         payVariableSymbolLabel = "Variable symbol (VS)",
         paySpecificSymbolLabel = "Specific symbol (SS)",
         payCopied = "Copied, fr fr",
@@ -990,12 +997,19 @@ val StringsBrainrot = Strings(
         validationError = "Fill everything out no cap.",
         privacyNotice = "Your name, e-mail and message go to the app dev (tobiso.com) just to handle this feedback, fr.",
     ),
-    club = com.tkolymp.shared.language.ClubStrings(
-        conflictsTitle = "Schedule beef",
-        conflictsHint = "Same person, two events, zero chill (next 30 days)",
-        conflictsEmpty = "No beef in the next 30 days",
-        cohortCompetitions = "Upcoming comps",
-        register = "Join the squad",
+    attendanceFill = AttendanceFillStrings(
+        bannerTitle = "events with no roll call fr",
+        bannerSubtitle = "{n} besties still unchecked · tap to lock in",
+        screenTitle = "Roll call",
+        markDayAttended = "Everyone pulled up",
+        markEventAttended = "Everyone pulled up",
+        confirmDayTitle = "Mark {n} besties as pulled up?",
+        confirmDayText = "Every unchecked lesson attendance on {date} becomes Pulled up. Other events stay as is, no cap.",
+        pendingPeople = "{n} unchecked",
+        allFilled = "Roll call is fully cooked",
+        allFilledHint = "Your season's sessions pop up here once they wrap.",
+        saveFailed = "Some attendance didn't save, L",
+        untitledEvent = "Lesson",
     ),
     management = ManagementStrings(
         trainerMode = "Coach mode fr",
@@ -1031,7 +1045,6 @@ val StringsBrainrot = Strings(
         noLocation = "No spot",
         locationText = "Spot (text)",
         capacity = "Capacity (empty = infinite aura)",
-        summary = "TL;DR",
         description = "Description",
         trainers = "Coaches",
         cohorts = "Squads",

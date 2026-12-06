@@ -3,6 +3,7 @@ package com.tkolymp.shared.language.translations
 import com.tkolymp.shared.language.AboutStrings
 import com.tkolymp.shared.language.AddressStrings
 import com.tkolymp.shared.language.AnnouncementStrings
+import com.tkolymp.shared.language.AttendanceFillStrings
 import com.tkolymp.shared.language.ManagementStrings
 import com.tkolymp.shared.language.AuthStrings
 import com.tkolymp.shared.language.BoardTabStrings
@@ -364,6 +365,11 @@ val StringsSk = Strings(
     ),
     leaderboard = LeaderboardStrings(
         leaderboardTitle = "Rebríček",
+        scoreBreakdown = "Rozpis bodov",
+        groupsLabel = "Skupiny",
+        openProfile = "Otvoriť profil",
+        rankOutOf = "{rank}. z {total}",
+        shareOfTotal = "{n} % z celku",
     ),
     languageScreen = LanguageScreenStrings(
         selectLanguage = "Vyberte jazyk aplikácie",
@@ -433,6 +439,7 @@ val StringsSk = Strings(
         payQrSaveFailed = "QR kód sa nepodarilo uložiť",
         payAccountLabel = "Účet",
         payAmountLabel = "Suma",
+        payAmountUnknown = "Neznáma",
         payVariableSymbolLabel = "Variabilný symbol",
         paySpecificSymbolLabel = "Špecifický symbol",
         payCopied = "Skopírované",
@@ -997,6 +1004,20 @@ val StringsSk = Strings(
         cohortCompetitions = "Nadchádzajúce súťaže",
         register = "Vytvoriť účet",
     ),
+    attendanceFill = AttendanceFillStrings(
+        bannerTitle = "akcií bez dochádzky",
+        bannerSubtitle = "{n} ľudí stále nevyplnených · ťukni a vyplň",
+        screenTitle = "Vyplniť dochádzku",
+        markDayAttended = "Všetci prišli",
+        markEventAttended = "Všetci prišli",
+        confirmDayTitle = "Označiť {n} ľudí ako prítomných?",
+        confirmDayText = "Všetka nevyplnená dochádzka na lekciách dňa {date} bude nastavená na Prítomný. Ostatné akcie zostanú bez zmeny.",
+        pendingPeople = "{n} nevyplnených",
+        allFilled = "Všetka dochádzka je vyplnená",
+        allFilledHint = "Akcie tejto sezóny, ktoré trénuješ, sa tu objavia po ich skončení.",
+        saveFailed = "Časť dochádzky sa nepodarilo uložiť",
+        untitledEvent = "Lekcia",
+    ),
     management = ManagementStrings(
         trainerMode = "Trénerský režim",
         adminMode = "Administrátorský režim",
@@ -1031,7 +1052,6 @@ val StringsSk = Strings(
         noLocation = "Bez miesta",
         locationText = "Miesto (text)",
         capacity = "Kapacita (prázdne = neobmedzene)",
-        summary = "Krátke zhrnutie",
         description = "Popis",
         trainers = "Tréneri",
         cohorts = "Skupiny",

@@ -3,6 +3,7 @@ package com.tkolymp.shared.language.translations
 import com.tkolymp.shared.language.AboutStrings
 import com.tkolymp.shared.language.AddressStrings
 import com.tkolymp.shared.language.AnnouncementStrings
+import com.tkolymp.shared.language.AttendanceFillStrings
 import com.tkolymp.shared.language.ManagementStrings
 import com.tkolymp.shared.language.AuthStrings
 import com.tkolymp.shared.language.BoardTabStrings
@@ -334,6 +335,11 @@ val StringsUa = Strings(
     ),
     leaderboard = LeaderboardStrings(
         leaderboardTitle = "Таблиця лідерів",
+        scoreBreakdown = "Розподіл балів",
+        groupsLabel = "Групи",
+        openProfile = "Відкрити профіль",
+        rankOutOf = "{rank} з {total}",
+        shareOfTotal = "{n} % від загалу",
     ),
     languageScreen = LanguageScreenStrings(
         selectLanguage = "Оберіть мову додатку",
@@ -403,6 +409,7 @@ val StringsUa = Strings(
         payQrSaveFailed = "Не вдалося зберегти QR-код",
         payAccountLabel = "Рахунок",
         payAmountLabel = "Сума",
+        payAmountUnknown = "Невідома",
         payVariableSymbolLabel = "Змінний символ",
         paySpecificSymbolLabel = "Специфічний символ",
         payCopied = "Скопійовано",
@@ -997,6 +1004,20 @@ val StringsUa = Strings(
         cohortCompetitions = "Найближчі змагання",
         register = "Створити обліковий запис",
     ),
+    attendanceFill = AttendanceFillStrings(
+        bannerTitle = "подій без відвідуваності",
+        bannerSubtitle = "{n} людей ще не заповнено · торкніться, щоб заповнити",
+        screenTitle = "Заповнити відвідуваність",
+        markDayAttended = "Усі були присутні",
+        markEventAttended = "Усі присутні",
+        confirmDayTitle = "Позначити {n} людей як присутніх?",
+        confirmDayText = "Уся незаповнена відвідуваність уроків за {date} буде встановлена як Присутній. Інші події не зміняться.",
+        pendingPeople = "{n} не заповнено",
+        allFilled = "Уся відвідуваність заповнена",
+        allFilledHint = "Події цього сезону, які ви тренуєте, з'являться тут після завершення.",
+        saveFailed = "Частину відвідуваності не вдалося зберегти",
+        untitledEvent = "Урок",
+    ),
     management = ManagementStrings(
         trainerMode = "Режим тренера",
         adminMode = "Режим адміністратора",
@@ -1031,7 +1052,6 @@ val StringsUa = Strings(
         noLocation = "Без місця",
         locationText = "Місце (текст)",
         capacity = "Місткість (порожньо = без обмежень)",
-        summary = "Короткий опис",
         description = "Опис",
         trainers = "Тренери",
         cohorts = "Групи",

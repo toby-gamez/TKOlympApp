@@ -123,7 +123,7 @@ internal fun parsePayliboUrl(url: String, fallbackVs: String?): QrPayment? {
 
     return QrPayment(
         account = account,
-        amountMinor = params["amount"]?.let(::parseDecimalToMinorUnits),
+        amountMinor = params["amount"]?.let(::parseDecimalToMinorUnits)?.takeIf { it > 0 },
         currency = params["currency"]?.takeIf { it.length == 3 }?.uppercase() ?: "CZK",
         specificSymbol = params["ss"]?.takeIf { it.isNotBlank() },
         variableSymbol = params["vs"]?.takeIf { it.isNotBlank() } ?: fallbackVs,
