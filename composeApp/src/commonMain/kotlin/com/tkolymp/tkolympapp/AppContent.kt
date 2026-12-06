@@ -1,5 +1,6 @@
 package com.tkolymp.tkolympapp
 
+import androidx.compose.animation.AnimatedContentTransitionScope
 import com.tkolymp.tkolympapp.util.pushEnter
 import com.tkolymp.tkolympapp.util.pushExit
 import com.tkolymp.tkolympapp.util.popEnter

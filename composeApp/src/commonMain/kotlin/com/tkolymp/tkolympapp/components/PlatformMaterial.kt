@@ -665,13 +665,14 @@ fun Slider(
         return
     }
     val track = appleFill()
+    // material3 1.13 only takes a custom thumb/track through the SliderState overload.
+    val sliderState = remember(steps, valueRange) { androidx.compose.material3.SliderState(value, steps, valueRange) }
+    sliderState.value = value
     androidx.compose.material3.Slider(
-        value = value,
+        state = sliderState,
         onValueChange = onValueChange,
         modifier = modifier,
         enabled = enabled,
-        valueRange = valueRange,
-        steps = steps,
         thumb = {
             Box(
                 Modifier
@@ -681,8 +682,8 @@ fun Slider(
             )
         },
         track = { state ->
-            val span = state.valueRange.endInclusive - state.valueRange.start
-            val fraction = if (span == 0f) 0f else ((state.value - state.valueRange.start) / span).coerceIn(0f, 1f)
+            val span = valueRange.endInclusive - valueRange.start
+            val fraction = if (span == 0f) 0f else ((state.value - valueRange.start) / span).coerceIn(0f, 1f)
             Canvas(Modifier.fillMaxWidth().height(4.dp)) {
                 val h = size.height
                 drawLine(track, center.copy(x = h / 2), center.copy(x = size.width - h / 2), strokeWidth = h, cap = StrokeCap.Round)
