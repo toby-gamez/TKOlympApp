@@ -15,6 +15,7 @@ struct TKOlympWidgetBundle: WidgetBundle {
         BoardControl()
         PaymentsControl()
         CstsIdControl()
+        LiveTrainingActivityWidget()
     }
 }
 

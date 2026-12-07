@@ -24,6 +24,10 @@
 		</dict>
 	</array>
 
+	<!-- Live training status on the Lock Screen and in the Dynamic Island (TKOlympWidgets/LiveTrainingActivity.swift) -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+
 	<!-- Privacy usage descriptions (required by App Store Review) -->
 	<key>NSCalendarsWriteOnlyAccessDescription</key>
 	<string>TK Olymp přidává tréninky a události přímo do vašeho kalendáře.</string>
