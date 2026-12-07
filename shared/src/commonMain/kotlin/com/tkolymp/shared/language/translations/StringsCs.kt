@@ -103,6 +103,7 @@ val StringsCs = Strings(
         moveDown = "Posunout dolů",
         remove = "Odebrat",
         add = "Přidat",
+        openInWeb = "Otevřít na webu",
     ),
     auth = AuthStrings(
         emailOrUsername = "Email nebo uživatelské jméno",
