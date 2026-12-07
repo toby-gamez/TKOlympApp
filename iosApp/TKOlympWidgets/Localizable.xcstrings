@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ %@%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@%3$@"
+          }
+        }
+      }
+    },
     "%lld" : {
 
     },
@@ -94,6 +104,16 @@
         }
       }
     },
+    "My next training on the Lock Screen." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Můj další trénink na zamčené obrazovce."
+          }
+        }
+      }
+    },
     "My Trainings" : {
       "localizations" : {
         "cs" : {
@@ -120,6 +140,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nejbližší soutěž"
+          }
+        }
+      }
+    },
+    "Next Training" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Další trénink"
           }
         }
       }

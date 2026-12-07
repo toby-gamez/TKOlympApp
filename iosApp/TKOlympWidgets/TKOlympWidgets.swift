@@ -9,6 +9,7 @@ struct TKOlympWidgetBundle: WidgetBundle {
         BirthdaysWidget()
         NextCompetitionWidget()
         ToolboxWidget()
+        LockScreenNextTrainingWidget()
     }
 }
 
