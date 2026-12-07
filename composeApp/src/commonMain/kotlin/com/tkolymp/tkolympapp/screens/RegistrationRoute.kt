@@ -119,7 +119,7 @@ fun RegistrationRoute(
                     onClose = onClose,
                     onRegister = { regs ->
                         val r = regs.first()
-                        val iid = eventId ?: throw Exception("Missing instance ID")
+                        val iid = eventId ?: throw Exception(AppStrings.current.errorMessages.unknownError)
                         val pid = r.personId?.toLongOrNull()
                         val cid = r.coupleId?.toLongOrNull()
                         val trainerIds = r.lessons.map { it.trainerId.toLong() }
@@ -135,7 +135,7 @@ fun RegistrationRoute(
                                 lessonCounts = counts.ifEmpty { null }
                             )
                         }
-                        result ?: throw Exception("Network error")
+                        result ?: throw Exception(AppStrings.current.errorMessages.networkError)
                     },
                     onSetLessonDemand = { registrationId, trainerId, lessonCount ->
                         coroutineScope.launch {
@@ -175,7 +175,7 @@ fun RegistrationRoute(
                         }
                     },
                     onDelete = { registrationId ->
-                        val iid = eventId ?: throw Exception("Missing instance ID")
+                        val iid = eventId ?: throw Exception(AppStrings.current.errorMessages.unknownError)
                         val reg = registrations.firstOrNull {
                             (it as? JsonObject)?.get("id")?.strContent() == registrationId
                         } as? JsonObject
@@ -183,7 +183,7 @@ fun RegistrationRoute(
                             ?: reg?.get("personId")?.longContent()
                         val cid = (reg?.get("couple") as? JsonObject)?.get("id")?.longContent()
                             ?: reg?.get("coupleId")?.longContent()
-                        if (pid == null && cid == null) throw Exception("Cannot resolve registrant from registration $registrationId")
+                        if (pid == null && cid == null) throw Exception(AppStrings.current.errorMessages.unknownError)
                         withContext(Dispatchers.Default) {
                             ServiceLocator.eventService.setEventInstanceRegistration(
                                 instanceId = iid,
@@ -191,7 +191,7 @@ fun RegistrationRoute(
                                 coupleId = cid,
                                 isRegistered = false
                             )
-                        } ?: throw Exception("Network error")
+                        } ?: throw Exception(AppStrings.current.errorMessages.networkError)
                     }
                 )
 

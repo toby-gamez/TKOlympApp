@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -27,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -69,6 +71,9 @@ import com.tkolymp.shared.viewmodels.LeaderboardScorePart
 import com.tkolymp.shared.viewmodels.LeaderboardViewModel
 import com.tkolymp.tkolympapp.SwipeToReload
 import com.tkolymp.tkolympapp.components.AppTopBar
+import com.tkolymp.tkolympapp.components.BarAction
+import com.tkolymp.tkolympapp.components.platform.DialogAction
+import com.tkolymp.tkolympapp.components.platform.PlatformAlertDialog
 import com.tkolymp.tkolympapp.components.ErrorState
 import com.tkolymp.tkolympapp.components.InitialsAvatar
 import com.tkolymp.tkolympapp.components.QuickChip
@@ -94,6 +99,7 @@ fun LeaderboardScreen(onBack: () -> Unit = {}, onOpenPerson: ((String) -> Unit)?
     val state by viewModel.state.collectAsStateWithLifecycle()
     var currentPersonId by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    var showScoringInfo by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.loadLeaderboard()
@@ -103,7 +109,13 @@ fun LeaderboardScreen(onBack: () -> Unit = {}, onOpenPerson: ((String) -> Unit)?
     }
 
     Scaffold(
-        topBar = { PlatformTopBar(title = AppStrings.current.leaderboard.leaderboardTitle, onBack = onBack) }
+        topBar = {
+            PlatformTopBar(
+                title = AppStrings.current.leaderboard.leaderboardTitle,
+                onBack = onBack,
+                actions = listOf(BarAction(Icons.Filled.Info, "Info") { showScoringInfo = true })
+            )
+        }
     ) { padding ->
         SwipeToReload(
             isRefreshing = state.isLoading,
@@ -134,6 +146,15 @@ fun LeaderboardScreen(onBack: () -> Unit = {}, onOpenPerson: ((String) -> Unit)?
                 }
             }
         }
+    }
+
+    if (showScoringInfo) {
+        PlatformAlertDialog(
+            onDismissRequest = { showScoringInfo = false },
+            title = AppStrings.current.leaderboard.scoringTitle,
+            text = AppStrings.current.leaderboard.scoringInfo,
+            confirm = DialogAction(AppStrings.current.ok) { showScoringInfo = false }
+        )
     }
 
     state.selectedPerson?.let { detail ->
@@ -294,7 +315,7 @@ private fun LeaderboardRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.medium)
         ) {
-            Text("$rank", modifier = Modifier.width(Spacing.large), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("$rank.", modifier = Modifier.widthIn(min = Spacing.xl + Spacing.xs), maxLines = 1, softWrap = false, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
             InitialsAvatar(name = name, size = 34.dp, fontSize = 12.sp)
             Column(modifier = Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -406,6 +427,7 @@ private fun categoryLabel(c: LeaderboardScoreCategory): String {
         LeaderboardScoreCategory.LESSON -> s.lessonScore
         LeaderboardScoreCategory.GROUP -> s.groupScore
         LeaderboardScoreCategory.EVENT -> s.eventScore
+        LeaderboardScoreCategory.COMPETITION -> s.competitionScore
         LeaderboardScoreCategory.MANUAL -> s.manualScore
     }
 }
@@ -415,6 +437,7 @@ private fun categoryColor(c: LeaderboardScoreCategory): Color = when (c) {
     LeaderboardScoreCategory.LESSON -> MaterialTheme.colorScheme.primary
     LeaderboardScoreCategory.GROUP -> MaterialTheme.colorScheme.tertiary
     LeaderboardScoreCategory.EVENT -> MaterialTheme.colorScheme.secondary
+    LeaderboardScoreCategory.COMPETITION -> MaterialTheme.colorScheme.error
     LeaderboardScoreCategory.MANUAL -> MaterialTheme.colorScheme.outline
 }
 
@@ -455,7 +478,7 @@ private fun PodiumColumn(name: String, place: Int, rank: Int, points: String, on
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text("$rank", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = if (first) Color.White else MaterialTheme.colorScheme.onSurface)
+            Text("$rank.", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = if (first) Color.White else MaterialTheme.colorScheme.onSurface)
             Text(points, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = if (first) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -463,7 +486,7 @@ private fun PodiumColumn(name: String, place: Int, rank: Int, points: String, on
 
 private val previewEntry = ScoreboardEntry(
     ranking = 4, personId = "1", personFirstName = "Jana", personLastName = "Nováková",
-    totalScore = 182.0, lessonTotalScore = 120.0, groupTotalScore = 40.0, eventTotalScore = 17.0, manualTotalScore = 5.0
+    totalScore = 182.0, lessonTotalScore = 120.0, groupTotalScore = 40.0, eventTotalScore = 7.0, manualTotalScore = 5.0, competitionTotalScore = 10.0
 )
 
 private val previewDetail = LeaderboardPersonDetail(

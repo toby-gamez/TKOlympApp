@@ -69,7 +69,7 @@ class NoticeViewModel(
                     FetchResult(a, usedOffline)
                 }
                 if (result.announcement == null) {
-                    _state.value = _state.value.copy(isLoading = false, error = AppError.generic("Oznámení nenalezeno"))
+                    _state.value = _state.value.copy(isLoading = false, error = AppError.generic(AppStrings.current.errorMessages.errorAnnouncementNotFound))
                 } else {
                     _state.value = _state.value.copy(announcement = result.announcement, isLoading = false, isOffline = result.usedOffline)
                     // After the text is shown: filling the payment may need the profile from the network.

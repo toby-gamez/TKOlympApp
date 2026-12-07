@@ -230,7 +230,7 @@ fun TrainersLocationsScreen(onBack: () -> Unit = {}, onOpenPerson: ((String) -> 
                                                             InitialsAvatar(name = avatarName, size = 38.dp, fontSize = 12.sp, imageUrl = p?.imageUrl)
                                                             Spacer(modifier = Modifier.width(12.dp))
                                                             Column {
-                                                                Text(text = if (displayName.isBlank()) (p?.id ?: "(trenér)") else displayName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                                                                Text(text = if (displayName.isBlank()) (p?.id ?: "(${AppStrings.current.profile.trainer})") else displayName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                                                             }
                                                         }
                                                         val priceStr = formatPrice(t.guestPrice45Min?.amount, t.guestPrice45Min?.currency)
@@ -316,7 +316,7 @@ private fun TrainerHeatmapTab(
                     val f = p.firstName?.trim()?.firstOrNull()?.let { c -> "$c." } ?: ""
                     val l = p.lastName?.trim() ?: ""
                     "$f $l".trim()
-                } ?: "(trenér)"
+                } ?: "(${AppStrings.current.profile.trainer})"
 
                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(shortName, Modifier.weight(NAME_WEIGHT), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

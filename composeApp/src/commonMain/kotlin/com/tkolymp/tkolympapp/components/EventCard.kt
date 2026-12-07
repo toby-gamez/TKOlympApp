@@ -68,7 +68,7 @@ internal fun RenderEventContent(item: EventInstance, tip: String? = null, showTy
         if (ev == null) return@run AppStrings.current.dialogs.noName
         val isLesson = ev.type?.equals("lesson", ignoreCase = true) == true
         if (isLesson) {
-            ev.eventTrainersList.firstOrNull()?.takeIf { it.isNotBlank() } ?: ev.name ?: "(bez názvu)"
+            ev.eventTrainersList.firstOrNull()?.takeIf { it.isNotBlank() } ?: ev.name ?: AppStrings.current.dialogs.noName
         } else {
             ev.name ?: AppStrings.current.dialogs.noName
         }

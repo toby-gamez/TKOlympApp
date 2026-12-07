@@ -1,5 +1,6 @@
 package com.tkolymp.shared.announcements
 
+import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.shared.graphql.GraphQlOperations
 import com.tkolymp.shared.network.postAllNodes
 import com.tkolymp.shared.network.IGraphQlClient
@@ -100,7 +101,7 @@ class AnnouncementServiceImpl(
             cache.get<List<Announcement>>(cacheKey)?.let { return DataResult.Success(it) }
             val variables = buildJsonObject { put("sticky", JsonPrimitive(sticky)) }
             val nodes = client.postAllNodes(query, "announcements", variables)
-                ?: return DataResult.Error(AppError.network("Malformed response: missing announcements"))
+                ?: return DataResult.Error(AppError.network(null, IllegalStateException("Malformed response: missing announcements")))
             val result = nodes.mapNotNull { elem ->
                 try {
                     val obj = elem.jsonObject
@@ -150,11 +151,11 @@ class AnnouncementServiceImpl(
             if (!forceRefresh) cache.get<Announcement>(cacheKey)?.let { return DataResult.Success(it) }
             val variables = buildJsonObject { put("id", JsonPrimitive(id)) }
             val resp = client.post(singleQuery, variables)
-            val data = resp.jsonObject["data"] ?: return DataResult.Error(AppError.notFound("Announcement not found"))
-            val ann = (data.jsonObject["announcement"] ?: return DataResult.Error(AppError.notFound("Announcement not found")))
+            val data = resp.jsonObject["data"] ?: return DataResult.Error(AppError.notFound(AppStrings.current.errorMessages.errorAnnouncementNotFound))
+            val ann = (data.jsonObject["announcement"] ?: return DataResult.Error(AppError.notFound(AppStrings.current.errorMessages.errorAnnouncementNotFound)))
             val obj = ann.jsonObject
             try {
-                val idStr = (obj["id"] as? JsonPrimitive)?.contentOrNull ?: return DataResult.Error(AppError.notFound("Announcement has no id"))
+                val idStr = (obj["id"] as? JsonPrimitive)?.contentOrNull ?: return DataResult.Error(AppError.notFound(AppStrings.current.errorMessages.errorAnnouncementNotFound, IllegalStateException("Announcement has no id")))
                 val title = (obj["title"] as? JsonPrimitive)?.contentOrNull
                 val body = (obj["body"] as? JsonPrimitive)?.contentOrNull?.let { normalizeBody(it, attachmentUrls(obj)) }
                 val createdAt = (obj["createdAt"] as? JsonPrimitive)?.contentOrNull
@@ -183,7 +184,7 @@ class AnnouncementServiceImpl(
                 try { cache.put(cacheKey, announcement, ttl = 5.minutes) } catch (e: CancellationException) { throw e } catch (_: Exception) {}
                 DataResult.Success(announcement)
             } catch (e: CancellationException) { throw e } catch (_: Exception) {
-                DataResult.Error(AppError.generic("Failed to parse announcement"))
+                DataResult.Error(AppError.generic(AppStrings.current.errorMessages.errorLoading, IllegalStateException("Failed to parse announcement")))
             }
         } catch (e: CancellationException) { throw e } catch (ex: Exception) {
             DataResult.Error(AppError.network(ex.message, ex))

@@ -122,9 +122,7 @@ fun formatTimesWithDateAlways(since: String?, until: String?): String {
     }
 }
 
-private fun dayOfWeekShort(ldt: LocalDateTime): String = when (ldt.dayOfWeek.isoDayNumber) {
-    1 -> "Po"; 2 -> "Út"; 3 -> "St"; 4 -> "Čt"; 5 -> "Pá"; 6 -> "So"; else -> "Ne"
-}
+private fun dayOfWeekShort(ldt: LocalDateTime): String = AppStrings.current.labels.weekdayShort(ldt.dayOfWeek.isoDayNumber)
 
 fun formatTimesWithDayOfWeek(since: String?, until: String?): String {
     if (since.isNullOrBlank() && until.isNullOrBlank()) return ""

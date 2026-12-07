@@ -95,7 +95,12 @@ class MainActivity : ComponentActivity() {
             AppStrings.setLanguage(language)
 
             // Re-publishes when the language is changed in the app.
-            launch { AppStrings.languageFlow.collect { AppShortcuts.publish(this@MainActivity) } }
+            launch {
+                AppStrings.languageFlow.collect {
+                    AppShortcuts.publish(this@MainActivity)
+                    createNotificationChannels()
+                }
+            }
 
             setContent {
                 App(initialRoute = deepLinkRoute)
@@ -114,24 +119,7 @@ class MainActivity : ComponentActivity() {
                 }
         }
 
-        // Create notification channels
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val channelEvents = NotificationChannel(
-                "tkolymp_events",
-                "Události",
-                NotificationManager.IMPORTANCE_HIGH
-            )
-            nm.createNotificationChannel(channelEvents)
-
-            val channelCoach = NotificationChannel(
-                "coach",
-                AppStrings.current.notifications.fromCoach,
-                NotificationManager.IMPORTANCE_HIGH
-            )
-            channelCoach.description = AppStrings.current.notifications.fromCoach
-            nm.createNotificationChannel(channelCoach)
-        }
+        createNotificationChannels()
 
         // Request runtime notification permission on Android 13+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -147,6 +135,27 @@ class MainActivity : ComponentActivity() {
         // Login/logout and freshly synced data only reach the widgets on their next refresh,
         // which can be up to 30 minutes away. Refresh now, as the user heads to the home screen.
         WidgetUpdateWorker.scheduleOneshot(this)
+    }
+
+    /** Safe to call again: re-creating a channel only updates its name and description. */
+    private fun createNotificationChannels() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val channelEvents = NotificationChannel(
+                "tkolymp_events",
+                AppStrings.current.labels.eventsChannel,
+                NotificationManager.IMPORTANCE_HIGH
+            )
+            nm.createNotificationChannel(channelEvents)
+
+            val channelCoach = NotificationChannel(
+                "coach",
+                AppStrings.current.notifications.fromCoach,
+                NotificationManager.IMPORTANCE_HIGH
+            )
+            channelCoach.description = AppStrings.current.notifications.fromCoach
+            nm.createNotificationChannel(channelCoach)
+        }
     }
 }
 

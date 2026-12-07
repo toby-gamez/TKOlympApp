@@ -95,6 +95,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.shared.people.Person
+import com.tkolymp.shared.people.activeCohorts
 import com.tkolymp.shared.utils.formatShortDate
 import com.tkolymp.shared.utils.parseToLocal
 import com.tkolymp.shared.utils.turningAgeOnNextBirthday
@@ -182,7 +183,6 @@ fun PeopleScreen(onPersonClick: (String) -> Unit = {}, onBack: () -> Unit = {}, 
     }
 
     var cardsVisible by remember { mutableStateOf(false) }
-    val todayIso = remember { kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault()).toString() }
 
     LaunchedEffect(Unit) {
         viewModel.loadPeople()
@@ -264,10 +264,8 @@ fun PeopleScreen(onPersonClick: (String) -> Unit = {}, onBack: () -> Unit = {}, 
             var showTrainersOnly by remember { mutableStateOf(false) }
             var selectedGroups by remember { mutableStateOf<Set<String>>(emptySet()) }
             val groups = remember(people) {
-                people.flatMap { p -> p.cohortMembershipsList.mapNotNull { it.cohort } }
+                people.flatMap { p -> p.cohortMembershipsList.activeCohorts() }
                     .mapNotNull { c ->
-                        // only include visible cohorts
-                        if (c.isVisible == false) return@mapNotNull null
                         val id = c.id ?: return@mapNotNull null
                         val name = c.name ?: id
                         id to name
@@ -302,8 +300,7 @@ fun PeopleScreen(onPersonClick: (String) -> Unit = {}, onBack: () -> Unit = {}, 
                 val trainerFiltered = if (showTrainersOnly) people.filter { p -> p.id in trainerPersonIds } else people
                 val filtered = if (selectedGroups.isEmpty() || selectedGroups.size == groups.size) trainerFiltered else trainerFiltered.filter { p ->
                     p.cohortMembershipsList
-                        .mapNotNull { it.cohort }
-                        .filter { it.isVisible != false }
+                        .activeCohorts()
                         .any { it.id?.let { id -> selectedGroups.contains(id) } == true }
                 }
                 val searched = if (searchQuery.isBlank()) filtered else filtered.filter { p ->
@@ -357,19 +354,14 @@ fun PeopleScreen(onPersonClick: (String) -> Unit = {}, onBack: () -> Unit = {}, 
                                 .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 val cohortColors = remember(p.id, p.cohortMembershipsList) {
                                     p.cohortMembershipsList
-                                        .filter { m ->
-                                            val since = m.since
-                                            (since == null || since <= todayIso) && m.until.isNullOrBlank()
-                                        }
-                                        .mapNotNull { it.cohort }
-                                        .filter { it.isVisible != false }
+                                        .activeCohorts()
                                         .mapNotNull { c ->
                                             c.colorRgb?.let { hex ->
                                                 try { parseColorOrDefault(hex) } catch (_: Exception) { null }
                                             }
                                         }
                                 }
-                                // ring around the avatar: segments in colours of all current cohorts (no end date)
+                                // ring around the avatar: segments in colours of all current cohorts
                                 val ringFallback = MaterialTheme.colorScheme.primary
                                 val personName = listOfNotNull(p.firstName, p.lastName)
                                     .filter { it.isNotBlank() }.joinToString(" ")
@@ -452,7 +444,7 @@ fun PeopleScreen(onPersonClick: (String) -> Unit = {}, onBack: () -> Unit = {}, 
                                     }
                                 }
                                 if (sortMode == SortMode.BIRTHDAY && daysLeft != Int.MAX_VALUE && daysLeft > 0) {
-                                    Text("${daysLeft}d", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 8.dp))
+                                    Text(AppStrings.current.labels.daysShort.replace("%d", daysLeft.toString()), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 8.dp))
                                 }
                             }
                         }

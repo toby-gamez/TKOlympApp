@@ -1,5 +1,7 @@
 package com.tkolymp.shared.language.translations
 
+import com.tkolymp.shared.language.LabelStrings
+import com.tkolymp.shared.language.PaymentHintStrings
 import com.tkolymp.shared.language.AboutStrings
 import com.tkolymp.shared.language.AddressStrings
 import com.tkolymp.shared.language.AnnouncementStrings
@@ -373,6 +375,8 @@ val StringsSk = Strings(
         openProfile = "Otvoriť profil",
         rankOutOf = "{rank}. z {total}",
         shareOfTotal = "{n} % z celku",
+        scoringTitle = "Skóre sa skladá z:",
+        scoringInfo = "Individuálne lekcie: 1b, max. 4b/týždeň\nSpoločné lekcie: 1b\nPractice: 2b\nJednodňová klubová akcia: 3b\nViacdňová klubová akcia: 5b\nÚčasť na súťaži: 2b za súťažný deň",
     ),
     languageScreen = LanguageScreenStrings(
         selectLanguage = "Vyberte jazyk aplikácie",
@@ -571,6 +575,7 @@ val StringsSk = Strings(
         groupScore = "Skupinov\u00e9",
         eventScore = "Akcie",
         manualScore = "Manu\u00e1lne",
+        competitionScore = "Súťaže",
         currentSeason = "Aktu\u00e1lna sez\u00f3na",
         lastSeason = "Minul\u00e1 sez\u00f3na",
         futureDataExplanation = "Údaje z budúcnosti sa vypočítavajú z budúcich prihlásených lekcií a akcií.",
@@ -601,6 +606,12 @@ val StringsSk = Strings(
         attendanceUnknown = "Neznáme",
         weekStreak = "týždenná séria",
         bestStreak = "Najlepšia",
+        milestoneOnFire = "V laufe!",
+        milestoneUnstoppable = "Na nezastavenie!",
+        milestoneLegendary = "Legenda!",
+        milestoneChampion = "Šampión!",
+        milestoneTitan = "Titan!",
+        shareStatsTitle = "Zdieľať štatistiky",
     ),
     settings = SettingsStrings(
         title = "Nastavenia",
@@ -1117,5 +1128,34 @@ val StringsSk = Strings(
         endBeforeStart = "Koniec musí byť po začiatku",
         invalidCapacity = "Kapacita musí byť kladné číslo",
         noPermission = "Nemáš oprávnenie toto spravovať.",
+    ),
+    labels = LabelStrings(
+        weekdaysShort = "Po,Ut,St,Št,Pi,So,Ne",
+        daysShort = "%d d",
+        asMyself = "Ako ja",
+        coupleFallback = "Pár %s",
+        trainerFallback = "Tréner #%s",
+        barcode = "Čiarový kód",
+        eventsChannel = "Udalosti",
+        eventFallbackTitle = "Udalosť",
+        eventStartingNow = "Udalosť sa práve začína",
+        newMessage = "Máte novú správu.",
+        mockGreenGroup = "Zelená skupina STT",
+        mockGoldGroup = "Zlatá skupina LAT",
+        mockCampLong = "Desiatkové sústredenie Prštice 2026",
+        mockCampShort = "Sústredenie MINI Olympteam",
+        mockNewsTitle1 = "Plán prípravy na MČR 2026",
+        mockNewsBody1 = "Vážení športovci, priebežne budú pridávané akcie a termíny spoločných príprav.",
+        mockNewsTitle2 = "Zoznam súťaží - jar 2026",
+        mockNewsBody2 = "Nižšie je tabuľka zverejnených naplánovaných súťaží.",
+    ),
+    paymentHints = PaymentHintStrings(
+        expired = "Cena {price} platila do {date} a už nie je k dispozícii.",
+        lastToday = "Cena {price} platí dnes naposledy ({date}), potom {next}.",
+        lastTomorrow = "Cena {price} platí ešte zajtra ({date}), potom {next}.",
+        validUntil = "Cena {price} platí ešte do {date} ({days}), potom {next}.",
+        oneDayLeft = "zostáva 1 deň",
+        fewDaysLeft = "zostávajú {n} dni",
+        manyDaysLeft = "zostáva {n} dní",
     ),
 )

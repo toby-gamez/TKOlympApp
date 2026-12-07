@@ -1,5 +1,7 @@
 package com.tkolymp.shared.language.translations
 
+import com.tkolymp.shared.language.LabelStrings
+import com.tkolymp.shared.language.PaymentHintStrings
 import com.tkolymp.shared.language.AboutStrings
 import com.tkolymp.shared.language.AddressStrings
 import com.tkolymp.shared.language.AnnouncementStrings
@@ -342,6 +344,8 @@ val StringsDe = Strings(
         openProfile = "Profil öffnen",
         rankOutOf = "{rank} von {total}",
         shareOfTotal = "{n} % der Gesamtpunkte",
+        scoringTitle = "Die Punktzahl setzt sich zusammen aus:",
+        scoringInfo = "Einzelstunden: 1 P., max. 4 P./Woche\nGruppenstunden: 1 P.\nPractice: 2 P.\nEintägige Klubveranstaltung: 3 P.\nMehrtägige Klubveranstaltung: 5 P.\nTurnierteilnahme: 2 P. pro Turniertag",
     ),
     languageScreen = LanguageScreenStrings(
         selectLanguage = "App-Sprache auswählen",
@@ -570,6 +574,7 @@ val StringsDe = Strings(
         groupScore = "Gruppen",
         eventScore = "Events",
         manualScore = "Manuell",
+        competitionScore = "Wettbewerbe",
         currentSeason = "Aktuelle Saison",
         lastSeason = "Vorherige Saison",
         futureDataExplanation = "Daten aus der Zukunft werden aus künftig angemeldeten Lektionen und Veranstaltungen berechnet.",
@@ -599,6 +604,12 @@ val StringsDe = Strings(
         attendanceUnknown = "Unbekannt",
         weekStreak = "Wochens Serie",
         bestStreak = "Beste",
+        milestoneOnFire = "In Fahrt!",
+        milestoneUnstoppable = "Unaufhaltsam!",
+        milestoneLegendary = "Legendär!",
+        milestoneChampion = "Champion!",
+        milestoneTitan = "Titan!",
+        shareStatsTitle = "Statistiken teilen",
     ),
     settings = SettingsStrings(
         title = "Einstellungen",
@@ -1115,5 +1126,34 @@ val StringsDe = Strings(
         endBeforeStart = "Das Ende muss nach dem Beginn liegen",
         invalidCapacity = "Die Kapazität muss eine positive Zahl sein",
         noPermission = "Du hast keine Berechtigung, dies zu verwalten.",
+    ),
+    labels = LabelStrings(
+        weekdaysShort = "Mo,Di,Mi,Do,Fr,Sa,So",
+        daysShort = "%d T",
+        asMyself = "Als ich selbst",
+        coupleFallback = "Paar %s",
+        trainerFallback = "Trainer #%s",
+        barcode = "Strichcode",
+        eventsChannel = "Termine",
+        eventFallbackTitle = "Termin",
+        eventStartingNow = "Der Termin beginnt jetzt",
+        newMessage = "Du hast eine neue Nachricht.",
+        mockGreenGroup = "Grüne Gruppe STT",
+        mockGoldGroup = "Goldene Gruppe LAT",
+        mockCampLong = "Trainingslager Prštice 2026",
+        mockCampShort = "Trainingslager MINI Olympteam",
+        mockNewsTitle1 = "Vorbereitungsplan für die tschechische Meisterschaft 2026",
+        mockNewsBody1 = "Liebe Sportler, Veranstaltungen und Termine der gemeinsamen Vorbereitung werden laufend ergänzt.",
+        mockNewsTitle2 = "Turnierliste – Frühjahr 2026",
+        mockNewsBody2 = "Unten steht die Tabelle der veröffentlichten Turniere.",
+    ),
+    paymentHints = PaymentHintStrings(
+        expired = "Der Preis {price} galt bis {date} und ist nicht mehr verfügbar.",
+        lastToday = "Der Preis {price} gilt heute zum letzten Mal ({date}), danach {next}.",
+        lastTomorrow = "Der Preis {price} gilt noch morgen ({date}), danach {next}.",
+        validUntil = "Der Preis {price} gilt noch bis {date} ({days}), danach {next}.",
+        oneDayLeft = "noch 1 Tag",
+        fewDaysLeft = "noch {n} Tage",
+        manyDaysLeft = "noch {n} Tage",
     ),
 )

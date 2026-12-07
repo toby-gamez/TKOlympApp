@@ -11427,6 +11427,7 @@ type ScoreboardRecord {
   groupTotalScore: BigInt!
   eventTotalScore: BigInt!
   manualTotalScore: BigInt!
+  competitionTotalScore: BigInt!
   totalScore: BigInt!
   ranking: BigInt!
 

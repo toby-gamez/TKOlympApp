@@ -1,5 +1,6 @@
 package com.tkolymp.shared.viewmodels
 
+import com.tkolymp.shared.people.activeCohorts
 import com.tkolymp.shared.people.Person
 import com.tkolymp.shared.utils.birthdayMonthDay
 import com.tkolymp.shared.utils.daysUntilNextBirthday
@@ -10,16 +11,11 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlinx.datetime.number
 
-/** Colours of the person's currently active (since <= today <= until), visible cohorts. */
-fun activeCohortColors(p: Person): List<String> {
-    val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault()).toString()
-    return p.cohortMembershipsList
-        .filter { m -> (m.since.isNullOrBlank() || m.since <= today) && (m.until.isNullOrBlank() || m.until >= today) }
-        .mapNotNull { it.cohort }
-        .filter { it.isVisible != false }
+/** Colours of the person's active cohorts. */
+fun activeCohortColors(p: Person): List<String> =
+    p.cohortMembershipsList.activeCohorts()
         .mapNotNull { it.colorRgb }
         .filter { it.isNotBlank() }
-}
 
 fun birthdayEntryFor(p: Person): BirthdayEntry {
     val name = buildList {

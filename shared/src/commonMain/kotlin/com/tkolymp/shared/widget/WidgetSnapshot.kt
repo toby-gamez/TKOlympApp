@@ -1,5 +1,6 @@
 package com.tkolymp.shared.widget
 
+import com.tkolymp.shared.people.activeCohorts
 import com.tkolymp.shared.ServiceLocator
 import com.tkolymp.shared.calendar.CalendarUtils
 import com.tkolymp.shared.event.EventInstance
@@ -315,7 +316,7 @@ object WidgetSnapshotBuilder {
             val name = listOfNotNull(person.firstName, person.lastName).joinToString(" ").ifBlank { return@mapNotNull null }
             days to WidgetSnapshotBirthday(
                 name = name,
-                colorRgb = person.cohortMembershipsList.firstOrNull()?.cohort?.colorRgb,
+                colorRgb = person.cohortMembershipsList.activeCohorts().firstOrNull()?.colorRgb,
                 nextBirthday = today.plus(days, DateTimeUnit.DAY).toString(),
                 age = age,
             )

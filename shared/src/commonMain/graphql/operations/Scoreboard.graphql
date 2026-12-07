@@ -7,6 +7,7 @@ query Scoreboard($cohortId: BigInt, $since: Date, $until: Date) {
         groupTotalScore
         eventTotalScore
         manualTotalScore
+        competitionTotalScore
         person { firstName lastName id }
     }
 }

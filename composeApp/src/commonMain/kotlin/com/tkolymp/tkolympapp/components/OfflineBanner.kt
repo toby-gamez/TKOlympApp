@@ -1,5 +1,6 @@
 package com.tkolymp.tkolympapp.components
 
+import com.tkolymp.shared.language.AppStrings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -37,7 +38,7 @@ fun OfflineBanner(isOffline: Boolean, message: String? = null) {
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = message ?: "Offline — zobrazují se stažená data",
+                text = message ?: AppStrings.current.danceOrg.offlineMessage,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onTertiaryContainer
             )

@@ -1,5 +1,6 @@
 package com.tkolymp.tkolympapp
 
+import com.tkolymp.shared.language.AppStrings
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -17,8 +18,9 @@ class NotificationReceiver : BroadcastReceiver() {
 
         val idString = intent.getStringExtra("notificationId") ?: "0"
         val id = idString.hashCode()
-        val title = intent.getStringExtra("title") ?: "Událost"
-        val text = intent.getStringExtra("text") ?: "Událost právě začíná"
+        applySavedLanguage(context)
+        val title = intent.getStringExtra("title") ?: AppStrings.current.labels.eventFallbackTitle
+        val text = intent.getStringExtra("text") ?: AppStrings.current.labels.eventStartingNow
         val eventId = intent.getLongExtra("eventId", -1L).takeIf { it != -1L }
         val tab = intent.getIntExtra("tab", 0)
 

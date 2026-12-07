@@ -1,0 +1,12 @@
+<resources>
+    <string name="widget_my_events_label">Buổi tập của tôi</string>
+    <string name="widget_my_events_description">Các buổi tập sắp tới của tôi</string>
+    <string name="widget_birthdays_label">Sinh nhật sắp tới</string>
+    <string name="widget_birthdays_description">Sinh nhật sắp tới</string>
+    <string name="widget_next_competition_label">Giải đấu tiếp theo</string>
+    <string name="widget_next_competition_description">Đếm ngược đến giải đấu tiếp theo</string>
+    <string name="widget_my_nearest_event_label">Sự kiện gần nhất của tôi</string>
+    <string name="widget_my_nearest_event_description">Sự kiện sắp tới của bạn</string>
+    <string name="widget_toolbox_label">Công cụ TK Olymp</string>
+    <string name="widget_toolbox_description">Lối tắt điều hướng nhanh</string>
+</resources>

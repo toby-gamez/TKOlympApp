@@ -348,7 +348,7 @@ class UserService(private val client: com.tkolymp.shared.network.IGraphQlClient 
 
     /** Uploads [jpegBytes] as a new file and makes it the profile photo. */
     suspend fun uploadAvatar(personId: String, jpegBytes: ByteArray): Boolean {
-        val uploader = fileUploader ?: run { lastApiError = "File upload is not configured"; return false }
+        val uploader = fileUploader ?: run { lastApiError = com.tkolymp.shared.language.AppStrings.current.errorMessages.errorUpdating; return false }
         val fileId = try { uploader.upload(jpegBytes, "image/jpeg", "avatar.jpg") } catch (e: CancellationException) { throw e } catch (ex: Exception) {
             Logger.e("UserService", "avatar upload failed", ex)
             lastApiError = ex.message

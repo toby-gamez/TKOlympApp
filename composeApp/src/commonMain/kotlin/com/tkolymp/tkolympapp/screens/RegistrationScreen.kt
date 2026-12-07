@@ -266,7 +266,7 @@ fun RegistrationScreen(
                         }
                         Column {
                                 if (myPersonId != null && !registeredPersonIds.contains(myPersonId)) {
-                                        val personLabel = personNameState.value ?: "Jako já"
+                                        val personLabel = personNameState.value ?: AppStrings.current.labels.asMyself
                                         Row(modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(vertical = 4.dp)
@@ -284,7 +284,7 @@ fun RegistrationScreen(
                                         val coupleLabel = coupleNamesState[cid]
                                             ?: regState.myCoupleNames[cid]
                                             ?: myCoupleNames[cid]
-                                            ?: "Pár $cid"
+                                            ?: AppStrings.current.labels.coupleFallback.replace("%s", cid)
                                         Row(modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(vertical = 4.dp)
@@ -332,7 +332,7 @@ fun RegistrationScreen(
                                 val tIdStr = tObj?.get("id")?.jsonPrimitive?.contentOrNull ?: idx.toString()
                                 val tName = tObj?.get("name")?.jsonPrimitive?.contentOrNull
                                     ?: regState.trainerNames[tIdStr]
-                                    ?: "Trenér #$idx"
+                                    ?: AppStrings.current.labels.trainerFallback.replace("%s", idx.toString())
                                 Row(modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(vertical = 6.dp),
@@ -503,7 +503,7 @@ fun RegistrationScreen(
                                     if (isTrainerUnavailable(tEl) && (countsState.getOrNull(idx) ?: 0) == 0) return@forEachIndexed
                                     val tObj = tEl as? JsonObject
                                     val tIdStr = tObj?.get("id")?.jsonPrimitive?.contentOrNull ?: idx.toString()
-                                    val tName = tObj?.get("name")?.jsonPrimitive?.contentOrNull ?: regState.trainerNames[tIdStr] ?: "Trenér #$idx"
+                                    val tName = tObj?.get("name")?.jsonPrimitive?.contentOrNull ?: regState.trainerNames[tIdStr] ?: AppStrings.current.labels.trainerFallback.replace("%s", idx.toString())
                                     Row(modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(vertical = 6.dp),

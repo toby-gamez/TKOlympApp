@@ -9,6 +9,8 @@ import com.tkolymp.shared.language.AppStrings
 import kotlinx.coroutines.CancellationException
 import com.tkolymp.shared.cache.CacheService
 import kotlin.time.Duration
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import kotlin.time.Duration.Companion.minutes
 import com.tkolymp.shared.network.IGraphQlClient
 import com.tkolymp.shared.json.AppJson
@@ -32,6 +34,14 @@ fun JsonElement?.progressNodes(): kotlinx.serialization.json.JsonArray? = when (
 fun JsonObject.progressCompetitorName(): String? =
     this["competitorName"]?.jsonPrimitive?.contentOrNull
         ?: (this["competitor"] as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull
+
+private fun todayIsoDate(): String = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault()).toString()
+
+/** Memberships that have started and have no end date, in cohorts that are not hidden. */
+fun List<CohortMembership>.activeMemberships(today: String = todayIsoDate()): List<CohortMembership> =
+    filter { m -> (m.since.isNullOrBlank() || m.since.take(10) <= today) && m.until.isNullOrBlank() && m.cohort?.isVisible != false }
+
+fun List<CohortMembership>.activeCohorts(): List<Cohort> = activeMemberships().mapNotNull { it.cohort }
 
 data class PersonName(val firstName: String?, val lastName: String?)
 
@@ -216,7 +226,8 @@ data class ScoreboardEntry(
     val lessonTotalScore: Double? = null,
     val groupTotalScore: Double? = null,
     val eventTotalScore: Double? = null,
-    val manualTotalScore: Double? = null
+    val manualTotalScore: Double? = null,
+    val competitionTotalScore: Double? = null
 )
 
 class PeopleService(private val client: IGraphQlClient = ServiceLocator.graphQlClient,
@@ -592,10 +603,11 @@ class PeopleService(private val client: IGraphQlClient = ServiceLocator.graphQlC
                 val group = obj.get("groupTotalScore")?.jsonPrimitive?.contentOrNull?.toDoubleOrNull()
                 val event = obj.get("eventTotalScore")?.jsonPrimitive?.contentOrNull?.toDoubleOrNull()
                 val manual = obj.get("manualTotalScore")?.jsonPrimitive?.contentOrNull?.toDoubleOrNull()
+                val competition = obj.get("competitionTotalScore")?.jsonPrimitive?.contentOrNull?.toDoubleOrNull()
                 val personObj = obj.get("person") as? JsonObject
                 val first = personObj?.get("firstName")?.jsonPrimitive?.contentOrNull
                 val last = personObj?.get("lastName")?.jsonPrimitive?.contentOrNull
-                ScoreboardEntry(ranking, personId, first, last, total, lesson, group, event, manual)
+                ScoreboardEntry(ranking, personId, first, last, total, lesson, group, event, manual, competition)
             }
             try { cache.put(cacheKey, res, ttl = 15.minutes) } catch (e: CancellationException) { throw e } catch (_: Exception) {}
             return res

@@ -1,5 +1,7 @@
 package com.tkolymp.shared.language.translations
 
+import com.tkolymp.shared.language.LabelStrings
+import com.tkolymp.shared.language.PaymentHintStrings
 import com.tkolymp.shared.language.AboutStrings
 import com.tkolymp.shared.language.AddressStrings
 import com.tkolymp.shared.language.AnnouncementStrings
@@ -330,6 +332,8 @@ val StringsVi = Strings(
         openProfile = "Mở hồ sơ",
         rankOutOf = "{rank} / {total}",
         shareOfTotal = "{n} % tổng điểm",
+        scoringTitle = "Điểm số gồm:",
+        scoringInfo = "Buổi học cá nhân: 1 điểm, tối đa 4 điểm/tuần\nBuổi học nhóm: 1 điểm\nPractice: 2 điểm\nSự kiện câu lạc bộ một ngày: 3 điểm\nSự kiện câu lạc bộ nhiều ngày: 5 điểm\nTham gia thi đấu: 2 điểm mỗi ngày thi",
     ),
     languageScreen = LanguageScreenStrings(
         selectLanguage = "Chọn ngôn ngữ ứng dụng",
@@ -570,6 +574,7 @@ val StringsVi = Strings(
         groupScore = "Nhóm",
         eventScore = "Sự kiện",
         manualScore = "Thủ công",
+        competitionScore = "Thi đấu",
         currentSeason = "Mùa giải hiện tại",
         lastSeason = "Mùa giải trước",
         futureDataExplanation = "Dữ liệu từ tương lai được tính dựa trên các buổi học và sự kiện đã đăng ký trong tương lai.",
@@ -600,6 +605,12 @@ val StringsVi = Strings(
         attendanceUnknown = "Chưa biết",
         weekStreak = "chuỗi tuần",
         bestStreak = "Tốt nhất",
+        milestoneOnFire = "Đang bùng cháy!",
+        milestoneUnstoppable = "Không thể cản phá!",
+        milestoneLegendary = "Huyền thoại!",
+        milestoneChampion = "Nhà vô địch!",
+        milestoneTitan = "Người khổng lồ!",
+        shareStatsTitle = "Chia sẻ thống kê",
     ),
     settings = SettingsStrings(
         title = "Cài đặt",
@@ -1109,5 +1120,34 @@ val StringsVi = Strings(
         endBeforeStart = "Thời gian kết thúc phải sau thời gian bắt đầu",
         invalidCapacity = "Sức chứa phải là số dương",
         noPermission = "Bạn không có quyền quản lý mục này.",
+    ),
+    labels = LabelStrings(
+        weekdaysShort = "T2,T3,T4,T5,T6,T7,CN",
+        daysShort = "%d ngày",
+        asMyself = "Chính tôi",
+        coupleFallback = "Cặp đôi %s",
+        trainerFallback = "Huấn luyện viên #%s",
+        barcode = "Mã vạch",
+        eventsChannel = "Sự kiện",
+        eventFallbackTitle = "Sự kiện",
+        eventStartingNow = "Sự kiện đang bắt đầu",
+        newMessage = "Bạn có tin nhắn mới.",
+        mockGreenGroup = "Nhóm xanh lá STT",
+        mockGoldGroup = "Nhóm vàng LAT",
+        mockCampLong = "Trại tập huấn Prštice 2026",
+        mockCampShort = "Trại tập huấn MINI Olympteam",
+        mockNewsTitle1 = "Kế hoạch chuẩn bị cho giải vô địch quốc gia 2026",
+        mockNewsBody1 = "Các vận động viên thân mến, sự kiện và lịch tập chung sẽ được bổ sung dần.",
+        mockNewsTitle2 = "Danh sách giải đấu – mùa xuân 2026",
+        mockNewsBody2 = "Bên dưới là bảng các giải đấu đã công bố.",
+    ),
+    paymentHints = PaymentHintStrings(
+        expired = "Giá {price} áp dụng đến {date} và không còn nữa.",
+        lastToday = "Hôm nay ({date}) là ngày cuối áp dụng giá {price}, sau đó là {next}.",
+        lastTomorrow = "Giá {price} còn áp dụng đến ngày mai ({date}), sau đó là {next}.",
+        validUntil = "Giá {price} còn áp dụng đến {date} ({days}), sau đó là {next}.",
+        oneDayLeft = "còn 1 ngày",
+        fewDaysLeft = "còn {n} ngày",
+        manyDaysLeft = "còn {n} ngày",
     ),
 )

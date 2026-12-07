@@ -8,6 +8,7 @@ import com.tkolymp.shared.json.AppJson
 import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.shared.people.Cohort
 import com.tkolymp.shared.people.CohortMembership
+import com.tkolymp.shared.people.activeCohorts
 import com.tkolymp.shared.people.PeopleService
 import com.tkolymp.shared.people.Person
 import com.tkolymp.shared.people.ScoreboardEntry
@@ -28,7 +29,7 @@ import kotlinx.serialization.json.jsonPrimitive
 data class LeaderboardGroup(val id: String, val name: String, val colorRgb: String? = null)
 
 /** The point categories a scoreboard total is made of. */
-enum class LeaderboardScoreCategory { LESSON, GROUP, EVENT, MANUAL }
+enum class LeaderboardScoreCategory { LESSON, GROUP, EVENT, COMPETITION, MANUAL }
 
 /** One line of a person's score breakdown; [share] is 0..1 of the person's total. */
 @Immutable
@@ -99,19 +100,19 @@ object LeaderboardLogic {
                 groupTotalScore = obj.str("groupTotalScore")?.toDoubleOrNull(),
                 eventTotalScore = obj.str("eventTotalScore")?.toDoubleOrNull(),
                 manualTotalScore = obj.str("manualTotalScore")?.toDoubleOrNull(),
+                competitionTotalScore = obj.str("competitionTotalScore")?.toDoubleOrNull(),
             )
         }
     }
 
-    /** Visible cohorts of one person. */
+    /** Active cohorts of one person. */
     fun groupsOf(person: Person?): List<LeaderboardGroup> =
         person?.cohortMembershipsList.orEmpty()
-            .mapNotNull { it.cohort }
-            .filter { it.isVisible != false }
+            .activeCohorts()
             .mapNotNull { c -> c.id?.let { LeaderboardGroup(it, c.name ?: it, c.colorRgb) } }
             .distinctBy { it.id }
 
-    /** All visible cohorts of the people who appear in [rankings], in first-seen order. */
+    /** All active cohorts of the people who appear in [rankings], in first-seen order. */
     fun groupsFor(rankings: List<ScoreboardEntry>, peopleById: Map<String, Person>): List<LeaderboardGroup> =
         rankings.flatMap { e -> groupsOf(e.personId?.let { peopleById[it] }) }.distinctBy { it.id }
 
@@ -134,6 +135,7 @@ object LeaderboardLogic {
             LeaderboardScoreCategory.LESSON to entry.lessonTotalScore,
             LeaderboardScoreCategory.GROUP to entry.groupTotalScore,
             LeaderboardScoreCategory.EVENT to entry.eventTotalScore,
+            LeaderboardScoreCategory.COMPETITION to entry.competitionTotalScore,
             LeaderboardScoreCategory.MANUAL to entry.manualTotalScore,
         ).mapNotNull { (c, v) -> v?.takeIf { it != 0.0 }?.let { c to it } }
         val sum = entry.totalScore?.takeIf { it > 0.0 } ?: raw.sumOf { it.second }.takeIf { it > 0.0 }

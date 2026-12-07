@@ -7,4 +7,6 @@ data class LeaderboardStrings(
     val openProfile: String,
     val rankOutOf: String,
     val shareOfTotal: String,
+    val scoringTitle: String,
+    val scoringInfo: String,
 )

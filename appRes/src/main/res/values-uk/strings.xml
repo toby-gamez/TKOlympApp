@@ -1,0 +1,12 @@
+<resources>
+    <string name="widget_my_events_label">Мої тренування</string>
+    <string name="widget_my_events_description">Мої майбутні тренування</string>
+    <string name="widget_birthdays_label">Найближчі дні народження</string>
+    <string name="widget_birthdays_description">Найближчі дні народження</string>
+    <string name="widget_next_competition_label">Наступне змагання</string>
+    <string name="widget_next_competition_description">Відлік до наступного змагання</string>
+    <string name="widget_my_nearest_event_label">Моя найближча подія</string>
+    <string name="widget_my_nearest_event_description">Ваша найближча подія</string>
+    <string name="widget_toolbox_label">Інструменти TK Olymp</string>
+    <string name="widget_toolbox_description">Ярлики для швидкої навігації</string>
+</resources>

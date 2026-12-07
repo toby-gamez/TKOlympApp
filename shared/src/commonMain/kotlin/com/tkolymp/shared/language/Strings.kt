@@ -48,6 +48,8 @@ data class Strings(
     val management: ManagementStrings = ManagementStrings(),
     val club: ClubStrings = ClubStrings(),
     val attendanceFill: AttendanceFillStrings = AttendanceFillStrings(),
+    val labels: LabelStrings,
+    val paymentHints: PaymentHintStrings,
 ) {
     // Backwards-compatible flat accessors for code that still expects
     // `AppStrings.current.someKey` instead of grouped access like

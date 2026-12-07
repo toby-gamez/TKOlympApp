@@ -87,6 +87,26 @@ class LeaderboardLogicTest {
     }
 
     @Test
+    fun groupsOf_keepsOnlyActiveVisibleCohorts() {
+        fun cohort(id: String, visible: Boolean = true) = Cohort(id, "C$id", null, visible)
+        val p = Person("1", "A", "B", birthDate = null, cohortMembershipsList = listOf(
+            CohortMembership(cohort("current"), since = "2020-09-01T00:00:00+00:00"),
+            CohortMembership(cohort("ended"), since = "2020-09-01", until = "2021-06-30"),
+            CohortMembership(cohort("future"), since = "2999-09-01"),
+            CohortMembership(cohort("hidden", visible = false), since = "2020-09-01"),
+        ))
+        assertEquals(listOf("current"), LeaderboardLogic.groupsOf(p).map { it.id })
+    }
+
+    @Test
+    fun breakdown_includesCompetitionPoints() {
+        val e = ScoreboardEntry(1, "1", "A", "B", 22.0, lessonTotalScore = 12.0, competitionTotalScore = 10.0)
+        val parts = LeaderboardLogic.breakdown(e)
+        assertEquals(listOf(LeaderboardScoreCategory.LESSON, LeaderboardScoreCategory.COMPETITION), parts.map { it.category })
+        assertEquals(10.0, parts[1].points)
+    }
+
+    @Test
     fun breakdown_withoutTotalUsesSumOfParts() {
         val e = ScoreboardEntry(1, "1", "A", "B", null, lessonTotalScore = 3.0, groupTotalScore = 1.0)
         val parts = LeaderboardLogic.breakdown(e)

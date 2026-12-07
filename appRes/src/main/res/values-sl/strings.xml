@@ -1,0 +1,12 @@
+<resources>
+    <string name="widget_my_events_label">Moji treningi</string>
+    <string name="widget_my_events_description">Moji prihajajoči treningi</string>
+    <string name="widget_birthdays_label">Prihajajoči rojstni dnevi</string>
+    <string name="widget_birthdays_description">Prihajajoči rojstni dnevi</string>
+    <string name="widget_next_competition_label">Naslednje tekmovanje</string>
+    <string name="widget_next_competition_description">Odštevanje do naslednjega tekmovanja</string>
+    <string name="widget_my_nearest_event_label">Moj naslednji dogodek</string>
+    <string name="widget_my_nearest_event_description">Vaš naslednji dogodek</string>
+    <string name="widget_toolbox_label">Orodja TK Olymp</string>
+    <string name="widget_toolbox_description">Bližnjice za hitro krmarjenje</string>
+</resources>

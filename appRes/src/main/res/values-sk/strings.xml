@@ -1,0 +1,12 @@
+<resources>
+    <string name="widget_my_events_label">Moje tréningy</string>
+    <string name="widget_my_events_description">Moje nadchádzajúce tréningy</string>
+    <string name="widget_birthdays_label">Nadchádzajúce narodeniny</string>
+    <string name="widget_birthdays_description">Nadchádzajúce narodeniny</string>
+    <string name="widget_next_competition_label">Najbližšia súťaž</string>
+    <string name="widget_next_competition_description">Odpočet do najbližšej súťaže</string>
+    <string name="widget_my_nearest_event_label">Moja najbližšia akcia</string>
+    <string name="widget_my_nearest_event_description">Vaša najbližšia nadchádzajúca akcia</string>
+    <string name="widget_toolbox_label">Nástroje TK Olymp</string>
+    <string name="widget_toolbox_description">Skratky na rýchlu navigáciu</string>
+</resources>

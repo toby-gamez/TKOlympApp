@@ -256,7 +256,7 @@ fun BoardScreen(bottomPadding: Dp = 0.dp, onOpenNotice: (Long) -> Unit = {}, onC
                 PlatformAlertDialog(
                     onDismissRequest = { viewModel.clearError() },
                     title = AppStrings.current.announcements.errorLoadingAnnouncements,
-                    text = state.error?.message ?: "Neznámá chyba",
+                    text = state.error?.message ?: AppStrings.current.errorMessages.unknownError,
                     confirm = DialogAction(AppStrings.current.commonActions.ok) { viewModel.clearError() }
                 )
             }

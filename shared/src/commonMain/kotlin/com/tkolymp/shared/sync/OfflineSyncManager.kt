@@ -691,6 +691,7 @@ class OfflineSyncManager(
                             put("groupTotalScore", JsonPrimitive(b.groupTotalScore ?: 0.0))
                             put("eventTotalScore", JsonPrimitive(b.eventTotalScore ?: 0.0))
                             put("manualTotalScore", JsonPrimitive(b.manualTotalScore ?: 0.0))
+                            put("competitionTotalScore", JsonPrimitive(b.competitionTotalScore ?: 0.0))
                         })
                     }
                 }

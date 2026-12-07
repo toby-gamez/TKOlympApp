@@ -1,5 +1,7 @@
 package com.tkolymp.shared.language.translations
 
+import com.tkolymp.shared.language.LabelStrings
+import com.tkolymp.shared.language.PaymentHintStrings
 import com.tkolymp.shared.language.AboutStrings
 import com.tkolymp.shared.language.AddressStrings
 import com.tkolymp.shared.language.AnnouncementStrings
@@ -342,6 +344,8 @@ val StringsSl = Strings(
         openProfile = "Odpri profil",
         rankOutOf = "{rank}. od {total}",
         shareOfTotal = "{n} % skupaj",
+        scoringTitle = "Rezultat sestavljajo:",
+        scoringInfo = "Individualne ure: 1 t., največ 4 t./teden\nSkupinske ure: 1 t.\nPractice: 2 t.\nEnodnevni klubski dogodek: 3 t.\nVečdnevni klubski dogodek: 5 t.\nUdeležba na tekmovanju: 2 t. za tekmovalni dan",
     ),
     languageScreen = LanguageScreenStrings(
         selectLanguage = "Izberite jezik aplikacije",
@@ -570,6 +574,7 @@ val StringsSl = Strings(
         groupScore = "Skupinska",
         eventScore = "Dogodki",
         manualScore = "Ro\u010dno",
+        competitionScore = "Tekmovanja",
         currentSeason = "Trenutna sezona",
         lastSeason = "Prej\u0161nja sezona",
         futureDataExplanation = "Podatki iz prihodnosti so izračunani iz prihodnjih prijav na lekcije in dogodke.",
@@ -600,6 +605,12 @@ val StringsSl = Strings(
         attendanceUnknown = "Neznano",
         weekStreak = "tedenska serija",
         bestStreak = "Najboljša",
+        milestoneOnFire = "V ognju!",
+        milestoneUnstoppable = "Neustavljivo!",
+        milestoneLegendary = "Legendarno!",
+        milestoneChampion = "Prvak!",
+        milestoneTitan = "Titan!",
+        shareStatsTitle = "Deli statistiko",
     ),
     settings = SettingsStrings(
         title = "Nastavitve",
@@ -1116,5 +1127,34 @@ val StringsSl = Strings(
         endBeforeStart = "Konec mora biti po začetku",
         invalidCapacity = "Kapaciteta mora biti pozitivno število",
         noPermission = "Nimaš dovoljenja za upravljanje tega.",
+    ),
+    labels = LabelStrings(
+        weekdaysShort = "Pon,Tor,Sre,Čet,Pet,Sob,Ned",
+        daysShort = "%d d",
+        asMyself = "Kot jaz",
+        coupleFallback = "Par %s",
+        trainerFallback = "Trener #%s",
+        barcode = "Črtna koda",
+        eventsChannel = "Dogodki",
+        eventFallbackTitle = "Dogodek",
+        eventStartingNow = "Dogodek se pravkar začenja",
+        newMessage = "Imate novo sporočilo.",
+        mockGreenGroup = "Zelena skupina STT",
+        mockGoldGroup = "Zlata skupina LAT",
+        mockCampLong = "Priprave Prštice 2026",
+        mockCampShort = "Priprave MINI Olympteam",
+        mockNewsTitle1 = "Načrt priprav na državno prvenstvo 2026",
+        mockNewsBody1 = "Spoštovani športniki, dogodke in termine skupnih priprav bomo sproti dodajali.",
+        mockNewsTitle2 = "Seznam tekmovanj – pomlad 2026",
+        mockNewsBody2 = "Spodaj je preglednica objavljenih tekmovanj.",
+    ),
+    paymentHints = PaymentHintStrings(
+        expired = "Cena {price} je veljala do {date} in ni več na voljo.",
+        lastToday = "Cena {price} danes velja zadnjič ({date}), potem {next}.",
+        lastTomorrow = "Cena {price} velja še jutri ({date}), potem {next}.",
+        validUntil = "Cena {price} velja še do {date} ({days}), potem {next}.",
+        oneDayLeft = "preostane 1 dan",
+        fewDaysLeft = "preostali dnevi: {n}",
+        manyDaysLeft = "preostali dnevi: {n}",
     ),
 )

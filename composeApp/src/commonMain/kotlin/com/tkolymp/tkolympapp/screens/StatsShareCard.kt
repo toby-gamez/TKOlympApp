@@ -93,7 +93,7 @@ internal fun ShareStatsDialog(
 ) {
     val graphicsLayer = rememberGraphicsLayer()
     val scope = rememberCoroutineScope()
-    val shareCallback = rememberShareImageCallback(fileBaseName = "stats_share", shareTitle = "Sdílet statistiky")
+    val shareCallback = rememberShareImageCallback(fileBaseName = "stats_share", shareTitle = AppStrings.current.stats.shareStatsTitle)
     var isSharing by remember { mutableStateOf(false) }
     var selectedSections by remember {
         mutableStateOf(setOf(ShareSection.OVERVIEW, ShareSection.WEEKLY_ACTIVITY))

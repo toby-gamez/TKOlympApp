@@ -1,5 +1,6 @@
 package com.tkolymp.shared.payments
 
+import com.tkolymp.shared.language.AppStrings
 import kotlinx.datetime.LocalDate
 
 /**
@@ -417,7 +418,10 @@ fun amountOptionLabel(option: AmountOption): String = buildString {
 fun expiredPricesNote(options: List<AmountOption>, today: LocalDate): String? {
     val expired = options.filter { isExpired(it, today) }
     if (expired.isEmpty()) return null
-    return expired.joinToString("\n") { "Cena ${formatCzk(it.amountMinor)} platila do ${formatCzDate(it.until!!)} a už není k dispozici." }
+    val template = AppStrings.current.paymentHints.expired
+    return expired.joinToString("\n") {
+        template.replace("{price}", formatCzk(it.amountMinor)).replace("{date}", formatCzDate(it.until!!))
+    }
 }
 
 /** True when the programs have different prices; identical price blocks need no program choice. */
@@ -428,22 +432,29 @@ fun needsUserChoice(payment: ParsedPayment): Boolean =
     programsDiffer(payment) || payment.deposit != null || payment.amounts.any { it.perDay } ||
         payment.amounts.size > 1 && payment.amounts.any { it.until == null && it.after == null }
 
-/** Czech warning text, e.g. "Cena 5 190 Kč platí ještě do 22. 6. 2026 (zbývají 3 dny), poté 5 490 Kč." */
+/** Warning text in the app language, e.g. "Cena 5 190 Kč platí ještě do 22. 6. 2026 (zbývají 3 dny), poté 5 490 Kč." */
 fun priceHintMessage(hint: PriceHint): String {
-    val price = formatCzk(hint.currentAmountMinor)
-    val next = formatCzk(hint.nextAmountMinor)
-    val date = formatCzDate(hint.lastDayAtThisPrice)
-    return when (hint.daysLeft) {
-        0 -> "Cena $price platí dnes naposledy ($date), poté $next."
-        1 -> "Cena $price platí ještě zítra ($date), poté $next."
-        else -> "Cena $price platí ještě do $date (${remainingDays(hint.daysLeft)}), poté $next."
+    val strings = AppStrings.current.paymentHints
+    val template = when (hint.daysLeft) {
+        0 -> strings.lastToday
+        1 -> strings.lastTomorrow
+        else -> strings.validUntil
     }
+    return template
+        .replace("{price}", formatCzk(hint.currentAmountMinor))
+        .replace("{next}", formatCzk(hint.nextAmountMinor))
+        .replace("{date}", formatCzDate(hint.lastDayAtThisPrice))
+        .replace("{days}", remainingDays(hint.daysLeft))
 }
 
-private fun remainingDays(n: Int): String = when (n) {
-    1 -> "zbývá 1 den"
-    in 2..4 -> "zbývají $n dny"
-    else -> "zbývá $n dní"
+private fun remainingDays(n: Int): String {
+    val strings = AppStrings.current.paymentHints
+    val template = when (n) {
+        1 -> strings.oneDayLeft
+        in 2..4 -> strings.fewDaysLeft
+        else -> strings.manyDaysLeft
+    }
+    return template.replace("{n}", n.toString())
 }
 
 /** "5 190 Kč" / "449,50 Kč". */

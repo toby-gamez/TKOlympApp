@@ -111,6 +111,8 @@ private val md_theme_dark_background = Color(0xFF121212)
 private val md_theme_dark_surface = Color(0xFF1A1A1A)
 private val md_theme_dark_onBackground = Color(0xFFEDEDED)
 private val md_theme_dark_onSurface = Color(0xFFEDEDED)
+private val md_theme_dark_surfaceVariant = Color(0xFF262626)
+private val md_theme_dark_onSurfaceVariant = Color(0xFFBDBDBD)
 
 private val md_theme_dark_error = Color(0xFFFFB4AB)
 private val md_theme_dark_onError = Color(0xFF690005)
@@ -132,6 +134,8 @@ val DarkColorScheme = darkColorScheme(
     onBackground = md_theme_dark_onBackground,
     surface = md_theme_dark_surface,
     onSurface = md_theme_dark_onSurface,
+    surfaceVariant = md_theme_dark_surfaceVariant,
+    onSurfaceVariant = md_theme_dark_onSurfaceVariant,
     error = md_theme_dark_error,
     onError = md_theme_dark_onError
 )

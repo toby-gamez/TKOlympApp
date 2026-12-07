@@ -245,7 +245,7 @@ fun PersonalEventEditScreen(eventId: String? = null, onSaved: () -> Unit = {}, o
 
                     Text(AppStrings.current.personalEvents.weekday)
                     // show only Monday..Friday and highlight selection with background
-                    val dayNames = listOf("Po","Út","St","Čt","Pá")
+                    val dayNames = (1..5).map { AppStrings.current.labels.weekdayShort(it) }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         dayNames.forEachIndexed { idx, d ->
                             val sel = idx + 1

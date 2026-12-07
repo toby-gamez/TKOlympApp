@@ -1,5 +1,6 @@
 package com.tkolymp.tkolympapp.platform
 
+import com.tkolymp.shared.language.AppStrings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Box
@@ -59,7 +60,7 @@ actual fun FullscreenImageViewer(imageUrl: String, onDismiss: () -> Unit) {
                 onClick = onDismiss,
                 modifier = Modifier.align(Alignment.TopEnd)
             ) {
-                Icon(imageVector = Icons.Default.Close, contentDescription = "Close", tint = Color.White)
+                Icon(imageVector = Icons.Default.Close, contentDescription = AppStrings.current.commonActions.close, tint = Color.White)
             }
         }
     }

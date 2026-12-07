@@ -187,7 +187,7 @@ internal fun ProfileCard(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.QrCode2,
-                        contentDescription = "Barcode",
+                        contentDescription = AppStrings.current.labels.barcode,
                         tint = MaterialTheme.colorScheme.onSurface
                     )
                 }

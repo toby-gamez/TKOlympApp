@@ -17,6 +17,7 @@ data class StatsStrings(
     val groupScore: String,
     val eventScore: String,
     val manualScore: String,
+    val competitionScore: String,
     val currentSeason: String,
     val lastSeason: String,
     val futureDataExplanation: String,
@@ -56,4 +57,10 @@ data class StatsStrings(
     val seasonPrefix: String = "Season",
     val weekStreak: String = "week streak",
     val bestStreak: String = "Best",
+    val milestoneOnFire: String = "On Fire!",
+    val milestoneUnstoppable: String = "Unstoppable!",
+    val milestoneLegendary: String = "Legendary!",
+    val milestoneChampion: String = "Champion!",
+    val milestoneTitan: String = "Titan!",
+    val shareStatsTitle: String = "Share statistics",
 )

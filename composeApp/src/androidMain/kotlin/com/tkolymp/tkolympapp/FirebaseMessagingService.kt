@@ -38,9 +38,10 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
         super.onMessageReceived(remoteMessage)
+        applySavedLanguage(this)
             Logger.d("FCM", "Message received: ${remoteMessage.data}")
         val title = remoteMessage.notification?.title ?: "TKOlympApp"
-        val body = remoteMessage.notification?.body ?: "Máte novou zprávu."
+        val body = remoteMessage.notification?.body ?: AppStrings.current.labels.newMessage
         showNotification(title, body)
         // persist received message locally so it appears in "Od trenéra" tab
         try {

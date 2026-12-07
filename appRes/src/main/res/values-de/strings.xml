@@ -1,0 +1,12 @@
+<resources>
+    <string name="widget_my_events_label">Meine Trainings</string>
+    <string name="widget_my_events_description">Meine anstehenden Trainings</string>
+    <string name="widget_birthdays_label">Anstehende Geburtstage</string>
+    <string name="widget_birthdays_description">Anstehende Geburtstage</string>
+    <string name="widget_next_competition_label">Nächstes Turnier</string>
+    <string name="widget_next_competition_description">Countdown zum nächsten Turnier</string>
+    <string name="widget_my_nearest_event_label">Mein nächster Termin</string>
+    <string name="widget_my_nearest_event_description">Dein nächster Termin</string>
+    <string name="widget_toolbox_label">TK Olymp Werkzeuge</string>
+    <string name="widget_toolbox_description">Verknüpfungen zur schnellen Navigation</string>
+</resources>

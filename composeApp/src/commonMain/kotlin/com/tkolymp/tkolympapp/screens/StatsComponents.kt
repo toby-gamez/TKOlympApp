@@ -155,18 +155,18 @@ internal fun SummaryRow(
 internal data class StreakMilestone(
     val minStreak: Int,
     val emoji: String,
-    val label: String,
+    val label: (com.tkolymp.shared.language.StatsStrings) -> String,
     val badgeColor: Color,
     val glowColor: Color
 )
 
 internal val streakMilestones = listOf(
-    StreakMilestone(0, "🔥", "", Color.Unspecified, Color.Unspecified),
-    StreakMilestone(5, "🔥", "On Fire!", Color(0xFFFF6D00), Color(0xFFFF9800)),
-    StreakMilestone(10, "⚡", "Unstoppable!", Color(0xFFAB47BC), Color(0xFFCE93D8)),
-    StreakMilestone(15, "💎", "Legendary!", Color(0xFF42A5F5), Color(0xFF90CAF9)),
-    StreakMilestone(20, "🏆", "Champion!", Color(0xFFFFCA28), Color(0xFFFFE082)),
-    StreakMilestone(25, "👑", "Titan!", Color(0xFF7C4DFF), Color(0xFFB388FF)),
+    StreakMilestone(0, "🔥", { "" }, Color.Unspecified, Color.Unspecified),
+    StreakMilestone(5, "🔥", { it.milestoneOnFire }, Color(0xFFFF6D00), Color(0xFFFF9800)),
+    StreakMilestone(10, "⚡", { it.milestoneUnstoppable }, Color(0xFFAB47BC), Color(0xFFCE93D8)),
+    StreakMilestone(15, "💎", { it.milestoneLegendary }, Color(0xFF42A5F5), Color(0xFF90CAF9)),
+    StreakMilestone(20, "🏆", { it.milestoneChampion }, Color(0xFFFFCA28), Color(0xFFFFE082)),
+    StreakMilestone(25, "👑", { it.milestoneTitan }, Color(0xFF7C4DFF), Color(0xFFB388FF)),
 )
 
 internal fun getMilestone(streak: Int): StreakMilestone =
@@ -239,7 +239,7 @@ internal fun StreakSection(
                         .padding(horizontal = 14.dp, vertical = 5.dp)
                 ) {
                     Text(
-                        text = "${milestone.emoji} ${milestone.label}",
+                        text = "${milestone.emoji} ${milestone.label(strings)}",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
@@ -966,6 +966,7 @@ internal fun ScoreCard(
                 score.lessonTotalScore?.let { strings.lessonScore to it },
                 score.groupTotalScore?.let { strings.groupScore to it },
                 score.eventTotalScore?.let { strings.eventScore to it },
+                score.competitionTotalScore?.let { strings.competitionScore to it },
                 score.manualTotalScore?.let { strings.manualScore to it }
             ).forEach { (label, value) ->
                 Row(

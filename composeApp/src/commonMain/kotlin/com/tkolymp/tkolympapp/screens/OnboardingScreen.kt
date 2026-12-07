@@ -1,5 +1,6 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.shared.utils.getLocalizedMonthName
 import com.tkolymp.tkolympapp.components.CampCard
 import com.tkolymp.tkolympapp.components.NoticeCard
 import com.tkolymp.tkolympapp.components.TimelineDot
@@ -376,8 +377,8 @@ private fun CalendarMockupCard(modifier: Modifier = Modifier) {
         Column(modifier = Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.medium)) {
             Text(strings.timeline.today.uppercase(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(Spacing.small))
-            TimelineRow("16:00", TimelineDot.Filled(Color(0xFF43A047)), "Zelená skupina STT", "ZŠ Holečkova · Žaneta Brizgalová", true, false, {})
-            TimelineRow("17:30", TimelineDot.Filled(Color(0xFFC9A000)), "Zlatá skupina LAT", "ZŠ Holečkova · Miroslav Hýža", false, false, {})
+            TimelineRow("16:00", TimelineDot.Filled(Color(0xFF43A047)), strings.labels.mockGreenGroup, "ZŠ Holečkova · Žaneta Brizgalová", true, false, {})
+            TimelineRow("17:30", TimelineDot.Filled(Color(0xFFC9A000)), strings.labels.mockGoldGroup, "ZŠ Holečkova · Miroslav Hýža", false, false, {})
             TimelineRow("18:15", TimelineDot.Filled(primary), "Novák - Nováková", "Filip Karásek · BEST Sportcentrum · 45 min", false, false, {})
             TimelineRow("19:00", TimelineDot.Free, strings.overview.freeLesson, "Roman Pecha · BEST Sportcentrum · 45 min", false, true, {}, titleColor = successColor())
         }
@@ -388,8 +389,8 @@ private fun CalendarMockupCard(modifier: Modifier = Modifier) {
 @Composable
 private fun EventsMockupCard(modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-        CampCard(listOf(Color(0xFFE53935), Color(0xFF1E88E5)), "13.–15.", "března", "Desítkové soustředění Prštice 2026", "TJ Sokol Prštice", AppStrings.current.registration.signedUp, {}, whenLabel = "za 12 dní")
-        CampCard(listOf(Color(0xFF2E9E5B)), "28.", "března", "Soustředění MINI Olympteam", "ZŠ Holečkova", null, {}, whenLabel = "za 27 dní")
+        CampCard(listOf(Color(0xFFE53935), Color(0xFF1E88E5)), "13.–15.", getLocalizedMonthName(3, AppStrings.currentLanguage.code), AppStrings.current.labels.mockCampLong, "TJ Sokol Prštice", AppStrings.current.registration.signedUp, {}, whenLabel = AppStrings.current.overview.inDays.replace("%d", "12"))
+        CampCard(listOf(Color(0xFF2E9E5B)), "28.", getLocalizedMonthName(3, AppStrings.currentLanguage.code), AppStrings.current.labels.mockCampShort, "ZŠ Holečkova", null, {}, whenLabel = AppStrings.current.overview.inDays.replace("%d", "27"))
     }
 }
 
@@ -399,18 +400,18 @@ private fun BoardMockupCard(modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         NoticeCard(
             authorName = "Miroslav Hýža",
-            meta = "Miroslav Hýža · 2 d",
-            title = "Plán přípravy na MČR 2026",
-            body = "Vážení sportovci, průběžně budou přidávány akce a termíny společných příprav.",
+            meta = "Miroslav Hýža · " + AppStrings.current.labels.daysShort.replace("%d", "2"),
+            title = AppStrings.current.labels.mockNewsTitle1,
+            body = AppStrings.current.labels.mockNewsBody1,
             onClick = {},
             featured = true,
             badge = AppStrings.current.announcements.newBadge
         )
         NoticeCard(
             authorName = "Roman Pecha",
-            meta = "Roman Pecha · 5 d",
-            title = "Seznam soutěží - jaro 2026",
-            body = "Níže je tabulka zveřejněných naplánovaných soutěží.",
+            meta = "Roman Pecha · " + AppStrings.current.labels.daysShort.replace("%d", "5"),
+            title = AppStrings.current.labels.mockNewsTitle2,
+            body = AppStrings.current.labels.mockNewsBody2,
             onClick = {}
         )
     }

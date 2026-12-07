@@ -1,5 +1,6 @@
 package com.tkolymp.shared.calendar
 
+import kotlinx.datetime.isoDayNumber
 import com.tkolymp.shared.event.Event
 import com.tkolymp.shared.event.EventInstance
 import com.tkolymp.shared.language.AppStrings
@@ -221,15 +222,7 @@ object CalendarUtils {
      * Format day label for multi-day view (e.g., "Po 15.3.")
      */
     fun formatDayLabel(date: LocalDate): String {
-        val dayName = when (date.dayOfWeek) {
-            DayOfWeek.MONDAY -> "Po"
-            DayOfWeek.TUESDAY -> "Út"
-            DayOfWeek.WEDNESDAY -> "St"
-            DayOfWeek.THURSDAY -> "Čt"
-            DayOfWeek.FRIDAY -> "Pá"
-            DayOfWeek.SATURDAY -> "So"
-            DayOfWeek.SUNDAY -> "Ne"
-        }
+        val dayName = AppStrings.current.labels.weekdayShort(date.dayOfWeek.isoDayNumber)
 
         return "$dayName ${date.day}.${date.month.number}."
     }

@@ -1,5 +1,7 @@
 package com.tkolymp.shared.language.translations
 
+import com.tkolymp.shared.language.LabelStrings
+import com.tkolymp.shared.language.PaymentHintStrings
 import com.tkolymp.shared.language.AboutStrings
 import com.tkolymp.shared.language.AddressStrings
 import com.tkolymp.shared.language.AnnouncementStrings
@@ -343,6 +345,8 @@ val StringsBrainrot = Strings(
         openProfile = "Peep profile",
         rankOutOf = "{rank} outta {total}",
         shareOfTotal = "{n} % of the aura",
+        scoringTitle = "Aura points come from:",
+        scoringInfo = "1-on-1 lessons: 1 pt, max. 4 pts/week\nSquad lessons: 1 pt\nPractice: 2 pts\nOne-day club event: 3 pts\nMulti-day club event: 5 pts\nCompetition arc: 2 pts per comp day",
     ),
     languageScreen = LanguageScreenStrings(
         selectLanguage = "Pick ur vibe language",
@@ -571,6 +575,7 @@ val StringsBrainrot = Strings(
         groupScore = "Group W",
         eventScore = "Events",
         manualScore = "Manual",
+        competitionScore = "Comps",
         currentSeason = "Current Season (no skips)",
         lastSeason = "Last Season",
         futureDataExplanation = "Future data are calculated from future registered lessons and events.",
@@ -601,6 +606,12 @@ val StringsBrainrot = Strings(
         attendanceUnknown = "Idk fam",
         weekStreak = "W RIZZ streak",
         bestStreak = "GOAT",
+        milestoneOnFire = "Cooking fr!",
+        milestoneUnstoppable = "Aura +1000!",
+        milestoneLegendary = "Sigma legend!",
+        milestoneChampion = "Certified GOAT!",
+        milestoneTitan = "Final boss!",
+        shareStatsTitle = "Drop the stats fr",
     ),
     settings = SettingsStrings(
         title = "Settings no cap",
@@ -1110,5 +1121,34 @@ val StringsBrainrot = Strings(
         endBeforeStart = "The end has to be after the start, no cap",
         invalidCapacity = "Capacity has to be a positive number",
         noPermission = "You don't have the aura to manage this.",
+    ),
+    labels = LabelStrings(
+        weekdaysShort = "Mon,Tue,Wed,Thu,Fri,Sat,Sun",
+        daysShort = "%d d",
+        asMyself = "Me, myself fr",
+        coupleFallback = "Duo %s",
+        trainerFallback = "Gymbro #%s",
+        barcode = "Barcode",
+        eventsChannel = "Events",
+        eventFallbackTitle = "Event",
+        eventStartingNow = "the event is starting rn fr",
+        newMessage = "new message just dropped 💀",
+        mockGreenGroup = "Green squad STT",
+        mockGoldGroup = "Gold squad LAT",
+        mockCampLong = "Prštice grind camp 2026",
+        mockCampShort = "MINI Olympteam grind camp",
+        mockNewsTitle1 = "Nationals 2026 lock-in plan",
+        mockNewsBody1 = "yo athletes, new events and prep dates drop as we go fr.",
+        mockNewsTitle2 = "Comp list – spring 2026",
+        mockNewsBody2 = "the table of announced comps is below, no cap.",
+    ),
+    paymentHints = PaymentHintStrings(
+        expired = "{price} was valid till {date}, it is gone fr.",
+        lastToday = "Last day for {price} is today ({date}), then {next} 💀",
+        lastTomorrow = "{price} still works tomorrow ({date}), then {next}.",
+        validUntil = "{price} is valid till {date} ({days}), then {next}.",
+        oneDayLeft = "1 day left",
+        fewDaysLeft = "{n} days left",
+        manyDaysLeft = "{n} days left",
     ),
 )

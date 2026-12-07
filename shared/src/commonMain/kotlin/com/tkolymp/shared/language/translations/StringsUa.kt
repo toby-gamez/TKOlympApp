@@ -1,5 +1,7 @@
 package com.tkolymp.shared.language.translations
 
+import com.tkolymp.shared.language.LabelStrings
+import com.tkolymp.shared.language.PaymentHintStrings
 import com.tkolymp.shared.language.AboutStrings
 import com.tkolymp.shared.language.AddressStrings
 import com.tkolymp.shared.language.AnnouncementStrings
@@ -343,6 +345,8 @@ val StringsUa = Strings(
         openProfile = "Відкрити профіль",
         rankOutOf = "{rank} з {total}",
         shareOfTotal = "{n} % від загалу",
+        scoringTitle = "Рахунок складається з:",
+        scoringInfo = "Індивідуальні заняття: 1 б., макс. 4 б./тиждень\nГрупові заняття: 1 б.\nPractice: 2 б.\nОдноденний клубний захід: 3 б.\nБагатоденний клубний захід: 5 б.\nУчасть у змаганнях: 2 б. за день змагань",
     ),
     languageScreen = LanguageScreenStrings(
         selectLanguage = "Оберіть мову додатку",
@@ -571,6 +575,7 @@ val StringsUa = Strings(
         groupScore = "Групові",
         eventScore = "Заходи",
         manualScore = "Ручний",
+        competitionScore = "Змагання",
         currentSeason = "Поточний сезон",
         lastSeason = "Минулий сезон",
         futureDataExplanation = "Дані з майбутнього обчислюються на основі майбутніх зареєстрованих занять і подій.",
@@ -601,6 +606,12 @@ val StringsUa = Strings(
         attendanceUnknown = "Невідомо",
         weekStreak = "тижнева серія",
         bestStreak = "Найкраща",
+        milestoneOnFire = "У вогні!",
+        milestoneUnstoppable = "Не зупинити!",
+        milestoneLegendary = "Легенда!",
+        milestoneChampion = "Чемпіон!",
+        milestoneTitan = "Титан!",
+        shareStatsTitle = "Поділитися статистикою",
     ),
     settings = SettingsStrings(
         title = "Налаштування",
@@ -1117,5 +1128,34 @@ val StringsUa = Strings(
         endBeforeStart = "Кінець має бути після початку",
         invalidCapacity = "Місткість має бути додатним числом",
         noPermission = "У тебе немає прав керувати цим.",
+    ),
+    labels = LabelStrings(
+        weekdaysShort = "Пн,Вт,Ср,Чт,Пт,Сб,Нд",
+        daysShort = "%d дн.",
+        asMyself = "Як я",
+        coupleFallback = "Пара %s",
+        trainerFallback = "Тренер #%s",
+        barcode = "Штрихкод",
+        eventsChannel = "Події",
+        eventFallbackTitle = "Подія",
+        eventStartingNow = "Подія саме починається",
+        newMessage = "У вас нове повідомлення.",
+        mockGreenGroup = "Зелена група STT",
+        mockGoldGroup = "Золота група LAT",
+        mockCampLong = "Тренувальний збір Прштіце 2026",
+        mockCampShort = "Тренувальний збір MINI Olympteam",
+        mockNewsTitle1 = "План підготовки до чемпіонату Чехії 2026",
+        mockNewsBody1 = "Шановні спортсмени, заходи й дати спільної підготовки додаватимуться поступово.",
+        mockNewsTitle2 = "Список змагань – весна 2026",
+        mockNewsBody2 = "Нижче таблиця оголошених запланованих змагань.",
+    ),
+    paymentHints = PaymentHintStrings(
+        expired = "Ціна {price} діяла до {date} і вже недоступна.",
+        lastToday = "Ціна {price} діє сьогодні востаннє ({date}), потім {next}.",
+        lastTomorrow = "Ціна {price} діє ще завтра ({date}), потім {next}.",
+        validUntil = "Ціна {price} діє ще до {date} ({days}), потім {next}.",
+        oneDayLeft = "залишився 1 день",
+        fewDaysLeft = "залишилося днів: {n}",
+        manyDaysLeft = "залишилося днів: {n}",
     ),
 )

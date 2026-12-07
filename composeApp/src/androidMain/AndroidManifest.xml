@@ -81,7 +81,7 @@
         <receiver
             android:name=".widget.MyEventsWidgetReceiver"
             android:exported="true"
-            android:label="My Trainings">
+            android:label="@string/widget_my_events_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -93,7 +93,7 @@
         <receiver
             android:name=".widget.BirthdaysWidgetReceiver"
             android:exported="true"
-            android:label="Upcoming Birthdays">
+            android:label="@string/widget_birthdays_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -105,7 +105,7 @@
         <receiver
             android:name=".widget.NextCompetitionWidgetReceiver"
             android:exported="true"
-            android:label="Next Competition">
+            android:label="@string/widget_next_competition_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -117,7 +117,7 @@
         <receiver
             android:name=".widget.MyNearestEventWidgetReceiver"
             android:exported="true"
-            android:label="My Nearest Event">
+            android:label="@string/widget_my_nearest_event_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -129,7 +129,7 @@
         <receiver
             android:name=".widget.ToolboxWidgetReceiver"
             android:exported="true"
-            android:label="TK Olymp Toolbox">
+            android:label="@string/widget_toolbox_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

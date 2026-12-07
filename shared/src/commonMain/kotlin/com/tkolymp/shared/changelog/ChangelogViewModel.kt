@@ -1,5 +1,6 @@
 package com.tkolymp.shared.changelog
 
+import com.tkolymp.shared.language.AppStrings
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -44,7 +45,7 @@ class ChangelogViewModel(
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isLoading = false,
-                    error = AppError.generic(e.message ?: "Failed to load changelog", e)
+                    error = AppError.generic(AppStrings.current.errorMessages.errorLoadingData, e)
                 )
             }
         }
