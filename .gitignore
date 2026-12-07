@@ -64,3 +64,4 @@ tools/graphql/node_modules/
 # Claude Code local settings (holds TASKINO_API_KEY)
 .claude/settings.local.json
 .claude/taskino.sh
+iosApp/iosApp.xcodeproj/project.xcworkspace/xcuserdata/Mac.xcuserdatad/UserInterfaceState.xcuserstate
