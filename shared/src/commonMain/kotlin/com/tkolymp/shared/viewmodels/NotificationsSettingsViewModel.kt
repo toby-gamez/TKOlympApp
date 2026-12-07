@@ -238,6 +238,7 @@ class NotificationsSettingsViewModel(
             val newRules = settings.rules.filter { it.filterType != FilterType.BY_TYPE } + updatedTypeRule
             val newSettings = settings.copy(rules = newRules)
             notificationService.updateSettings(newSettings)
+            try { personalEventService.rescheduleAllPersonalEvents() } catch (e: CancellationException) { throw e } catch (_: Exception) {}
             _state.value = _state.value.copy(enabledCategories = new, settings = newSettings,
                 rules = newSettings.rules, globalEnabled = newSettings.globalEnabled)
         } catch (e: CancellationException) { throw e } catch (ex: Exception) {

@@ -328,7 +328,10 @@ val StringsSk = Strings(
         birthdaySelectPeople = "Vybrať ľudí",
         birthdayWhenLabel = "Kedy notifikovať",
         birthdayNotifyTrainersLabel = "Tréneri",
-        birthdayNotifyAllLabel = "Všetci"
+        birthdayNotifyAllLabel = "Všetci",
+        exactAlarmTitle = "Presné upozornenia",
+        exactAlarmDescription = "Bez povolenia „Budíky a pripomenutia“ môže upozornenie na tréning prísť s oneskorením.",
+        exactAlarmAllow = "Povoliť"
     ),
     people = PeopleStrings(
         searchByName = "Hľadať podľa mena alebo priezviska",

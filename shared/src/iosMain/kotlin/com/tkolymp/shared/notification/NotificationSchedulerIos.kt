@@ -2,7 +2,14 @@ package com.tkolymp.shared.notification
 
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.toLocalDateTime
+import platform.Foundation.NSDateComponents
+import platform.UserNotifications.UNCalendarNotificationTrigger
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import platform.posix.time
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionBadge
@@ -39,17 +46,14 @@ class NotificationSchedulerIos : INotificationScheduler {
         val nowMillis = time(null).toLong() * 1000L
         if (triggerEpochMillis <= nowMillis) return null
 
-        val delaySeconds = (triggerEpochMillis - nowMillis).toDouble() / 1000.0
-
         // Ask in context: the first reminder the user sets triggers the system prompt.
         if (!ensureAuthorized()) return null
 
-        val content = UNMutableNotificationContent().apply {
-            if (title != null) setTitle(title)
-            if (text != null) setBody(text)
-            setSound(platform.UserNotifications.UNNotificationSound.defaultSound())
-            if (eventId != null) setUserInfo(mapOf("eventId" to eventId.toString(), "tab" to tab.toString()))
-        }
+        val content = content(title, text, eventId, tab)
+
+        // Measured after the permission prompt, which can stay open for a while.
+        val delaySeconds = (triggerEpochMillis - time(null).toLong() * 1000L).toDouble() / 1000.0
+        if (delaySeconds <= 0) return null
 
         val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(
             timeInterval = delaySeconds,
@@ -62,20 +66,63 @@ class NotificationSchedulerIos : INotificationScheduler {
             trigger = trigger
         )
 
-        return suspendCancellableCoroutine { cont ->
-            center.addNotificationRequest(request) { error ->
-                if (error != null) {
-                    cont.resume(null)
-                } else {
-                    cont.resume(triggerEpochMillis)
+        return if (add(request)) triggerEpochMillis else null
+    }
+
+    private fun content(title: String?, text: String?, eventId: Long?, tab: Int) = UNMutableNotificationContent().apply {
+        if (title != null) setTitle(title)
+        if (text != null) setBody(text)
+        setSound(platform.UserNotifications.UNNotificationSound.defaultSound())
+        if (eventId != null) setUserInfo(mapOf("eventId" to eventId.toString(), "tab" to tab.toString()))
+    }
+
+    private suspend fun add(request: UNNotificationRequest): Boolean = suspendCancellableCoroutine { cont ->
+        center.addNotificationRequest(request) { error -> cont.resume(error == null) }
+    }
+
+    /**
+     * iOS keeps at most 64 pending notifications, so a running series takes a single repeating
+     * calendar trigger. See [planWeekly] for the start and end of a series.
+     */
+    override suspend fun scheduleWeeklyNotification(
+        notificationId: String,
+        title: String?,
+        text: String?,
+        recurrence: WeeklyRecurrence,
+        minutesBefore: Int
+    ): Long? {
+        val timeZone = TimeZone.currentSystemDefault()
+        return when (val plan = planWeekly(recurrence, minutesBefore, Clock.System.now(), timeZone)) {
+            is WeeklyPlan.Repeating -> {
+                if (!ensureAuthorized()) return null
+                val triggerAt = plan.firstOccurrence - minutesBefore.minutes
+                // Taken from the trigger, not the training: the offset can move it to the previous day.
+                val local = triggerAt.toLocalDateTime(timeZone)
+                val components = NSDateComponents().apply {
+                    weekday = (local.dayOfWeek.isoDayNumber % 7 + 1).toLong() // Gregorian: 1 = Sunday
+                    hour = local.hour.toLong()
+                    minute = local.minute.toLong()
+                    second = local.second.toLong()
                 }
+                val request = UNNotificationRequest.requestWithIdentifier(
+                    identifier = notificationId,
+                    content = content(title, text, null, 0),
+                    trigger = UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(components, repeats = true)
+                )
+                if (add(request)) triggerAt.toEpochMilliseconds() else null
             }
+            is WeeklyPlan.OneShots -> plan.occurrences.mapIndexedNotNull { index, occurrence ->
+                scheduleNotificationAt(oneShotId(notificationId, index), title, text, occurrence.toString(), minutesBefore, null, 0)
+            }.firstOrNull()
         }
     }
 
+    private fun oneShotId(notificationId: String, index: Int) = "$notificationId#$index"
+
     override suspend fun cancelNotification(notificationId: String) {
-        center.removePendingNotificationRequestsWithIdentifiers(listOf(notificationId))
-        center.removeDeliveredNotificationsWithIdentifiers(listOf(notificationId))
+        val ids = listOf(notificationId) + List(WEEKLY_ONE_SHOT_LIMIT) { oneShotId(notificationId, it) }
+        center.removePendingNotificationRequestsWithIdentifiers(ids)
+        center.removeDeliveredNotificationsWithIdentifiers(ids)
     }
 
     override suspend fun cancelAllNotifications() {

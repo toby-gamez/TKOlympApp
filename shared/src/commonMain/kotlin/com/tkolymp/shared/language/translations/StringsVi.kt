@@ -285,7 +285,10 @@ val StringsVi = Strings(
         birthdaySelectPeople = "Chọn người",
         birthdayWhenLabel = "Khi nào thông báo",
         birthdayNotifyTrainersLabel = "Huấn luyện viên",
-        birthdayNotifyAllLabel = "Tất cả"
+        birthdayNotifyAllLabel = "Tất cả",
+        exactAlarmTitle = "Nhắc nhở đúng giờ",
+        exactAlarmDescription = "Nếu không cấp quyền “Báo thức và lời nhắc”, lời nhắc tập luyện có thể đến muộn.",
+        exactAlarmAllow = "Cho phép"
     ),
     people = PeopleStrings(
         searchByName = "Tìm kiếm theo tên hoặc họ",

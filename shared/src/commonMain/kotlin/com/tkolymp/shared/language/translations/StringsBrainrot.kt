@@ -298,7 +298,10 @@ val StringsBrainrot = Strings(
         birthdaySelectPeople = "Pick homies",
         birthdayWhenLabel = "When to slay",
         birthdayNotifyTrainersLabel = "Coaches",
-        birthdayNotifyAllLabel = "Everybody fr"
+        birthdayNotifyAllLabel = "Everybody fr",
+        exactAlarmTitle = "On-time pings fr",
+        exactAlarmDescription = "No “Alarms & reminders” permission = ur training ping pulls up late, not sigma.",
+        exactAlarmAllow = "Allow"
     ),
     people = PeopleStrings(
         searchByName = "Search by name fr",

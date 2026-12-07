@@ -2,6 +2,7 @@ package com.tkolymp.tkolympapp.screens
 
 import com.tkolymp.tkolympapp.ui.theme.isAppleStyle
 
+import com.tkolymp.tkolympapp.platform.ExactAlarmPrompt
 import androidx.compose.material.icons.filled.MoreVert
 import com.tkolymp.tkolympapp.components.BarAction
 import com.tkolymp.tkolympapp.components.PlatformTopBar
@@ -226,6 +227,7 @@ fun NotificationsSettingsScreen(onBack: () -> Unit = {}, initialTab: Int = 0, on
                     }
                     Column(modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.default)) {
                         if (selectedTab == 0) {
+                            ExactAlarmPrompt(Modifier.padding(top = Spacing.medium))
                             Card(
                                 modifier = Modifier.fillMaxWidth().padding(top = Spacing.medium, bottom = Spacing.xs),
                                 shape = RoundedCornerShape(16.dp),

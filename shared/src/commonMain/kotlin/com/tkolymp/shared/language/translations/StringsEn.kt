@@ -306,7 +306,10 @@ val StringsEn = Strings(
         birthdaySelectPeople = "Select people",
         birthdayWhenLabel = "When to notify",
         birthdayNotifyTrainersLabel = "Trainers",
-        birthdayNotifyAllLabel = "Everyone"
+        birthdayNotifyAllLabel = "Everyone",
+        exactAlarmTitle = "Exact reminders",
+        exactAlarmDescription = "Without the “Alarms & reminders” permission, training reminders can arrive late.",
+        exactAlarmAllow = "Allow"
     ),
     people = PeopleStrings(
         searchByName = "Search by first or last name",

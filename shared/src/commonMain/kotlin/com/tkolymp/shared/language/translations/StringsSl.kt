@@ -297,7 +297,10 @@ val StringsSl = Strings(
         birthdaySelectPeople = "Izberi osebe",
         birthdayWhenLabel = "Kdaj obvestiti",
         birthdayNotifyTrainersLabel = "Trenerji",
-        birthdayNotifyAllLabel = "Vsi"
+        birthdayNotifyAllLabel = "Vsi",
+        exactAlarmTitle = "Natančni opomniki",
+        exactAlarmDescription = "Brez dovoljenja »Budilke in opomniki« lahko opomniki za trening zamujajo.",
+        exactAlarmAllow = "Dovoli"
     ),
     people = PeopleStrings(
         searchByName = "Iskanje po imenu ali priimku",

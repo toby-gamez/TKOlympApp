@@ -7,10 +7,14 @@ import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.tkolymp.shared.notification.NotificationSchedulerAndroid
 import com.tkolymp.tkolympapp.widget.deepLinkIntent
 
 class NotificationReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        // Arm next week's alarm first, so a failure to show this one can't end the series.
+        NotificationSchedulerAndroid(context).onAlarmFired(intent)
+
         val idString = intent.getStringExtra("notificationId") ?: "0"
         val id = idString.hashCode()
         val title = intent.getStringExtra("title") ?: "Událost"
