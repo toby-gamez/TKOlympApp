@@ -26,6 +26,8 @@ class ReminderRestoreReceiver : BroadcastReceiver() {
                     // TKOlympApplication initialises the services asynchronously.
                     while (!ServiceLocator.isInitialized) delay(50)
                     ServiceLocator.languageStorage.getLanguageCode()?.let { AppStrings.setLanguage(AppLanguage.fromCode(it)) }
+                    // No new data here: replans the stored trainings.
+                    ServiceLocator.notificationService.updateLiveTrainings(emptyList())
                     ServiceLocator.personalEventService.rescheduleAllPersonalEvents()
                 }
             } catch (e: Exception) {

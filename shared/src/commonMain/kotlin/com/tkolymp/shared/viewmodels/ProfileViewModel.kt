@@ -154,6 +154,7 @@ class ProfileViewModel(
         try {
             val notifications = ServiceLocator.notificationStorage
             notifications.saveScheduledNotifications(emptyList())
+            notifications.saveLiveTrainings(emptyList())
             notifications.saveReceivedNotifications(emptyList())
             notifications.saveEventReminders(emptyList())
             notifications.saveScheduledBirthdayNotificationIds(emptyList())

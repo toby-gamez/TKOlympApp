@@ -1,6 +1,9 @@
 package com.tkolymp.shared.notification
 
+import com.tkolymp.shared.Logger
 import com.tkolymp.shared.event.EventInstance
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import com.tkolymp.shared.notification.INotificationStorage
 import com.tkolymp.shared.language.AppStrings
 import kotlinx.coroutines.CancellationException
@@ -140,7 +143,24 @@ class NotificationService(
         storage.saveScheduledBirthdayNotificationIds(scheduledIds)
     }
 
+    private val liveTrainingMutex = Mutex()
+
+    /** Plans the live status from the user's own events; clears it when switched off. */
+    suspend fun updateLiveTrainings(instances: List<EventInstance>) = liveTrainingMutex.withLock {
+        val settings = storage.getSettings()
+        val stored = storage.getLiveTrainings()
+        // Its own switch: deliberately independent of the reminders' global one.
+        val enabled = settings?.liveTrainingEnabled == true
+        if (!enabled && stored.isEmpty()) return@withLock
+        val planned = if (enabled) LiveTraining.merge(stored, instances, Clock.System.now()) else emptyList()
+        storage.saveLiveTrainings(planned)
+        scheduler.syncLiveTrainings(planned)
+    }
+
     suspend fun processEvents(instances: List<EventInstance>) {
+        try { updateLiveTrainings(instances) } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            Logger.w("NotificationService", "live training update failed: ${e.message}")
+        }
         val settings = storage.getSettings() ?: return
         if (!settings.globalEnabled) return
 

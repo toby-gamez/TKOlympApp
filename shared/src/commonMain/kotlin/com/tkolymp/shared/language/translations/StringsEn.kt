@@ -311,7 +311,10 @@ val StringsEn = Strings(
         birthdayNotifyAllLabel = "Everyone",
         exactAlarmTitle = "Exact reminders",
         exactAlarmDescription = "Without the “Alarms & reminders” permission, training reminders can arrive late.",
-        exactAlarmAllow = "Allow"
+        exactAlarmAllow = "Allow",
+        liveTrainingTitle = "Live training status",
+        liveTrainingDescription = "Shows a countdown in notifications during the last 5 minutes before a training.",
+        liveTrainingStartsAt = "Starts at {0}",
     ),
     people = PeopleStrings(
         searchByName = "Search by first or last name",

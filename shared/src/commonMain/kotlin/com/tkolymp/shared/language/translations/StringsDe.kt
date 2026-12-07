@@ -302,7 +302,10 @@ val StringsDe = Strings(
         birthdayNotifyAllLabel = "Alle",
         exactAlarmTitle = "Pünktliche Erinnerungen",
         exactAlarmDescription = "Ohne die Berechtigung „Wecker & Erinnerungen“ können Trainingserinnerungen verspätet ankommen.",
-        exactAlarmAllow = "Erlauben"
+        exactAlarmAllow = "Erlauben",
+        liveTrainingTitle = "Live-Trainingsstatus",
+        liveTrainingDescription = "Zeigt in den letzten 5 Minuten vor dem Training einen Countdown in den Benachrichtigungen.",
+        liveTrainingStartsAt = "Beginnt um {0}",
     ),
     people = PeopleStrings(
         searchByName = "Nach Vor- oder Nachname suchen",

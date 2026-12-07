@@ -18,7 +18,8 @@ data class NotificationRule(
 @Serializable
 data class NotificationSettings(
     val globalEnabled: Boolean = true,
-    val rules: List<NotificationRule> = emptyList()
+    val rules: List<NotificationRule> = emptyList(),
+    val liveTrainingEnabled: Boolean = false
 )
 
 @Serializable

@@ -1,6 +1,13 @@
 package com.tkolymp.shared.viewmodels
 
 import androidx.lifecycle.ViewModel
+import com.tkolymp.shared.Logger
+import com.tkolymp.shared.notification.LiveTraining
+import kotlin.time.Clock
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
+import kotlinx.datetime.todayIn
 import com.tkolymp.shared.ServiceLocator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.CancellationException
@@ -24,6 +31,7 @@ data class NotificationsSettingsState(
     // derived from settings — used directly by screen (no local copy)
     val rules: List<NotificationRule> = emptyList(),
     val globalEnabled: Boolean = true,
+    val liveTrainingEnabled: Boolean = false,
     // club data for rule dialogs
     val availableLocations: List<String> = emptyList(),
     val availableTrainers: List<Pair<String, String>> = emptyList(),
@@ -58,6 +66,7 @@ class NotificationsSettingsViewModel(
                 settings = settings,
                 rules = settings?.rules ?: emptyList(),
                 globalEnabled = settings?.globalEnabled ?: true,
+                liveTrainingEnabled = settings?.liveTrainingEnabled ?: false,
                 isLoading = false
             )
         } catch (e: CancellationException) { throw e } catch (ex: Exception) {
@@ -130,6 +139,35 @@ class NotificationsSettingsViewModel(
         saveCurrentSettings(previous)
     }
 
+    suspend fun setLiveTrainingEnabled(enabled: Boolean) {
+        val previous = _state.value
+        _state.value = _state.value.copy(liveTrainingEnabled = enabled, error = null)
+        saveCurrentSettings(previous)
+        refreshLiveTrainings()
+    }
+
+    /** Applies a changed switch right away instead of waiting for the next calendar refresh. */
+    private suspend fun refreshLiveTrainings() {
+        try {
+            val settings = _state.value.settings ?: return
+            val instances = if (settings.liveTrainingEnabled) {
+                val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+                val end = today.plus(LiveTraining.HORIZON.inWholeDays.toInt(), DateTimeUnit.DAY)
+                withContext(Dispatchers.Default) {
+                    ServiceLocator.eventService.fetchEventsGroupedByDay(
+                        startRangeIso = "${today}T00:00:00Z",
+                        endRangeIso = "${end}T23:59:59Z",
+                        onlyMine = true,
+                        cacheNamespace = "live_training"
+                    ).values.flatten()
+                }
+            } else emptyList()
+            notificationService.updateLiveTrainings(instances)
+        } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            Logger.w("NotificationsSettings", "live training refresh failed: ${e.message}")
+        }
+    }
+
     suspend fun addOrUpdateRule(rule: NotificationRule) {
         val previous = _state.value
         val existingIdx = previous.rules.indexOfFirst { it.id == rule.id }
@@ -171,7 +209,8 @@ class NotificationsSettingsViewModel(
         try {
             val settings = NotificationSettings(
                 globalEnabled = _state.value.globalEnabled,
-                rules = _state.value.rules
+                rules = _state.value.rules,
+                liveTrainingEnabled = _state.value.liveTrainingEnabled
             )
             notificationService.updateSettings(settings)
             _state.value = _state.value.copy(settings = settings)

@@ -333,7 +333,10 @@ val StringsSk = Strings(
         birthdayNotifyAllLabel = "Všetci",
         exactAlarmTitle = "Presné upozornenia",
         exactAlarmDescription = "Bez povolenia „Budíky a pripomenutia“ môže upozornenie na tréning prísť s oneskorením.",
-        exactAlarmAllow = "Povoliť"
+        exactAlarmAllow = "Povoliť",
+        liveTrainingTitle = "Živý stav tréningu",
+        liveTrainingDescription = "5 minút pred tréningom zobrazí v oznámeniach odpočet do začiatku.",
+        liveTrainingStartsAt = "Začína o {0}",
     ),
     people = PeopleStrings(
         searchByName = "Hľadať podľa mena alebo priezviska",

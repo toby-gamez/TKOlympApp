@@ -9,6 +9,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.tkolymp.shared.notification.NotificationSchedulerAndroid
+import com.tkolymp.tkolympapp.res.R
 import com.tkolymp.tkolympapp.widget.deepLinkIntent
 
 class NotificationReceiver : BroadcastReceiver() {
@@ -27,7 +28,7 @@ class NotificationReceiver : BroadcastReceiver() {
         val channelId = "tkolymp_events"
 
         val builder = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)
             .setPriority(NotificationCompat.PRIORITY_HIGH)

@@ -290,7 +290,10 @@ val StringsVi = Strings(
         birthdayNotifyAllLabel = "Tất cả",
         exactAlarmTitle = "Nhắc nhở đúng giờ",
         exactAlarmDescription = "Nếu không cấp quyền “Báo thức và lời nhắc”, lời nhắc tập luyện có thể đến muộn.",
-        exactAlarmAllow = "Cho phép"
+        exactAlarmAllow = "Cho phép",
+        liveTrainingTitle = "Trạng thái buổi tập trực tiếp",
+        liveTrainingDescription = "Hiển thị đếm ngược trong thông báo 5 phút trước khi buổi tập bắt đầu.",
+        liveTrainingStartsAt = "Bắt đầu lúc {0}",
     ),
     people = PeopleStrings(
         searchByName = "Tìm kiếm theo tên hoặc họ",

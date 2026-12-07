@@ -303,7 +303,10 @@ val StringsUa = Strings(
         birthdayNotifyAllLabel = "Всі",
         exactAlarmTitle = "Точні нагадування",
         exactAlarmDescription = "Без дозволу «Будильники й нагадування» нагадування про тренування можуть запізнюватися.",
-        exactAlarmAllow = "Дозволити"
+        exactAlarmAllow = "Дозволити",
+        liveTrainingTitle = "Стан тренування наживо",
+        liveTrainingDescription = "Показує зворотний відлік у сповіщеннях за 5 хвилин до початку тренування.",
+        liveTrainingStartsAt = "Початок о {0}",
     ),
     people = PeopleStrings(
         searchByName = "Пошук за ім'ям або прізвищем",

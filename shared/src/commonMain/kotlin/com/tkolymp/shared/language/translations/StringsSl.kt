@@ -302,7 +302,10 @@ val StringsSl = Strings(
         birthdayNotifyAllLabel = "Vsi",
         exactAlarmTitle = "Natančni opomniki",
         exactAlarmDescription = "Brez dovoljenja »Budilke in opomniki« lahko opomniki za trening zamujajo.",
-        exactAlarmAllow = "Dovoli"
+        exactAlarmAllow = "Dovoli",
+        liveTrainingTitle = "Stanje treninga v živo",
+        liveTrainingDescription = "Zadnjih 5 minut pred treningom prikazuje odštevanje v obvestilih.",
+        liveTrainingStartsAt = "Začne se ob {0}",
     ),
     people = PeopleStrings(
         searchByName = "Iskanje po imenu ali priimku",

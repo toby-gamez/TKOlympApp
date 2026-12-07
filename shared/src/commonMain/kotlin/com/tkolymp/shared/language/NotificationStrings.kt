@@ -62,4 +62,7 @@ data class NotificationStrings(
     val exactAlarmTitle: String,
     val exactAlarmDescription: String,
     val exactAlarmAllow: String,
+    val liveTrainingTitle: String,
+    val liveTrainingDescription: String,
+    val liveTrainingStartsAt: String,
 )

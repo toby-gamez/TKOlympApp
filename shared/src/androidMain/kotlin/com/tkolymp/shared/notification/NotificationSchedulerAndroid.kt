@@ -1,9 +1,11 @@
 package com.tkolymp.shared.notification
 
 import android.app.AlarmManager
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import com.tkolymp.shared.json.AppJson
 import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
@@ -16,6 +18,89 @@ class NotificationSchedulerAndroid(private val platformContext: Any) : INotifica
 
     // Weekly alarms re-arm themselves, so their ids are tracked to be able to stop all of them.
     private val weeklyIds get() = context.getSharedPreferences("weekly_alarms", Context.MODE_PRIVATE)
+
+    // Ids of planned live trainings; the value says whether the user swiped the notification away.
+    private val liveIds get() = context.getSharedPreferences("live_trainings", Context.MODE_PRIVATE)
+
+    private fun liveAlarmId(instanceId: Long) = "live_$instanceId"
+
+    private fun liveIntent(instanceId: Long) = Intent(ACTION_LIVE_TRAINING).apply {
+        `package` = context.packageName
+        putExtra(EXTRA_LIVE_ID, instanceId)
+    }
+
+    private fun liveIntent(training: LiveTraining) = liveIntent(training.instanceId)
+        .putExtra(EXTRA_LIVE_TRAINING, AppJson.encodeToString(LiveTraining.serializer(), training))
+
+    override suspend fun syncLiveTrainings(trainings: List<LiveTraining>) {
+        val wanted = trainings.map { it.instanceId.toString() }.toSet()
+        liveIds.all.keys.filter { it !in wanted }.forEach { removeLiveTraining(it.toLong()) }
+
+        val now = System.currentTimeMillis()
+        trainings.forEach { training ->
+            val key = training.instanceId.toString()
+            val dismissed = liveIds.getBoolean(key, false)
+            liveIds.edit().putBoolean(key, dismissed).apply()
+            when {
+                now < training.showAtEpochMs -> {
+                    // A training moved to a later time may still be on screen with the old one.
+                    cancelLiveNotification(training.instanceId)
+                    liveIds.edit().putBoolean(key, false).apply()
+                    setAlarm(training.showAtEpochMs, liveIntent(training), liveAlarmId(training.instanceId))
+                }
+                // Already due: redraw right away with the fresh data; the receiver arms the next update.
+                !dismissed && now < training.startEpochMs -> context.sendBroadcast(liveIntent(training))
+            }
+        }
+    }
+
+    private fun removeLiveTraining(instanceId: Long) {
+        liveIds.edit().remove(instanceId.toString()).apply()
+        val pi = PendingIntent.getBroadcast(context, liveAlarmId(instanceId).hashCode(), liveIntent(instanceId), PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
+        if (pi != null) alarmManager.cancel(pi)
+        cancelLiveNotification(instanceId)
+    }
+
+    private fun cancelLiveNotification(instanceId: Long) {
+        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+            .cancel(LIVE_NOTIFICATION_TAG, instanceId.hashCode())
+    }
+
+    /** The training to draw for this alarm, or null when it was cancelled, dismissed or has started. */
+    fun liveTrainingToShow(intent: Intent): LiveTraining? {
+        val json = intent.getStringExtra(EXTRA_LIVE_TRAINING) ?: return null
+        val training = runCatching { AppJson.decodeFromString(LiveTraining.serializer(), json) }.getOrNull() ?: return null
+        val key = training.instanceId.toString()
+        if (!liveIds.contains(key) || liveIds.getBoolean(key, false)) return null
+        return training.takeIf { System.currentTimeMillis() < it.hideAtEpochMs }
+    }
+
+    fun scheduleNextLiveUpdate(training: LiveTraining) {
+        val now = System.currentTimeMillis()
+        val next = training.nextUpdateEpochMs(now) ?: return
+        val alarmId = liveAlarmId(training.instanceId)
+        if (next <= training.showAtEpochMs) {
+            setAlarm(next, liveIntent(training), alarmId)
+        } else {
+            // A progress redraw is not worth waking the device for.
+            val pi = PendingIntent.getBroadcast(context, alarmId.hashCode(), liveIntent(training), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            // Exact where allowed, otherwise the system may postpone it by many steps.
+            if (alarmManager.canScheduleExactAlarms()) alarmManager.setExact(AlarmManager.RTC, next, pi)
+            else alarmManager.set(AlarmManager.RTC, next, pi)
+        }
+    }
+
+    /** Sent by the system when the user swipes the notification away, so refreshes don't bring it back. */
+    fun liveDismissIntent(instanceId: Long): PendingIntent = PendingIntent.getBroadcast(
+        context, liveAlarmId(instanceId).hashCode(),
+        liveIntent(instanceId).setAction(ACTION_LIVE_TRAINING_DISMISSED),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    fun onLiveTrainingDismissed(intent: Intent) {
+        val key = intent.getLongExtra(EXTRA_LIVE_ID, 0L).toString()
+        if (liveIds.contains(key)) liveIds.edit().putBoolean(key, true).apply()
+    }
 
     private fun makeIntent(notificationId: String, title: String?, text: String?, eventId: Long?, tab: Int): Intent {
         return Intent("com.tkolymp.tkolympapp.SHOW_NOTIFICATION").apply {
@@ -42,6 +127,7 @@ class NotificationSchedulerAndroid(private val platformContext: Any) : INotifica
     override suspend fun cancelAllNotifications() {
         // One-shot alarms can't be enumerated (their ids live in storage); weekly ones must not survive.
         weeklyIds.all.keys.toList().forEach { cancel(it) }
+        liveIds.all.keys.toList().forEach { removeLiveTraining(it.toLong()) }
     }
 
     override suspend fun requestPermissions(): Boolean {
@@ -119,11 +205,17 @@ class NotificationSchedulerAndroid(private val platformContext: Any) : INotifica
         return triggerAt
     }
 
-    private companion object {
-        const val EXTRA_DAY = "weeklyDay"
-        const val EXTRA_TIME = "weeklyTime"
-        const val EXTRA_START = "weeklyStart"
-        const val EXTRA_END = "weeklyEnd"
-        const val EXTRA_MINUTES_BEFORE = "weeklyMinutesBefore"
+    companion object {
+        const val ACTION_LIVE_TRAINING = "com.tkolymp.tkolympapp.LIVE_TRAINING"
+        const val ACTION_LIVE_TRAINING_DISMISSED = "com.tkolymp.tkolympapp.LIVE_TRAINING_DISMISSED"
+        const val LIVE_NOTIFICATION_TAG = "live_training"
+        private const val EXTRA_LIVE_ID = "liveId"
+        private const val EXTRA_LIVE_TRAINING = "liveTraining"
+
+        private const val EXTRA_DAY = "weeklyDay"
+        private const val EXTRA_TIME = "weeklyTime"
+        private const val EXTRA_START = "weeklyStart"
+        private const val EXTRA_END = "weeklyEnd"
+        private const val EXTRA_MINUTES_BEFORE = "weeklyMinutesBefore"
     }
 }

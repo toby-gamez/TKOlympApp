@@ -303,7 +303,10 @@ val StringsBrainrot = Strings(
         birthdayNotifyAllLabel = "Everybody fr",
         exactAlarmTitle = "On-time pings fr",
         exactAlarmDescription = "No “Alarms & reminders” permission = ur training ping pulls up late, not sigma.",
-        exactAlarmAllow = "Allow"
+        exactAlarmAllow = "Allow",
+        liveTrainingTitle = "Live training arc",
+        liveTrainingDescription = "Countdown in ur notifs for the last 5 min before training fr.",
+        liveTrainingStartsAt = "Starts at {0} no cap",
     ),
     people = PeopleStrings(
         searchByName = "Search by name fr",

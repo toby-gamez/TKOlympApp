@@ -3,6 +3,7 @@
     xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
@@ -40,6 +41,12 @@
         <receiver android:name=".NotificationReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="com.tkolymp.tkolympapp.SHOW_NOTIFICATION" />
+            </intent-filter>
+        </receiver>
+        <receiver android:name=".LiveTrainingReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="com.tkolymp.tkolympapp.LIVE_TRAINING" />
+                <action android:name="com.tkolymp.tkolympapp.LIVE_TRAINING_DISMISSED" />
             </intent-filter>
         </receiver>
         <receiver android:name=".ReminderRestoreReceiver" android:exported="false">

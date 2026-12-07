@@ -9,6 +9,7 @@ import com.tkolymp.tkolympapp.components.PlatformTopBar
 import com.tkolymp.tkolympapp.components.platform.DialogAction
 import com.tkolymp.tkolympapp.components.platform.PlatformAlertDialog
 import com.tkolymp.tkolympapp.components.platform.PlatformSwitch
+import com.tkolymp.tkolympapp.components.LiveTrainingCard
 import com.tkolymp.tkolympapp.components.cardLineBorder
 import com.tkolymp.tkolympapp.components.surfaceCardColors
 import androidx.compose.foundation.background
@@ -255,6 +256,14 @@ fun NotificationsSettingsScreen(onBack: () -> Unit = {}, initialTab: Int = 0, on
                                         checked = vmState.globalEnabled,
                                         onCheckedChange = { scope.launch { viewModel.setGlobalEnabled(it) } })
                                 }
+                            }
+                            // iOS has no live status yet.
+                            if (!isAppleStyle) {
+                                LiveTrainingCard(
+                                    checked = vmState.liveTrainingEnabled,
+                                    onCheckedChange = { scope.launch { viewModel.setLiveTrainingEnabled(it) } },
+                                    modifier = Modifier.padding(bottom = Spacing.xs)
+                                )
                             }
                         }
 

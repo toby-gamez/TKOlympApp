@@ -40,6 +40,9 @@ actual class NotificationStorage actual constructor(platformContext: Any) : INot
     actual override suspend fun saveReceivedNotifications(list: List<ReceivedMessage>) = save("received_notifications", list)
     actual override suspend fun getReceivedNotifications(): List<ReceivedMessage> = load("received_notifications") ?: emptyList()
 
+    override suspend fun saveLiveTrainings(list: List<LiveTraining>) = save("live_trainings", list)
+    override suspend fun getLiveTrainings(): List<LiveTraining> = load("live_trainings") ?: emptyList()
+
     actual override suspend fun saveEventReminders(list: List<EventReminder>) = save("event_reminders", list)
     actual override suspend fun getEventReminders(): List<EventReminder> = load("event_reminders") ?: emptyList()
 
