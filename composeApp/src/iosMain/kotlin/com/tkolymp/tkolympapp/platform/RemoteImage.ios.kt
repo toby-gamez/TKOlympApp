@@ -11,6 +11,7 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.compose.LocalPlatformContext
 import coil3.compose.SubcomposeAsyncImage
+import coil3.compose.SubcomposeAsyncImageContent
 import coil3.network.NetworkHeaders
 import coil3.network.httpHeaders
 import coil3.network.ktor3.KtorNetworkFetcherFactory
@@ -69,7 +70,7 @@ private fun needsAuth(url: String): Boolean =
     url.startsWith("https://tkolymp.cz/f/")
 
 @Composable
-actual fun RemoteImage(url: String?, modifier: Modifier, keepAspectRatio: Boolean, fallback: @Composable () -> Unit) {
+actual fun RemoteImage(url: String?, modifier: Modifier, keepAspectRatio: Boolean, fadeIn: Boolean, fallback: @Composable () -> Unit) {
     if (url == null) {
         Box(modifier) { fallback() }
         return
@@ -124,5 +125,6 @@ actual fun RemoteImage(url: String?, modifier: Modifier, keepAspectRatio: Boolea
         modifier = modifier,
         loading = { fallback() },
         error = { fallback() },
+        success = { SubcomposeAsyncImageContent(fadeInModifier(fadeIn)) },
     )
 }

@@ -81,4 +81,34 @@ class CompetitiveDataServiceOfflineTest {
         assertEquals(1, saved!!.results.size)
         assertFailsWith<IllegalStateException> { service(client, FakeOfflineDataStorage()).getCompetitionResults(7) }
     }
+
+    @Test fun eventResultsLoadInOneRequestAndStayAvailableOffline() = runTest {
+        val storage = FakeOfflineDataStorage()
+        val client = object : IGraphQlClient {
+            var online = true
+            var requests = 0
+            override suspend fun post(query: String, variables: JsonObject?): JsonElement {
+                if (!online) error("no network")
+                requests++
+                val nodes = buildJsonArray {
+                    listOf("7", "8").forEach { id ->
+                        add(buildJsonObject {
+                            put("id", id); put("startDate", "2026-05-01"); put("status", "DONE")
+                            put("resultsList", buildJsonArray { add(buildJsonObject { put("ranking", 1) }) })
+                        })
+                    }
+                }
+                return buildJsonObject {
+                    put("data", buildJsonObject {
+                        put("federationEvent", buildJsonObject { put("competitions", buildJsonObject { put("nodes", nodes) }) })
+                    })
+                }
+            }
+        }
+        assertEquals(setOf(7L, 8L), service(client, storage).getEventResults(1).keys)
+        assertEquals(1, client.requests)
+
+        client.online = false
+        assertEquals(1, service(client, storage).getCompetitionResults(8)!!.results.size)
+    }
 }

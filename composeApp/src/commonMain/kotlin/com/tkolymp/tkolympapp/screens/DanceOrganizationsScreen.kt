@@ -255,7 +255,7 @@ private fun EventHeader(isoDate: String, name: String?) {
     }
 }
 
-/** Competitor name plus a count per podium place ("1. ×3"). */
+/** Competitor name plus a badge per podium place, with the count only when repeated ("1. ×3", "2."). */
 @Composable
 private fun HallHeader(name: String?, group: List<FederationHighlight>) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -263,7 +263,7 @@ private fun HallHeader(name: String?, group: List<FederationHighlight>) {
         (1..3).forEach { place ->
             val n = group.count { it.ranking == place }
             if (n > 0) Box(Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 8.dp, vertical = 4.dp)) {
-                Text("$place. ×$n", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(if (n > 1) "$place. ×$n" else "$place.", fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

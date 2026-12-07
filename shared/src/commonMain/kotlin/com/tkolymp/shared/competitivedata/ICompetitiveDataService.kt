@@ -10,5 +10,7 @@ interface ICompetitiveDataService {
      * current year, HALL_OF_CHAMPIONS to all years); LAST_WEEKEND ignores it.
      */
     suspend fun getClubResults(kind: HighlightKind, year: Int? = null): ClubResults
+    /** Results and entries of every discipline of an event in one request, keyed by competition id. Throws on failure. */
+    suspend fun getEventResults(eventId: Long): Map<Long, FederationCompetitionResults>
     suspend fun getCompetitionResults(competitionId: Long): FederationCompetitionResults?
 }

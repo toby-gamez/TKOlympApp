@@ -2,6 +2,7 @@ package com.tkolymp.shared.viewmodels
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
+import com.tkolymp.shared.Logger
 import com.tkolymp.shared.ServiceLocator
 import com.tkolymp.shared.competitivedata.*
 import androidx.lifecycle.viewModelScope
@@ -285,6 +286,8 @@ data class FederationEventDetailState(
     val event: FederationEventDetail? = null,
     val results: Map<Long, FederationCompetitionResults> = emptyMap(),
     val loadingResults: Set<Long> = emptySet(),
+    /** True until the results of every discipline have arrived; the club summary is incomplete until then. */
+    val isLoadingSummary: Boolean = false,
     override val isLoading: Boolean = false,
     override val error: AppError? = null
 ) : ViewModelState
@@ -299,12 +302,25 @@ class FederationEventDetailViewModel(
         _state.update { it.copy(isLoading = true, error = null) }
         try {
             val e = service.getEventDetail(eventId)
-            _state.update { it.copy(event = e ?: it.event, isLoading = false, error = if (e == null && it.event == null) AppError.notFound(null) else null) }
+            _state.update { it.copy(event = e ?: it.event, isLoading = false, isLoadingSummary = e != null && e.competitions.any { c -> c.id !in it.results }, error = if (e == null && it.event == null) AppError.notFound(null) else null) }
             // Results of every discipline are needed up front for the "our results" summary.
-            e?.competitions?.let { cs -> kotlinx.coroutines.coroutineScope { cs.map { c -> async { loadResults(c.id) } }.awaitAll() } }
+            e?.competitions?.let { cs -> loadAllResults(eventId, cs.map { c -> c.id }) }
+            _state.update { it.copy(isLoadingSummary = false) }
         } catch (e: CancellationException) { throw e } catch (e: Exception) {
-            _state.update { it.copy(isLoading = false, error = AppError.network(e.message, e)) }
+            _state.update { it.copy(isLoading = false, isLoadingSummary = false, error = AppError.network(e.message, e)) }
         }
+    }
+
+    private suspend fun loadAllResults(eventId: Long, competitionIds: List<Long>) {
+        if (competitionIds.all { it in _state.value.results }) return
+        try {
+            val all = service.getEventResults(eventId)
+            _state.update { it.copy(results = it.results + all) }
+        } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            Logger.d("FederationEventDetail", "bulk results failed, loading one by one: ${e.message}")
+        }
+        // Whatever the bulk request did not deliver (offline, server limit) is loaded per discipline.
+        kotlinx.coroutines.coroutineScope { competitionIds.map { id -> async { loadResults(id) } }.awaitAll() }
     }
 
     suspend fun loadResults(competitionId: Long) {
@@ -312,9 +328,12 @@ class FederationEventDetailViewModel(
         _state.update { it.copy(loadingResults = it.loadingResults + competitionId) }
         try {
             val r = service.getCompetitionResults(competitionId)
-            _state.update { it.copy(results = if (r != null) it.results + (competitionId to r) else it.results, loadingResults = it.loadingResults - competitionId) }
+            _state.update { it.copy(results = if (r != null) it.results + (competitionId to r) else it.results) }
         } catch (e: CancellationException) { throw e } catch (e: Exception) {
-            _state.update { it.copy(loadingResults = it.loadingResults - competitionId, error = AppError.network(e.message, e)) }
+            _state.update { it.copy(error = AppError.network(e.message, e)) }
+        } finally {
+            // Also on cancellation, otherwise the id would never be requested again.
+            _state.update { it.copy(loadingResults = it.loadingResults - competitionId) }
         }
     }
 }

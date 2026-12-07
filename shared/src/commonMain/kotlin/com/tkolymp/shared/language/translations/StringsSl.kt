@@ -805,6 +805,7 @@ val StringsSl = Strings(
         noResultsYet = "Rezultatov še ni",
         registeredHeader = "Prijavljeni",
         ourResults = "Naši rezultati",
+        ourEntries = "Naši prijavljeni",
         signUp = "Prijava",
         competitionsHeader = "Tekmovanja",
         organizer = "Organizator",

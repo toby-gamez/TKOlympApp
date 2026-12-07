@@ -814,6 +814,7 @@ val StringsEn = Strings(
         noResultsYet = "No results yet",
         registeredHeader = "Registered",
         ourResults = "Our results",
+        ourEntries = "Our entries",
         signUp = "Sign up",
         competitionsHeader = "Competitions",
         organizer = "Organizer",

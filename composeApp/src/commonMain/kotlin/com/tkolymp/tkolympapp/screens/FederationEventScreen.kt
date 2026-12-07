@@ -46,7 +46,9 @@ import com.tkolymp.tkolympapp.components.SheetPrimaryButton
 import com.tkolymp.tkolympapp.ui.theme.Spacing
 import com.tkolymp.tkolympapp.components.Card
 import androidx.compose.material3.CardDefaults
-import com.tkolymp.tkolympapp.components.CircularProgressIndicator
+import com.tkolymp.tkolympapp.components.skeleton.SkeletonCard
+import com.tkolymp.tkolympapp.components.skeleton.SkeletonContainer
+import com.tkolymp.tkolympapp.components.skeleton.SkeletonLine
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.tkolymp.tkolympapp.components.HorizontalDivider
 import com.tkolymp.tkolympapp.components.Icon
@@ -234,12 +236,20 @@ private fun EventContent(
         val clubRows = event.competitions.flatMap { c ->
             state.results[c.id]?.results.orEmpty().filter { it.isClub }.map { c to it }
         }
-        if (clubRows.isNotEmpty()) {
+        // Disciplines without results yet: only our registered couples.
+        val clubEntryRows = event.competitions.flatMap { c ->
+            val r = state.results[c.id]
+            if (r == null || r.results.isNotEmpty()) emptyList() else r.clubEntries.map { c to it }
+        }
+        // A partial summary would look final, so a skeleton stays until every discipline has answered.
+        if (state.isLoadingSummary || event.competitions.any { it.id in state.loadingResults && it.id !in state.results }) {
+            item { SkeletonContainer(Modifier.fillMaxWidth()) { SkeletonCard() } }
+        } else if (clubRows.isNotEmpty() || clubEntryRows.isNotEmpty()) {
             item {
                 Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = surfaceCardColors(), border = cardLineBorder()) {
                     SelectionContainer {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(strings.ourResults, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                            if (clubRows.isNotEmpty()) Text(strings.ourResults, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                             clubRows.forEach { (c, r) ->
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     RankBadge(
@@ -253,6 +263,15 @@ private fun EventContent(
                                     }
                                     r.pointGain?.toDoubleOrNull()?.takeIf { it > 0 }?.let {
                                         InfoPill("+${it.toString().removeSuffix(".0")}${AppStrings.current.competition.pointsSuffix}", successContainerColor(), successColor())
+                                    }
+                                }
+                            }
+                            if (clubEntryRows.isNotEmpty()) {
+                                Text(strings.ourEntries, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                                clubEntryRows.forEach { (c, name) ->
+                                    Column {
+                                        Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                                        Text(formatFederationCategory(c.categoryName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                             }
@@ -352,7 +371,11 @@ private fun CompetitionCard(
             if (open) {
                 HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                 when {
-                    c.id in state.loadingResults -> Box(Modifier.fillMaxWidth(), Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) }
+                    c.id in state.loadingResults -> SkeletonContainer(Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                            repeat(3) { SkeletonLine(widthFraction = 0.7f) }
+                        }
+                    }
                     results != null && results.results.isEmpty() && results.entries.isNotEmpty() -> SelectionContainer {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(

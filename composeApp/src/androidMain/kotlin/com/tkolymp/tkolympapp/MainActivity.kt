@@ -94,6 +94,9 @@ class MainActivity : ComponentActivity() {
             }
             AppStrings.setLanguage(language)
 
+            // Re-publishes when the language is changed in the app.
+            launch { AppStrings.languageFlow.collect { AppShortcuts.publish(this@MainActivity) } }
+
             setContent {
                 App(initialRoute = deepLinkRoute)
             }

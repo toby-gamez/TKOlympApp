@@ -24,6 +24,7 @@ import kotlinx.datetime.todayIn
 import kotlinx.serialization.json.*
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TimeSource
 
 /** Reads the public "Soutěžní data" (federation events and competitions of CSTS, WDSF, SZTS). */
 class CompetitiveDataService(
@@ -227,9 +228,34 @@ class CompetitiveDataService(
         return loaded.data
     }
 
+    override suspend fun getEventResults(eventId: Long): Map<Long, FederationCompetitionResults> {
+        val key = "cdata_event_results_$eventId"
+        cache.get<Map<Long, FederationCompetitionResults>>(key)?.let { return it }
+        val started = TimeSource.Monotonic.markNow()
+        val resp = client.post(GraphQlOperations.FederationEventResults, buildJsonObject { put("id", eventId.toString()) })
+        val nodes = resp.data()?.get("federationEvent")?.asObj()?.get("competitions")?.asObj()?.get("nodes") as? JsonArray
+            ?: error("Malformed response")
+        val results = nodes.mapNotNull { n ->
+            val o = n.asObj() ?: return@mapNotNull null
+            parseCompetitionResults(o.str("id")?.toLongOrNull() ?: return@mapNotNull null, o)
+        }.associateBy { it.id }
+        Logger.d("CompetitiveDataService", "results of event $eventId: ${results.size} competitions in ${started.elapsedNow()}")
+        // One batch write: saving discipline by discipline rewrites the offline index every time.
+        try {
+            offline?.saveAll(results.entries.associate { (id, r) -> OfflineKeys.cdataResults(id) to AppJson.encodeToString(r) })
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { Logger.d("CompetitiveDataService", "offline save of event $eventId results failed: ${e.message}") }
+        results.forEach { (id, r) -> cache.put("cdata_results_$id", r, ttl = 10.minutes) }
+        if (results.isNotEmpty()) cache.put(key, results, ttl = 10.minutes)
+        return results
+    }
+
     private suspend fun fetchCompetitionResults(competitionId: Long): FederationCompetitionResults? {
         val resp = client.post(GraphQlOperations.FederationCompetitionResults, buildJsonObject { put("id", competitionId.toString()) })
         val c = resp.data()?.get("competition")?.asObj() ?: return null
+        return parseCompetitionResults(competitionId, c)
+    }
+
+    private fun parseCompetitionResults(competitionId: Long, c: JsonObject): FederationCompetitionResults {
         val rows = (c["resultsList"] as? JsonArray).orEmpty().mapNotNull { n ->
             val o = n.jsonObject
             val competitor = o["competitor"]?.asObj()
@@ -251,7 +277,7 @@ class CompetitiveDataService(
                     ?.joinToString(" - ")?.takeIf { it.isNotBlank() }
             name?.let { it to (competitor?.let(::isClubCompetitor) ?: false) }
         }
-        val result = FederationCompetitionResults(
+        return FederationCompetitionResults(
             id = competitionId,
             startDate = c.str("startDate") ?: "",
             competitionType = c.str("competitionType"),
@@ -263,7 +289,6 @@ class CompetitiveDataService(
             entries = entryRows.map { it.first }.sorted(),
             clubEntries = entryRows.filter { it.second }.map { it.first }.toSet()
         )
-        return result
     }
 
     /** The API links a federation competitor to our own people (by id) through `peopleList`; it is empty for outsiders. */

@@ -806,6 +806,7 @@ val StringsUa = Strings(
         noResultsYet = "Результатів поки немає",
         registeredHeader = "Зареєстровані",
         ourResults = "Наші результати",
+        ourEntries = "Наші зареєстровані",
         signUp = "Зареєструватися",
         competitionsHeader = "Змагання",
         organizer = "Організатор",

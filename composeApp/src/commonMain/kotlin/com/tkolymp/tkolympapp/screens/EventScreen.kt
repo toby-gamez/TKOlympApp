@@ -92,6 +92,8 @@ import com.tkolymp.tkolympapp.components.CoupleAvatar
 import com.tkolymp.tkolympapp.components.HeaderIconFallback
 import com.tkolymp.tkolympapp.components.HeaderImageShape
 import com.tkolymp.tkolympapp.components.HeaderWithImage
+import com.tkolymp.tkolympapp.platform.RemoteImage
+import com.tkolymp.shared.utils.withImageWidth
 import com.tkolymp.tkolympapp.components.InitialsAvatar
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
@@ -762,11 +764,20 @@ private fun EventHeader(
 
     Box(Modifier.fillMaxWidth().background(BrandLightPrimary)) {
         Column(Modifier.readableColumn().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 26.dp)) {
-            if (overline.isNotBlank()) Text(overline.uppercase(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = Color.White)
-            if (loaded && big.isNotBlank()) {
-                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                    Text(big, fontSize = 36.sp, lineHeight = 42.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    if (bigSub.isNotBlank()) Text(bigSub, modifier = Modifier.padding(bottom = 6.dp), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = Color.White)
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+                Column(Modifier.weight(1f)) {
+                    if (overline.isNotBlank()) Text(overline.uppercase(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = Color.White)
+                    if (loaded && big.isNotBlank()) {
+                        // Wraps the subtitle under the time when the picture leaves too little width.
+                        FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                            Text(big, modifier = Modifier.alignByBaseline(), fontSize = 36.sp, lineHeight = 42.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            if (bigSub.isNotBlank()) Text(bigSub, modifier = Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = Color.White)
+                        }
+                    }
+                }
+                // The event's cover image only; nothing is drawn without one, nor when it fails to load.
+                state.imageUrl?.let { url ->
+                    RemoteImage(url = withImageWidth(url, 256), modifier = Modifier.size(72.dp).clip(CircleShape), fadeIn = true, fallback = {})
                 }
             }
             if (state.eventName.isNotBlank()) {
@@ -862,4 +873,29 @@ private fun TonalDangerButton(text: String, onClick: () -> Unit, enabled: Boolea
     ) {
         Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.secondary.copy(alpha = if (enabled) 1f else 0.5f))
     }
+}
+
+@Composable
+private fun EventHeaderPreviewContent() {
+    val state = EventState(
+        eventName = "Vánoční Olympteam Camp 2026",
+        eventType = "camp",
+        locationName = "ZŠ Řezníčkova",
+        heroStartIso = "2026-12-28T09:00:00+01:00",
+        heroEndIso = "2026-12-30T17:00:00+01:00",
+        imageUrl = "https://tkolymp.cz/f/preview"
+    )
+    EventHeader(state, kotlinx.datetime.LocalDate(2026, 12, 7), true, androidx.compose.ui.platform.LocalUriHandler.current)
+}
+
+@androidx.compose.ui.tooling.preview.Preview(name = "EventHeader — Light")
+@Composable
+private fun EventHeaderPreviewLight() {
+    com.tkolymp.tkolympapp.ui.theme.AppTheme(darkTheme = false) { EventHeaderPreviewContent() }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(name = "EventHeader — Dark")
+@Composable
+private fun EventHeaderPreviewDark() {
+    com.tkolymp.tkolympapp.ui.theme.AppTheme(darkTheme = true) { EventHeaderPreviewContent() }
 }

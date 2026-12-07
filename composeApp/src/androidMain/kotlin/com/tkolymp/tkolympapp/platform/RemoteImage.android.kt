@@ -5,9 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.SubcomposeAsyncImage
+import coil.compose.SubcomposeAsyncImageContent
 
 @Composable
-actual fun RemoteImage(url: String?, modifier: Modifier, keepAspectRatio: Boolean, fallback: @Composable () -> Unit) {
+actual fun RemoteImage(url: String?, modifier: Modifier, keepAspectRatio: Boolean, fadeIn: Boolean, fallback: @Composable () -> Unit) {
     val image = url?.let { rememberAuthedImage(it) }
     if (image == null) {
         Box(modifier) { fallback() }
@@ -21,5 +22,6 @@ actual fun RemoteImage(url: String?, modifier: Modifier, keepAspectRatio: Boolea
         modifier = modifier,
         loading = { fallback() },
         error = { fallback() },
+        success = { SubcomposeAsyncImageContent(fadeInModifier(fadeIn)) },
     )
 }

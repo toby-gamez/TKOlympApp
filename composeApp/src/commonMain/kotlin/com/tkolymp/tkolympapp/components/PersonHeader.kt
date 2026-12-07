@@ -1,6 +1,7 @@
 package com.tkolymp.tkolympapp.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -28,6 +32,7 @@ private val PersonHeaderAvatarSize = 80.dp
 /**
  * Header for a person: avatar on the left, name with optional [subtitle] (e.g. login)
  * and a single plain-text line of [details] (trainer, dance class, …) next to it.
+ * [onImageClick] makes the picture tappable; it is ignored when there is no [imageUrl].
  */
 @Composable
 fun PersonHeader(
@@ -36,6 +41,7 @@ fun PersonHeader(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     details: List<String> = emptyList(),
+    onImageClick: (() -> Unit)? = null,
 ) {
     // Composed names can carry a leading/trailing space (empty title parts), which shifts the name off the text edge.
     val name = rawName.trim()
@@ -48,7 +54,12 @@ fun PersonHeader(
             url = imageUrl,
             modifier = Modifier.size(PersonHeaderAvatarSize)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .then(
+                    if (onImageClick != null && !imageUrl.isNullOrBlank())
+                        Modifier.clickable(role = Role.Button, onClick = onImageClick).semantics { contentDescription = name }
+                    else Modifier
+                ),
             fallback = { InitialsAvatar(name = name, size = PersonHeaderAvatarSize, fontSize = 28.sp) }
         )
         Column(modifier = Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(2.dp)) {

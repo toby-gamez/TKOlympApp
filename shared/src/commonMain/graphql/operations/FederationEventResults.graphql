@@ -1,0 +1,48 @@
+query FederationEventResults($id: BigInt!) {
+    federationEvent(id: $id) {
+        competitions(first: 300) {
+            nodes {
+                id
+                startDate
+                competitionType
+                status
+                participantsTotal
+                category {
+                    name
+                }
+                officials(first: 50) {
+                    nodes {
+                        role
+                        judgeLabel
+                        person {
+                            canonicalName
+                        }
+                    }
+                }
+                entriesList(first: 300) {
+                    cancelled
+                    competitor {
+                        name
+                        peopleList(first: 3) {
+                            name
+                        }
+                    }
+                }
+                resultsList(first: 300, orderBy: RANKING_ASC) {
+                    ranking
+                    rankingTo
+                    pointGain
+                    isFinal
+                    competitor {
+                        id
+                        name
+                        competitorType
+                        peopleList(first: 3) {
+                            name
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

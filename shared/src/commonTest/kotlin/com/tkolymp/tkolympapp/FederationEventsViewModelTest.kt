@@ -17,6 +17,7 @@ private class FakeCompetitiveData(private val events: List<FederationEventSummar
     override suspend fun getEvents(federation: String, year: Int, forceRefresh: Boolean) = LoadedData(events.filter { it.startDate.startsWith("$year") })
     override suspend fun getEventDetail(eventId: Long): FederationEventDetail? = null
     override suspend fun getClubResults(kind: HighlightKind, year: Int?) = ClubResults(emptyList(), null, null)
+    override suspend fun getEventResults(eventId: Long) = emptyMap<Long, com.tkolymp.shared.competitivedata.FederationCompetitionResults>()
     override suspend fun getCompetitionResults(competitionId: Long): FederationCompetitionResults? = null
 }
 

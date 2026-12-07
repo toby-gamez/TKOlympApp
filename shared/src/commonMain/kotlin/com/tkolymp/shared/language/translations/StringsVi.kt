@@ -805,6 +805,7 @@ val StringsVi = Strings(
         noResultsYet = "Chưa có kết quả",
         registeredHeader = "Đã đăng ký",
         ourResults = "Kết quả của chúng ta",
+        ourEntries = "Đăng ký của chúng ta",
         signUp = "Đăng ký",
         competitionsHeader = "Cuộc thi",
         organizer = "Ban tổ chức",

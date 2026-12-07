@@ -86,6 +86,7 @@ import com.tkolymp.tkolympapp.components.CoupleAvatar
 import com.tkolymp.shared.competitions.deriveDanceClasses
 import com.tkolymp.tkolympapp.components.PersonHeader
 import com.tkolymp.tkolympapp.components.InitialsAvatar
+import com.tkolymp.tkolympapp.platform.FullscreenImageViewer
 import com.tkolymp.tkolympapp.components.PersonNoteCard
 import com.tkolymp.tkolympapp.components.SocialLinksRow
 import com.tkolymp.tkolympapp.components.parseColorOrDefault
@@ -103,11 +104,16 @@ fun PersonScreen(personId: String, onBack: () -> Unit = {}, onOpenCouple: (Strin
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     var cardsVisible by remember { mutableStateOf(false) }
+    var fullScreenImageUrl by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(personId) {
         viewModel.loadPerson(personId)
     }
     LaunchedEffect(state.person) { if (state.person != null) cardsVisible = true }
+
+    fullScreenImageUrl?.let { url ->
+        FullscreenImageViewer(imageUrl = url) { fullScreenImageUrl = null }
+    }
 
     Scaffold(topBar = {
         PlatformTopBar(title = AppStrings.current.profile.person, onBack = onBack)
@@ -137,6 +143,7 @@ fun PersonScreen(personId: String, onBack: () -> Unit = {}, onOpenCouple: (Strin
             PersonHeader(
                 rawName = fullName.ifBlank { p.id },
                 imageUrl = p.imageUrl,
+                onImageClick = { fullScreenImageUrl = p.imageUrl },
                 details = listOfNotNull(
                     AppStrings.current.profile.trainer.takeIf { p.isTrainer == true },
                     deriveDanceClasses(p.cstsProgressList)?.let { "STT/LAT ${it.label}" }
