@@ -10,4 +10,4 @@ actual fun getAppVersion(): Pair<String?, Long?> {
     return Pair(versionName, build)
 }
 
-actual val supportsStoreUpdateCheck: Boolean = false
+actual val supportsStoreUpdateCheck: Boolean = true

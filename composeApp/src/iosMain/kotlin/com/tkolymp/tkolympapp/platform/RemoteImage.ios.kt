@@ -19,6 +19,7 @@ import com.tkolymp.shared.ServiceLocator
 import com.tkolymp.shared.pinnedDarwinHttpClient
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.darwin.Darwin
+import okio.Path.Companion.toPath
 import platform.Foundation.NSDate
 import platform.Foundation.NSURLCache
 import platform.Foundation.distantPast
@@ -53,6 +54,8 @@ internal fun clearImageCaches() {
     ImageLoader.Builder(PlatformContext.INSTANCE).build().diskCache?.clear()
     // HTTP caches: NSURLSession (Ktor) and WebKit (full-screen viewer, also sends the login).
     NSURLCache.sharedURLCache.removeAllCachedResponses()
+    // The account's own photo kept for offline use goes too.
+    OfflineAvatarStore.clear()
     dispatch_async(dispatch_get_main_queue()) {
         WKWebsiteDataStore.defaultDataStore().removeDataOfTypes(
             setOf(WKWebsiteDataTypeDiskCache, WKWebsiteDataTypeMemoryCache),
@@ -72,6 +75,21 @@ actual fun RemoteImage(url: String?, modifier: Modifier, keepAspectRatio: Boolea
         return
     }
     val context = LocalPlatformContext.current
+    // The account's own photo is kept on the device so it also shows offline.
+    val offlineFile = remember(url) { OfflineAvatarStore.fileFor(url) }
+    if (offlineFile != null) {
+        val loader = remember { sharedLoader(context, false) }
+        SubcomposeAsyncImage(
+            model = remember(offlineFile) { ImageRequest.Builder(context).data(offlineFile.toPath()).build() },
+            imageLoader = loader,
+            contentDescription = null,
+            contentScale = if (keepAspectRatio) ContentScale.Fit else ContentScale.Crop,
+            modifier = modifier,
+            loading = { fallback() },
+            error = { fallback() },
+        )
+        return
+    }
     val auth = remember(url) { needsAuth(url) }
     // null = still looking up the token, so the first request isn't fired unauthenticated; "" = no token.
     val token by produceState<String?>(initialValue = if (auth) null else "", url) {

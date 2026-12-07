@@ -523,6 +523,7 @@ val StringsUa = Strings(
         updateTitle = "Доступне оновлення",
         updateText = "Доступна новіша версія застосунку. Будь ласка, оновіть застосунок, щоб усе працювало правильно.",
         updateButton = "Відкрити Google Play",
+        updateButtonAppStore = "Відкрити App Store",
         updateLater = "Пізніше",
     ),
     errorMessages = ErrorMessageStrings(

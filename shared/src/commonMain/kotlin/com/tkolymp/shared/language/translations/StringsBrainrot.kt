@@ -523,6 +523,7 @@ val StringsBrainrot = Strings(
         updateTitle = "Update fr fr",
         updateText = "New version just dropped no cap. Update the app or ur gonna be mid.",
         updateButton = "Open Google Play",
+        updateButtonAppStore = "Open App Store",
         updateLater = "Later bro",
     ),
     errorMessages = ErrorMessageStrings(

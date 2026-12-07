@@ -522,6 +522,7 @@ val StringsDe = Strings(
         updateTitle = "Update verfügbar",
         updateText = "Eine neuere Version der App ist verfügbar. Bitte aktualisiere die App, damit alles richtig funktioniert.",
         updateButton = "Google Play öffnen",
+        updateButtonAppStore = "App Store öffnen",
         updateLater = "Später",
     ),
     errorMessages = ErrorMessageStrings(

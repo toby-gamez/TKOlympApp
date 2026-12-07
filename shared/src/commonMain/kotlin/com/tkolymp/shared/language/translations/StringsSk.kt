@@ -523,6 +523,7 @@ val StringsSk = Strings(
         updateTitle = "Dostupná aktualizácia",
         updateText = "Je dostupná novšia verzia aplikácie. Aktualizuj prosím aplikáciu, aby všetko fungovalo správne.",
         updateButton = "Otvoriť Google Play",
+        updateButtonAppStore = "Otvoriť App Store",
         updateLater = "Neskôr",
     ),
     errorMessages = ErrorMessageStrings(

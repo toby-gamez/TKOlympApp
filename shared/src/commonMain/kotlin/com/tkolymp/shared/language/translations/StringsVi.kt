@@ -522,6 +522,7 @@ val StringsVi = Strings(
         updateTitle = "Có bản cập nhật",
         updateText = "Đã có phiên bản mới của ứng dụng. Vui lòng cập nhật để mọi thứ hoạt động đúng.",
         updateButton = "Mở Google Play",
+        updateButtonAppStore = "Mở App Store",
         updateLater = "Để sau",
     ),
     errorMessages = ErrorMessageStrings(

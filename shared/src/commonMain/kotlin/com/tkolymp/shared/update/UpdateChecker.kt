@@ -12,8 +12,10 @@ import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
 
 /**
- * On a network error, checks the newest GitHub release (tags look like `v2.2.1`) against the
- * installed version and exposes [updateAvailable] so the UI can offer a (dismissible) update dialog.
+ * On a network error, checks the newest release against the installed version and exposes
+ * [updateAvailable] so the UI can offer a (dismissible) update dialog that opens [storeUrl].
+ * Android compares against GitHub releases (tags look like `v2.2.1`) and links the Play Store;
+ * iOS calls [useAppStore] and compares against the App Store listing instead.
  * Checked at most once per session.
  */
 object UpdateChecker {
@@ -26,6 +28,38 @@ object UpdateChecker {
     @Volatile private var currentVersion: String? = null
     @Volatile private var checked = false
 
+    /** Where the update dialog sends the user. */
+    @Volatile var storeUrl: String = PLAY_STORE_URL
+        private set
+
+    /** True once [useAppStore] was called (iOS), so the dialog names the App Store, not Google Play. */
+    @Volatile var usesAppStore: Boolean = false
+        private set
+
+    /** Newest released version, or null when there is none to compare (e.g. app not listed). */
+    @Volatile private var latestVersion: suspend () -> String? = ::latestGitHubVersion
+
+    private suspend fun latestGitHubVersion(): String? =
+        ServiceLocator.changelogService.fetchReleases()
+            .filter { !it.isPrerelease }
+            .mapNotNull { r -> parseVersion(r.tagName)?.let { r.tagName to it } }
+            .maxWithOrNull { a, b -> compareVersions(a.second, b.second) }
+            ?.first
+
+    /**
+     * Compare against the App Store listing instead of GitHub. [lookup] returns the listing
+     * (null when not listed); the dialog then opens that listing's page.
+     */
+    fun useAppStore(lookup: suspend () -> AppStoreRelease?) {
+        usesAppStore = true
+        latestVersion = {
+            lookup()?.let { release ->
+                storeUrl = release.storeUrl
+                release.version
+            }
+        }
+    }
+
     /** Call at startup with the installed version name (e.g. "2.2.1"). */
     fun setCurrentVersion(versionName: String?) {
         currentVersion = versionName
@@ -35,18 +69,15 @@ object UpdateChecker {
         _updateAvailable.value = false
     }
 
-    /** Safe to call from anywhere on every network error; does the GitHub lookup once per session. */
+    /** Safe to call from anywhere on every network error; does the version lookup once per session. */
     fun onNetworkError() {
         val current = currentVersion ?: return
         if (checked) return
         checked = true
         scope.launch {
             try {
-                val latest = ServiceLocator.changelogService.fetchReleases()
-                    .filter { !it.isPrerelease }
-                    .mapNotNull { parseVersion(it.tagName) }
-                    .maxWithOrNull(::compareVersions)
-                    ?: run { checked = false; return@launch }
+                // Nothing to compare (offline, no releases, not listed): try again on a later error.
+                val latest = latestVersion()?.let(::parseVersion) ?: run { checked = false; return@launch }
                 val installed = parseVersion(current) ?: return@launch
                 if (compareVersions(latest, installed) > 0) _updateAvailable.value = true
             } catch (e: CancellationException) {

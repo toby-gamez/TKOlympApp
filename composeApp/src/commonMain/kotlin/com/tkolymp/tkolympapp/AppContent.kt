@@ -170,8 +170,13 @@ fun AppContent(
                 confirmButton = {
                     TextButton(onClick = {
                         com.tkolymp.shared.update.UpdateChecker.dismiss()
-                        updateUriHandler.openUri(com.tkolymp.shared.update.UpdateChecker.PLAY_STORE_URL)
-                    }) { Text(AppStrings.current.dialogs.updateButton) }
+                        updateUriHandler.openUri(com.tkolymp.shared.update.UpdateChecker.storeUrl)
+                    }) {
+                        Text(
+                            if (com.tkolymp.shared.update.UpdateChecker.usesAppStore) AppStrings.current.dialogs.updateButtonAppStore
+                            else AppStrings.current.dialogs.updateButton
+                        )
+                    }
                 },
                 dismissButton = {
                     TextButton(onClick = { com.tkolymp.shared.update.UpdateChecker.dismiss() }) {

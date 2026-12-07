@@ -531,6 +531,7 @@ val StringsEn = Strings(
         updateTitle = "Update available",
         updateText = "A newer version of the app is available. Please update to keep everything working properly.",
         updateButton = "Open Google Play",
+        updateButtonAppStore = "Open App Store",
         updateLater = "Later",
     ),
     errorMessages = ErrorMessageStrings(

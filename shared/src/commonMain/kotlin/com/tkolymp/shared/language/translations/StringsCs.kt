@@ -604,6 +604,7 @@ val StringsCs = Strings(
         updateTitle = "Dostupná aktualizace",
         updateText = "Je dostupná novější verze aplikace. Aktualizuj prosím aplikaci, aby vše fungovalo správně.",
         updateButton = "Otevřít Google Play",
+        updateButtonAppStore = "Otevřít App Store",
         updateLater = "Později",
     ),
     errorMessages = ErrorMessageStrings(

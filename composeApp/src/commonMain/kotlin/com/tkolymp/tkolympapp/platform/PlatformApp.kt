@@ -4,7 +4,7 @@ package com.tkolymp.tkolympapp.platform
 expect fun getAppVersion(): Pair<String?, Long?>
 
 /**
- * Whether the GitHub-release update check (which points users to the Play Store) applies here.
- * iOS releases ship through the App Store on their own version track, so it is off there.
+ * Whether the update check applies here: Android compares GitHub releases and links the Play Store,
+ * iOS compares the App Store listing (set up in initNetworking) and links that.
  */
 expect val supportsStoreUpdateCheck: Boolean

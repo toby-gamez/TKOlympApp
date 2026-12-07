@@ -43,7 +43,11 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.staticCFunction
 import kotlin.native.setUnhandledExceptionHook
 import kotlin.native.terminateWithUnhandledException
+import platform.Foundation.NSBundle
 import platform.Foundation.NSException
+import platform.Foundation.NSLocale
+import platform.Foundation.countryCode
+import platform.Foundation.currentLocale
 import platform.Foundation.NSSetUncaughtExceptionHandler
 
 // Pins are shared with Android: see CertificatePins.kt.
@@ -127,6 +131,15 @@ suspend fun initNetworking(baseUrl: String, tenantId: String = "1") {
     val campScheduleReminderSvc = CampScheduleReminderService(offlineDataStorage, notificationScheduler, campScheduleSvc, notificationStorage)
     val feedbackSvc = FeedbackService(client, FEEDBACK_BASE_URL, platformLabel = "TKOlympApp ${com.tkolymp.shared.device.DeviceInfo.platformName}")
     val changelogSvc = ChangelogService(client)
+    // iOS builds ship through the App Store on their own version track, so compare against it.
+    NSBundle.mainBundle.bundleIdentifier?.let { bundleId ->
+        val region = NSLocale.currentLocale.countryCode?.lowercase()
+        com.tkolymp.shared.update.UpdateChecker.useAppStore {
+            // The app may only be listed in the Czech store; look there when the device's own store has nothing.
+            region?.let { com.tkolymp.shared.update.fetchAppStoreRelease(client, bundleId, it) }
+                ?: if (region != "cz") com.tkolymp.shared.update.fetchAppStoreRelease(client, bundleId, "cz") else null
+        }
+    }
 
     val container = AppContainer(
         tokenStorage = storage,

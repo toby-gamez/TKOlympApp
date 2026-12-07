@@ -1,7 +1,11 @@
 package com.tkolymp.tkolympapp.platform
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 
-// iOS has no image loader yet, so there is nothing to keep offline.
 @Composable
-actual fun PersistOwnImageOffline(url: String?) {}
+actual fun PersistOwnImageOffline(url: String?) {
+    LaunchedEffect(url) {
+        if (url == null) OfflineAvatarStore.clear() else OfflineAvatarStore.save(url)
+    }
+}

@@ -84,11 +84,7 @@
         }
       }
     },
-    "My Nearest Event" : {
-
-    },
     "My Next Training" : {
-      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -108,11 +104,7 @@
         }
       }
     },
-    "My upcoming trainings and events for the next 14 days." : {
-
-    },
     "My upcoming trainings for the next 14 days." : {
-      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {

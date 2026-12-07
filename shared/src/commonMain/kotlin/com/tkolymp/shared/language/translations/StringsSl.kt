@@ -522,6 +522,7 @@ val StringsSl = Strings(
         updateTitle = "Posodobitev je na voljo",
         updateText = "Na voljo je novejša različica aplikacije. Posodobi aplikacijo, da bo vse delovalo pravilno.",
         updateButton = "Odpri Google Play",
+        updateButtonAppStore = "Odpri App Store",
         updateLater = "Pozneje",
     ),
     errorMessages = ErrorMessageStrings(

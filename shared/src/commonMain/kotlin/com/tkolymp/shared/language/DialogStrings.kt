@@ -18,5 +18,6 @@ data class DialogStrings(
     val updateTitle: String,
     val updateText: String,
     val updateButton: String,
+    val updateButtonAppStore: String,
     val updateLater: String,
 )
