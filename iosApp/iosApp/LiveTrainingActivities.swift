@@ -91,7 +91,9 @@ enum LiveTrainingActivities {
                     let alert = AlertConfiguration(
                         title: LocalizedStringResource(stringLiteral: training.title),
                         body: LocalizedStringResource(stringLiteral: training.status),
-                        sound: .default
+                        // Silent, as on Android: the ordinary reminders already make the sound. ActivityKit has
+                        // no silent option, so the alert plays half a second of silence bundled with the app.
+                        sound: .named("LiveTrainingSilence.caf")
                     )
                     _ = try Activity.request(
                         attributes: attributes, content: content, style: .standard,
