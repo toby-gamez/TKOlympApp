@@ -4,6 +4,11 @@ import com.tkolymp.shared.json.AppJsonWithDefaults
 import com.tkolymp.shared.notification.FilterType
 import com.tkolymp.shared.notification.INotificationScheduler
 import com.tkolymp.shared.notification.INotificationStorage
+import com.tkolymp.shared.notification.NotificationSettings
+import com.tkolymp.shared.language.AppStrings
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import com.tkolymp.shared.storage.OfflineDataStorage
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.builtins.ListSerializer
@@ -19,6 +24,7 @@ class PersonalEventService(
     private val mutex = kotlinx.coroutines.sync.Mutex()
     private val storageKey = "personal_events_v1"
     private val json = AppJsonWithDefaults
+    private val scheduledIdsSerializer = MapSerializer(String.serializer(), ListSerializer(String.serializer()))
     private companion object {
         private const val TAG = "PersonalEventService"
     }
@@ -41,43 +47,77 @@ class PersonalEventService(
         }
     }
 
+    private val scheduledIdsKey = "personal_event_notification_ids_v1"
+
     private fun notificationIdFor(eventId: String, minutesBefore: Int) = "personal_${eventId}_$minutesBefore"
     private fun ruleNotificationIdFor(ruleId: String, eventId: String, minutesBefore: Int) = "personal_rule_${ruleId}_${eventId}_$minutesBefore"
 
-    private suspend fun cancelRuleNotifications(eventId: String) {
-        val settings = try { notificationStorage?.getSettings() } catch (e: Exception) { if (e is CancellationException) throw e; Logger.w(TAG, "getSettings failed: ${e.message}"); null } ?: return
-        settings.rules.forEach { rule ->
-            rule.timesBeforeMinutes.forEach { m ->
-                try { scheduler.cancelNotification(ruleNotificationIdFor(rule.id, eventId, m)) } catch (e: Exception) { if (e is CancellationException) throw e; Logger.w(TAG, "cancelNotification failed: ${e.message}") }
-            }
-        }
+    private suspend fun loadScheduledIds(): Map<String, List<String>> = try {
+        offlineDataStorage.load(scheduledIdsKey)?.let { json.decodeFromString(scheduledIdsSerializer, it) } ?: emptyMap()
+    } catch (e: Exception) { if (e is CancellationException) throw e; Logger.w(TAG, "load ids failed: ${e.message}"); emptyMap() }
+
+    private suspend fun saveScheduledIds(ids: Map<String, List<String>>) {
+        try { offlineDataStorage.save(scheduledIdsKey, json.encodeToString(scheduledIdsSerializer, ids)) } catch (e: Exception) { if (e is CancellationException) throw e; Logger.w(TAG, "save ids failed: ${e.message}") }
     }
 
-    private suspend fun scheduleRuleNotifications(event: PersonalEvent) {
-        val settings = try { notificationStorage?.getSettings() } catch (e: Exception) { if (e is CancellationException) throw e; Logger.w(TAG, "getSettings failed: ${e.message}"); null } ?: return
-        if (!settings.globalEnabled) return
-        settings.rules.filter { it.enabled }.forEach { rule ->
-            val matches = when (rule.filterType) {
-                FilterType.ALL -> true
-                FilterType.BY_TYPE -> rule.types.contains("PERSONAL_TRAINING")
-                else -> false
-            }
-            if (!matches) return@forEach
-            rule.timesBeforeMinutes.forEach { m ->
-                val nid = ruleNotificationIdFor(rule.id, event.id, m)
-                try { scheduler.scheduleNotificationAt(nid, event.title, event.description, event.startIso, m) } catch (e: Exception) { if (e is CancellationException) throw e; Logger.w(TAG, "scheduleNotificationAt failed: ${e.message}") }
-            }
-        }
+    private suspend fun loadSettings(): NotificationSettings? = try { notificationStorage?.getSettings() } catch (e: Exception) { if (e is CancellationException) throw e; Logger.w(TAG, "getSettings failed: ${e.message}"); null }
+
+    private suspend fun cancel(notificationId: String) {
+        try { scheduler.cancelNotification(notificationId) } catch (e: Exception) { if (e is CancellationException) throw e; Logger.w(TAG, "cancelNotification failed: ${e.message}") }
     }
 
+    /**
+     * Cancels everything scheduled for [event]. The persisted ids cover rules that were since edited
+     * or deleted; the derived ones cover notifications scheduled before the ids were persisted.
+     */
+    private suspend fun cancelNotifications(event: PersonalEvent) {
+        val ids = loadScheduledIds()
+        val rules = loadSettings()?.rules.orEmpty()
+        val derived = event.reminderMinutesBefore.map { notificationIdFor(event.id, it) } +
+            rules.flatMap { rule -> rule.timesBeforeMinutes.map { ruleNotificationIdFor(rule.id, event.id, it) } }
+        (ids[event.id].orEmpty() + derived).distinct().forEach { cancel(it) }
+        if (event.id in ids) saveScheduledIds(ids - event.id)
+    }
+
+    /** One notification per distinct offset, however many rules ask for it. */
+    private suspend fun scheduleNotifications(event: PersonalEvent) {
+        val settings = loadSettings()
+        val fromRules = if (settings?.globalEnabled == true) {
+            settings.rules.filter { rule ->
+                rule.enabled && when (rule.filterType) {
+                    FilterType.ALL -> true
+                    FilterType.BY_TYPE -> rule.types.contains("PERSONAL_TRAINING")
+                    else -> false
+                }
+            }.flatMap { it.timesBeforeMinutes }
+        } else emptyList()
+        val offsets = (event.reminderMinutesBefore + fromRules).distinct()
+        if (offsets.isEmpty()) return
+
+        val recurrence = event.weeklyRecurrence(TimeZone.currentSystemDefault())
+        val scheduled = mutableListOf<String>()
+        offsets.forEach { m ->
+            val nid = notificationIdFor(event.id, m)
+            val text = event.description ?: AppStrings.current.notifications.notificationEventStartsIn.replace("{0}", m.toString())
+            try {
+                val trigger = if (recurrence != null) {
+                    scheduler.scheduleWeeklyNotification(nid, event.title, text, recurrence, m)
+                } else {
+                    scheduler.scheduleNotificationAt(nid, event.title, text, event.startIso, m)
+                }
+                if (trigger != null) scheduled += nid
+            } catch (e: Exception) { if (e is CancellationException) throw e; Logger.w(TAG, "schedule failed: ${e.message}") }
+        }
+        if (scheduled.isNotEmpty()) saveScheduledIds(loadScheduledIds() + (event.id to scheduled))
+    }
+
+    /** Re-plans every personal training. Call after rule changes and when the app comes to the foreground. */
     suspend fun rescheduleAllPersonalEvents() {
-        val settings = try { notificationStorage?.getSettings() } catch (e: Exception) { if (e is CancellationException) throw e; Logger.w(TAG, "getSettings failed: ${e.message}"); null } ?: return
-        val relevantRules = settings.rules.filter { it.enabled && (it.filterType == FilterType.ALL || (it.filterType == FilterType.BY_TYPE && it.types.contains("PERSONAL_TRAINING"))) }
-        if (relevantRules.isEmpty() && !settings.globalEnabled) return
-        val events = try { getAll() } catch (e: Exception) { if (e is CancellationException) throw e; Logger.w(TAG, "getAll failed: ${e.message}"); return }
-        events.forEach { event ->
-            cancelRuleNotifications(event.id)
-            if (settings.globalEnabled) scheduleRuleNotifications(event)
+        mutex.withLock {
+            getAll().forEach { event ->
+                cancelNotifications(event)
+                scheduleNotifications(event)
+            }
         }
     }
 
@@ -86,11 +126,7 @@ class PersonalEventService(
             val list = getAll().toMutableList()
         val existing = list.indexOfFirst { it.id == event.id }
         if (existing >= 0) {
-            val prev = list[existing]
-            prev.reminderMinutesBefore.forEach { m ->
-                try { scheduler.cancelNotification(notificationIdFor(prev.id, m)) } catch (_: Exception) {}
-            }
-            cancelRuleNotifications(prev.id)
+            cancelNotifications(list[existing])
             list[existing] = event
         } else {
             list += event
@@ -98,12 +134,7 @@ class PersonalEventService(
 
         try { offlineDataStorage.save(storageKey, json.encodeToString(ListSerializer(PersonalEvent.serializer()), list)) } catch (e: Exception) { if (e is CancellationException) throw e; Logger.w(TAG, "save failed: ${e.message}") }
 
-        event.reminderMinutesBefore.forEach { m ->
-            val nid = notificationIdFor(event.id, m)
-            try { scheduler.scheduleNotificationAt(nid, event.title, event.description, event.startIso, m) } catch (e: Exception) { if (e is CancellationException) throw e; Logger.w(TAG, "scheduleNotificationAt failed: ${e.message}") }
-        }
-
-        scheduleRuleNotifications(event)
+        scheduleNotifications(event)
         }
     }
 
@@ -113,8 +144,7 @@ class PersonalEventService(
             val idx = list.indexOfFirst { it.id == id }
             if (idx >= 0) {
                 val ev = list.removeAt(idx)
-                ev.reminderMinutesBefore.forEach { m -> try { scheduler.cancelNotification(notificationIdFor(ev.id, m)) } catch (_: Exception) {} }
-                cancelRuleNotifications(ev.id)
+                cancelNotifications(ev)
                 try { offlineDataStorage.save(storageKey, json.encodeToString(ListSerializer(PersonalEvent.serializer()), list)) } catch (e: Exception) { if (e is CancellationException) throw e; Logger.w(TAG, "save failed: ${e.message}") }
             }
         }

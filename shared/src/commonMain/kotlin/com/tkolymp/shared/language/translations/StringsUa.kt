@@ -298,7 +298,10 @@ val StringsUa = Strings(
         birthdaySelectPeople = "Вибрати людей",
         birthdayWhenLabel = "Коли сповіщати",
         birthdayNotifyTrainersLabel = "Тренери",
-        birthdayNotifyAllLabel = "Всі"
+        birthdayNotifyAllLabel = "Всі",
+        exactAlarmTitle = "Точні нагадування",
+        exactAlarmDescription = "Без дозволу «Будильники й нагадування» нагадування про тренування можуть запізнюватися.",
+        exactAlarmAllow = "Дозволити"
     ),
     people = PeopleStrings(
         searchByName = "Пошук за ім'ям або прізвищем",

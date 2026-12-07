@@ -1,6 +1,10 @@
 package com.tkolymp.shared.personalevents
 
+import com.tkolymp.shared.notification.WeeklyRecurrence
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
+import kotlin.time.Instant
 
 @Serializable
 enum class TrainingType { GENERAL, STT, LAT }
@@ -22,3 +26,11 @@ data class PersonalEvent(
     val colorHex: String? = null,
     val reminderMinutesBefore: List<Int> = emptyList()
 )
+
+/** The weekly series of this training, or null for a one-off. */
+fun PersonalEvent.weeklyRecurrence(timeZone: TimeZone): WeeklyRecurrence? {
+    val day = recurrenceDayOfWeek ?: return null
+    fun parse(iso: String?) = iso?.let { runCatching { Instant.parse(it) }.getOrNull() }
+    val first = parse(startIso) ?: return null
+    return WeeklyRecurrence(day, first.toLocalDateTime(timeZone).time, parse(recurrenceStartIso), parse(recurrenceEndIso))
+}

@@ -297,7 +297,10 @@ val StringsDe = Strings(
         birthdaySelectPeople = "Personen auswählen",
         birthdayWhenLabel = "Wann benachrichtigen",
         birthdayNotifyTrainersLabel = "Trainer",
-        birthdayNotifyAllLabel = "Alle"
+        birthdayNotifyAllLabel = "Alle",
+        exactAlarmTitle = "Pünktliche Erinnerungen",
+        exactAlarmDescription = "Ohne die Berechtigung „Wecker & Erinnerungen“ können Trainingserinnerungen verspätet ankommen.",
+        exactAlarmAllow = "Erlauben"
     ),
     people = PeopleStrings(
         searchByName = "Nach Vor- oder Nachname suchen",

@@ -1,5 +1,10 @@
 package com.tkolymp.tkolympapp
 
+import com.tkolymp.tkolympapp.platform.ExactAlarmDialog
+import kotlinx.coroutines.withContext
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
 import androidx.compose.animation.AnimatedContentTransitionScope
 import com.tkolymp.tkolympapp.util.pushEnter
 import com.tkolymp.tkolympapp.util.pushExit
@@ -249,6 +254,19 @@ fun AppContent(
             }
         }
 
+        // Training reminders are re-planned on every return to the app: iOS switches a series between
+        // a repeating trigger and single dates, Android picks up a newly granted exact-alarm permission.
+        // Waits for consent for the same reason the sync does (iOS permission prompt).
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        LaunchedEffect(lifecycle, consentGiven) {
+            if (consentGiven != true) return@LaunchedEffect
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                withContext(Dispatchers.Default) {
+                    try { ServiceLocator.personalEventService.rescheduleAllPersonalEvents() } catch (e: CancellationException) { throw e } catch (_: Exception) {}
+                }
+            }
+        }
+
         // Switching the active person rebuilds the UI the same way a language change does, so no
         // screen keeps showing the previous person's data.
         val personRevision by com.tkolymp.shared.user.UserService.activePersonRevision.collectAsStateWithLifecycle()
@@ -261,6 +279,16 @@ fun AppContent(
                     }
                 }
             } catch (_: Exception) {}
+        }
+
+        // Once per app start, and only over the app itself: not on top of login, onboarding,
+        // the tutorial or the update dialog.
+        var exactAlarmAsked by rememberSaveable { mutableStateOf(false) }
+        val tutorialRunning by com.tkolymp.shared.tutorial.TutorialManager.isActive.collectAsStateWithLifecycle()
+        if (!exactAlarmAsked && loggedIn == true && consentGiven == true && showOnboarding == false &&
+            !showRoleSelection && personsToChoose == null && !tutorialRunning && !updateAvailable
+        ) {
+            ExactAlarmDialog(onDismiss = { exactAlarmAsked = true })
         }
 
         Crossfade(targetState = currentLanguage to personRevision, animationSpec = tween(600), label = "languageTransition") { _ ->

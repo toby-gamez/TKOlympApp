@@ -59,4 +59,7 @@ data class NotificationStrings(
     val birthdayWhenLabel: String,
     val birthdayNotifyTrainersLabel: String,
     val birthdayNotifyAllLabel: String,
+    val exactAlarmTitle: String,
+    val exactAlarmDescription: String,
+    val exactAlarmAllow: String,
 )

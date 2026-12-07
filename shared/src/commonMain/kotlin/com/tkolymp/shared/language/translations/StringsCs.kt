@@ -331,7 +331,10 @@ val StringsCs = Strings(
         birthdaySelectPeople = "Vyberte lidi",
         birthdayWhenLabel = "Kdy notifikovat",
         birthdayNotifyTrainersLabel = "Trenéři",
-        birthdayNotifyAllLabel = "Všichni"
+        birthdayNotifyAllLabel = "Všichni",
+        exactAlarmTitle = "Přesná upozornění",
+        exactAlarmDescription = "Bez povolení „Budíky a připomenutí“ může upozornění na trénink přijít se zpožděním.",
+        exactAlarmAllow = "Povolit"
     ),
     people = PeopleStrings(
         searchByName = "Hledat podle jména nebo příjmení",

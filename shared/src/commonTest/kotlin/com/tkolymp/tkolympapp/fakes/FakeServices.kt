@@ -94,6 +94,7 @@ class FakeNetworkMonitor(private val connected: Boolean = true) : NetworkMonitor
 
 class FakeNotificationScheduler(private val trigger: Long? = null) : INotificationScheduler {
     override suspend fun scheduleNotificationAt(notificationId: String, title: String?, text: String?, isoDateTime: String, minutesBefore: Int, eventId: Long?, tab: Int): Long? = trigger
+    override suspend fun scheduleWeeklyNotification(notificationId: String, title: String?, text: String?, recurrence: com.tkolymp.shared.notification.WeeklyRecurrence, minutesBefore: Int): Long? = trigger
     override suspend fun cancelNotification(notificationId: String) {}
     override suspend fun cancelAllNotifications() {}
     override suspend fun requestPermissions(): Boolean = true
