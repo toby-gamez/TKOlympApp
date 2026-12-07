@@ -12,6 +12,9 @@ struct TKOlympWidgetBundle: WidgetBundle {
         LockScreenNextTrainingWidget()
         CalendarControl()
         AddSelfTrainingControl()
+        BoardControl()
+        PaymentsControl()
+        CstsIdControl()
     }
 }
 

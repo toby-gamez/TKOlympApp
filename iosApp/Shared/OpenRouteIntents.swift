@@ -12,28 +12,57 @@ enum ControlRouteHandler {
     static var open: ((String) -> Void)?
 }
 
-struct OpenCalendarIntent: AppIntent {
-    static let title: LocalizedStringResource = "Open Calendar"
-    static let description = IntentDescription("Opens the calendar in TK Olymp.")
-    static let isDiscoverable = false
-    static let openAppWhenRun = true
+/// An intent that opens the app on one route.
+protocol OpenRouteIntent: AppIntent {
+    static var route: String { get }
+}
 
+// Each intent also declares openAppWhenRun/isDiscoverable itself: the build-time App Intents metadata
+// (which the system reads) doesn't pick up values from a protocol extension.
+extension OpenRouteIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
-        ControlRouteHandler.open?("calendar")
+        ControlRouteHandler.open?(Self.route)
         return .result()
     }
 }
 
-struct AddSelfTrainingIntent: AppIntent {
+struct OpenCalendarIntent: OpenRouteIntent {
+    static let title: LocalizedStringResource = "Open Calendar"
+    static let description = IntentDescription("Opens the calendar in TK Olymp.")
+    static let route = "calendar"
+    static let openAppWhenRun = true
+    static let isDiscoverable = false
+}
+
+struct AddSelfTrainingIntent: OpenRouteIntent {
     static let title: LocalizedStringResource = "New Training"
     static let description = IntentDescription("Opens the form for a new self-training in TK Olymp.")
-    static let isDiscoverable = false
+    static let route = "personal_event_edit"
     static let openAppWhenRun = true
+    static let isDiscoverable = false
+}
 
-    @MainActor
-    func perform() async throws -> some IntentResult {
-        ControlRouteHandler.open?("personal_event_edit")
-        return .result()
-    }
+struct OpenBoardIntent: OpenRouteIntent {
+    static let title: LocalizedStringResource = "Open Board"
+    static let description = IntentDescription("Opens the board in TK Olymp.")
+    static let route = "board"
+    static let openAppWhenRun = true
+    static let isDiscoverable = false
+}
+
+struct OpenPaymentsIntent: OpenRouteIntent {
+    static let title: LocalizedStringResource = "Open Payments"
+    static let description = IntentDescription("Opens payments in TK Olymp.")
+    static let route = "payments"
+    static let openAppWhenRun = true
+    static let isDiscoverable = false
+}
+
+struct OpenCstsIdIntent: OpenRouteIntent {
+    static let title: LocalizedStringResource = "Show ČSTS ID"
+    static let description = IntentDescription("Shows my ČSTS ID barcode for competition check-in.")
+    static let route = "barcode"
+    static let openAppWhenRun = true
+    static let isDiscoverable = false
 }

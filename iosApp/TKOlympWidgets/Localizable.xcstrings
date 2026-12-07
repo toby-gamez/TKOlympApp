@@ -303,6 +303,106 @@
           }
         }
       }
+    },
+    "Payments" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Platby"
+          }
+        }
+      }
+    },
+    "Opens the board." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevře nástěnku."
+          }
+        }
+      }
+    },
+    "Opens payments." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevře platby."
+          }
+        }
+      }
+    },
+    "Open Board" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít nástěnku"
+          }
+        }
+      }
+    },
+    "Opens the board in TK Olymp." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevře nástěnku v TK Olymp."
+          }
+        }
+      }
+    },
+    "Open Payments" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít platby"
+          }
+        }
+      }
+    },
+    "Opens payments in TK Olymp." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevře platby v TK Olymp."
+          }
+        }
+      }
+    },
+    "Shows my ČSTS ID barcode." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazí čárový kód mého ČSTS ID."
+          }
+        }
+      }
+    },
+    "Show ČSTS ID" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazit ČSTS ID"
+          }
+        }
+      }
+    },
+    "Shows my ČSTS ID barcode for competition check-in." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazí čárový kód mého ČSTS ID pro prezenci na soutěži."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

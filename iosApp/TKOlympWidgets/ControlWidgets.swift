@@ -28,3 +28,39 @@ struct AddSelfTrainingControl: ControlWidget {
         .description("Adds a self-training.")
     }
 }
+
+struct BoardControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "com.tkolymp.control.board") {
+            ControlWidgetButton(action: OpenBoardIntent()) {
+                Label("Board", systemImage: "megaphone")
+            }
+        }
+        .displayName("Board")
+        .description("Opens the board.")
+    }
+}
+
+struct PaymentsControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "com.tkolymp.control.payments") {
+            ControlWidgetButton(action: OpenPaymentsIntent()) {
+                Label("Payments", systemImage: "creditcard")
+            }
+        }
+        .displayName("Payments")
+        .description("Opens payments.")
+    }
+}
+
+struct CstsIdControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "com.tkolymp.control.cstsId") {
+            ControlWidgetButton(action: OpenCstsIdIntent()) {
+                Label("ČSTS ID", systemImage: "barcode")
+            }
+        }
+        .displayName("ČSTS ID")
+        .description("Shows my ČSTS ID barcode.")
+    }
+}
