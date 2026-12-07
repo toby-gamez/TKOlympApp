@@ -7,6 +7,8 @@ struct iOSApp: App {
     init() {
         // WidgetCenter is Swift-only; WidgetSync.ios.kt calls this after it writes a new widget snapshot.
         WidgetSync.shared.reloadTimelines = { WidgetCenter.shared.reloadAllTimelines() }
+        // Control Center controls (Shared/OpenRouteIntents.swift) run in this process and navigate here.
+        ControlRouteHandler.open = { route in _ = DeepLinks.shared.open(route: route) }
     }
 
     var body: some Scene {

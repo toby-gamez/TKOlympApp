@@ -57,6 +57,11 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		A1B2C3D4E5F6071829304A10 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
 		70DCB34F0E96D63F3EDA9467 /* Configuration */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Configuration;
@@ -103,6 +108,7 @@
 			children = (
 				70DCB34F0E96D63F3EDA9467 /* Configuration */,
 				8E2112D62A7777243E65E04A /* iosApp */,
+				A1B2C3D4E5F6071829304A10 /* Shared */,
 				A1B2C3D4E5F6071829304A02 /* TKOlympWidgets */,
 				D8F69465F658990C4CE09F10 /* Products */,
 			);
@@ -138,6 +144,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				8E2112D62A7777243E65E04A /* iosApp */,
+				A1B2C3D4E5F6071829304A10 /* Shared */,
 			);
 			name = iosApp;
 			packageProductDependencies = (
@@ -160,6 +167,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				A1B2C3D4E5F6071829304A02 /* TKOlympWidgets */,
+				A1B2C3D4E5F6071829304A10 /* Shared */,
 			);
 			name = TKOlympWidgets;
 			packageProductDependencies = (

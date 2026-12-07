@@ -10,6 +10,8 @@ struct TKOlympWidgetBundle: WidgetBundle {
         NextCompetitionWidget()
         ToolboxWidget()
         LockScreenNextTrainingWidget()
+        CalendarControl()
+        AddSelfTrainingControl()
     }
 }
 

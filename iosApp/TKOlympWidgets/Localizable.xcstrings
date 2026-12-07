@@ -243,6 +243,66 @@
           }
         }
       }
+    },
+    "New Training" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nový trénink"
+          }
+        }
+      }
+    },
+    "Opens the calendar." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevře kalendář."
+          }
+        }
+      }
+    },
+    "Adds a self-training." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přidá samotrénink."
+          }
+        }
+      }
+    },
+    "Open Calendar" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít kalendář"
+          }
+        }
+      }
+    },
+    "Opens the calendar in TK Olymp." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevře kalendář v TK Olymp."
+          }
+        }
+      }
+    },
+    "Opens the form for a new self-training in TK Olymp." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevře formulář nového samotréninku v TK Olymp."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
