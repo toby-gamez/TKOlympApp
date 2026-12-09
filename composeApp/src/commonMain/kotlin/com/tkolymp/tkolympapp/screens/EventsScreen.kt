@@ -7,7 +7,6 @@ import com.tkolymp.tkolympapp.components.BarAction
 import com.tkolymp.tkolympapp.components.PlatformTopBar
 import com.tkolymp.tkolympapp.LocalBottomBarPadding
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.lazy.itemsIndexed
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonCampList
 import com.tkolymp.shared.utils.parseToLocal
 import com.tkolymp.tkolympapp.components.AppTopBar
@@ -34,6 +33,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import com.tkolymp.tkolympapp.components.cardColumnsFor
+import com.tkolymp.tkolympapp.components.cardListWidth
+import com.tkolymp.tkolympapp.components.readableColumn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -137,7 +143,10 @@ fun EventsScreen(bottomPadding: Dp = 0.dp, onOpenEvent: (Long) -> Unit = {}, onO
         scope.launch { viewModel.loadCampsNextYear() }
     }
 
+    // No page-wide width cap: on a wide iPad window the camps sit in two columns (cardColumnsFor); the search
+    // field and the tab toggle keep the readable width themselves.
     Scaffold(
+        readableWidth = false,
         topBar = {
             PlatformTopBar(
                 title = AppStrings.current.navigation.events,
@@ -169,7 +178,7 @@ fun EventsScreen(bottomPadding: Dp = 0.dp, onOpenEvent: (Long) -> Unit = {}, onO
                     placeholder = AppStrings.current.commonActions.search,
                     onTrailingClick = { if (searchQuery.isNotBlank()) searchQuery = "" else showSearch = false },
                     trailingDescription = AppStrings.current.commonActions.cancel,
-                    modifier = Modifier.padding(start = Spacing.default, end = Spacing.default, top = Spacing.small),
+                    modifier = Modifier.readableColumn().padding(start = Spacing.default, end = Spacing.default, top = Spacing.small),
                     focusRequester = focusRequester
                 )
             }
@@ -178,7 +187,7 @@ fun EventsScreen(bottomPadding: Dp = 0.dp, onOpenEvent: (Long) -> Unit = {}, onO
                 selectedIndex = selectedTab,
                 onSelect = { selectedTab = it },
                 fillWidth = true,
-                modifier = Modifier.fillMaxWidth().padding(start = Spacing.default, end = Spacing.default, top = Spacing.small)
+                modifier = Modifier.readableColumn().padding(start = Spacing.default, end = Spacing.default, top = Spacing.small)
             )
 
             // keep content visible during refresh; SwipeToReload shows the progress indicator
@@ -321,16 +330,30 @@ private fun CampList(
 ) {
     // Only the list below the tab header cross-fades and settles in; the header stays put.
     SkeletonCrossfade(camps.isEmpty() && isLoading) { showSkeleton ->
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = Spacing.default, end = Spacing.default, top = 14.dp, bottom = Spacing.default + LocalBottomBarPadding.current),
-        verticalArrangement = Arrangement.spacedBy(Spacing.medium)
-    ) {
-        if (showSkeleton) {
-            item { SkeletonCampList() }
-        } else if (camps.isEmpty()) {
-            item { EmptyState(title = emptyTitle, icon = emptyIcon, fullPage = true, modifier = Modifier.fillParentMaxSize()) }
+    val contentPadding = PaddingValues(start = Spacing.default, end = Spacing.default, top = 14.dp, bottom = Spacing.default + LocalBottomBarPadding.current)
+    if (showSkeleton || camps.isEmpty()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().cardListWidth(1),
+            contentPadding = contentPadding,
+            verticalArrangement = Arrangement.spacedBy(Spacing.medium)
+        ) {
+            if (showSkeleton) {
+                item { SkeletonCampList() }
+            } else {
+                item { EmptyState(title = emptyTitle, icon = emptyIcon, fullPage = true, modifier = Modifier.fillParentMaxSize()) }
+            }
         }
+        return@SkeletonCrossfade
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val columns = cardColumnsFor(maxWidth)
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(columns),
+        modifier = Modifier.fillMaxSize().cardListWidth(columns),
+        contentPadding = contentPadding,
+        verticalArrangement = Arrangement.spacedBy(Spacing.medium),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.medium)
+    ) {
         itemsIndexed(camps, key = { _, inst -> inst.id }) { i, inst ->
             StaggeredItem(index = i, visible = visible, modifier = cozyItem()) {
                 val event = inst.event
@@ -352,6 +375,7 @@ private fun CampList(
                 )
             }
         }
+    }
     }
     }
 }

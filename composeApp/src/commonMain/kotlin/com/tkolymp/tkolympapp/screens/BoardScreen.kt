@@ -5,7 +5,6 @@ import com.tkolymp.tkolympapp.components.rememberManageCreateAction
 import com.tkolymp.tkolympapp.components.BarAction
 import com.tkolymp.tkolympapp.components.PlatformTopBar
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.lazy.itemsIndexed
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonNoticeList
 import com.tkolymp.shared.utils.daysSince
 import com.tkolymp.shared.utils.formatShortDate
@@ -28,7 +27,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import com.tkolymp.tkolympapp.components.cardColumnsFor
+import com.tkolymp.tkolympapp.components.cardListWidth
+import com.tkolymp.tkolympapp.components.readableColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.tkolymp.tkolympapp.components.AlertDialog
@@ -129,7 +135,10 @@ fun BoardScreen(bottomPadding: Dp = 0.dp, onOpenNotice: (Long) -> Unit = {}, onC
         }
     }
 
+    // No page-wide width cap: on a wide iPad window the notices sit in two columns (cardColumnsFor); the search
+    // field and the tab toggle keep the readable width themselves.
     Scaffold(
+        readableWidth = false,
         topBar = {
             PlatformTopBar(
                 title = AppStrings.current.navigation.board,
@@ -161,7 +170,7 @@ fun BoardScreen(bottomPadding: Dp = 0.dp, onOpenNotice: (Long) -> Unit = {}, onC
                     placeholder = AppStrings.current.commonActions.search,
                     onTrailingClick = { if (searchQuery.isNotBlank()) searchQuery = "" else showSearch = false },
                     trailingDescription = AppStrings.current.commonActions.cancel,
-                    modifier = Modifier.padding(start = Spacing.default, end = Spacing.default, top = Spacing.small),
+                    modifier = Modifier.readableColumn().padding(start = Spacing.default, end = Spacing.default, top = Spacing.small),
                     focusRequester = focusRequester
                 )
             }
@@ -171,7 +180,7 @@ fun BoardScreen(bottomPadding: Dp = 0.dp, onOpenNotice: (Long) -> Unit = {}, onC
                 selectedIndex = localSelectedTab,
                 onSelect = { localSelectedTab = it },
                 fillWidth = true,
-                modifier = Modifier.fillMaxWidth().padding(start = Spacing.default, end = Spacing.default, top = Spacing.small)
+                modifier = Modifier.readableColumn().padding(start = Spacing.default, end = Spacing.default, top = Spacing.small)
             )
 
             LaunchedEffect(localSelectedTab) {
@@ -220,12 +229,17 @@ fun BoardScreen(bottomPadding: Dp = 0.dp, onOpenNotice: (Long) -> Unit = {}, onC
                     } else {
                         val today = remember { kotlin.time.Clock.System.todayIn(kotlinx.datetime.TimeZone.currentSystemDefault()) }
                         val strings = AppStrings.current
-                        LazyColumn(
-                            modifier = Modifier.fillMaxWidth(),
+                        BoxWithConstraints(Modifier.fillMaxSize()) {
+                        val columns = cardColumnsFor(maxWidth)
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(columns),
+                            modifier = Modifier.cardListWidth(columns),
                             contentPadding = PaddingValues(start = Spacing.default, end = Spacing.default, top = 14.dp, bottom = Spacing.default + bottomPadding),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            itemsIndexed(filtered, key = { _, a -> a.id }) { i, a ->
+                            // The newest (featured) notice keeps a full row.
+                            itemsIndexed(filtered, key = { _, a -> a.id }, span = { i, _ -> GridItemSpan(if (i == 0) maxLineSpan else 1) }) { i, a ->
                                 StaggeredItem(index = i, visible = listVisible, modifier = cozyItem()) {
                                     val authorName = listOfNotNull(a.author?.uJmeno, a.author?.uPrijmeni).joinToString(" ").trim()
                                     val age = daysSince(a.createdAt, today)
@@ -246,6 +260,7 @@ fun BoardScreen(bottomPadding: Dp = 0.dp, onOpenNotice: (Long) -> Unit = {}, onC
                                     )
                                 }
                             }
+                        }
                         }
                     }
                     }

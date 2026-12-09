@@ -4,6 +4,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import platform.UIKit.UIViewController
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
@@ -36,51 +44,109 @@ private class SheetDelegate(val onSwipeDismiss: () -> Unit) : NSObject(), UIAdap
 /** Room for the stock grabber above the hosted content. */
 private val GrabberClearance = 20.dp
 
+/**
+ * A sheet's own Compose host. Creating a ComposeUIViewController (a new Compose scene with its own Metal layer) on
+ * every open made the sheet's first frames stutter and its content appear late, so hosts are kept and reused.
+ * The composition reads everything from state: the caller's content and theme are pushed in on each recomposition,
+ * and [content] is cleared once the sheet is gone, so nothing remembered inside one sheet leaks into the next.
+ */
 @OptIn(ExperimentalComposeUiApi::class)
-@Composable
-actual fun PlatformBottomSheet(onDismissRequest: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    // The hosted composition reads these on every recomposition, so theme switches and new content reach the sheet.
-    val currentContent by rememberUpdatedState(content)
-    val currentDismiss by rememberUpdatedState(onDismissRequest)
-    val colorScheme by rememberUpdatedState(MaterialTheme.colorScheme)
-    val typography by rememberUpdatedState(MaterialTheme.typography)
-    val shapes by rememberUpdatedState(MaterialTheme.shapes)
-    val isDark = isComposeThemeDark()
+private class SheetHost {
+    var content by mutableStateOf<(@Composable ColumnScope.() -> Unit)?>(null)
+    var colorScheme by mutableStateOf<ColorScheme?>(null)
+    var typography by mutableStateOf<Typography?>(null)
+    var shapes by mutableStateOf<Shapes?>(null)
+    /** Strong reference: the presentation controller holds its delegate weakly. */
+    var delegate: SheetDelegate? = null
 
-    DisposableEffect(Unit) {
-        var closedByUser = false
-        val host = ComposeUIViewController(configure = { opaque = false }) {
-            MaterialTheme(colorScheme = colorScheme, typography = typography, shapes = shapes) {
+    val controller: UIViewController = ComposeUIViewController(configure = { opaque = false }) {
+        val body = content
+        val scheme = colorScheme
+        if (body != null && scheme != null) {
+            MaterialTheme(colorScheme = scheme, typography = typography ?: MaterialTheme.typography, shapes = shapes ?: MaterialTheme.shapes) {
                 // A separate host gets none of AppTheme's locals: no Surface text colour (black in dark mode), and a Material ripple.
                 PlatformThemeLayer {
                     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-                        Column(Modifier.fillMaxWidth().padding(top = GrabberClearance)) { currentContent() }
+                        Column(Modifier.fillMaxWidth().padding(top = GrabberClearance)) { body() }
                     }
                 }
             }
-        }.apply {
-            // Transparent host: the sheet's own (glass) background shows through.
-            view.backgroundColor = UIColor.clearColor
-            overrideUserInterfaceStyle = if (isDark) UIUserInterfaceStyle.UIUserInterfaceStyleDark else UIUserInterfaceStyle.UIUserInterfaceStyleLight
-            view.tintColor = NativeBrandTint
         }
+    }.apply {
+        // Transparent host: the sheet's own (glass) background shows through.
+        view.backgroundColor = UIColor.clearColor
+        view.tintColor = NativeBrandTint
+    }
+
+    /** Back to the pool once the sheet is fully off screen. */
+    fun release() {
+        content = null
+        delegate = null
+        if (idleSheetHosts.size < MaxIdleSheetHosts && this !in idleSheetHosts) idleSheetHosts.add(this)
+    }
+}
+
+/** Two covers a sheet opened from inside a sheet. Only touched on the main thread. */
+private const val MaxIdleSheetHosts = 2
+private val idleSheetHosts = ArrayList<SheetHost>()
+
+private fun obtainSheetHost(): SheetHost = idleSheetHosts.removeLastOrNull() ?: SheetHost()
+
+@Composable
+actual fun PlatformBottomSheet(onDismissRequest: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val currentDismiss by rememberUpdatedState(onDismissRequest)
+    val isDark = isComposeThemeDark()
+    val host = remember { obtainSheetHost() }
+    // Theme switches and new content reach the sheet's composition through the host's state.
+    val colorScheme = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    val shapes = MaterialTheme.shapes
+    SideEffect {
+        host.content = content
+        host.colorScheme = colorScheme
+        host.typography = typography
+        host.shapes = shapes
+    }
+
+    DisposableEffect(host) {
+        // Set before presenting, so the first frame already has the content.
+        host.content = content
+        host.colorScheme = colorScheme
+        host.typography = typography
+        host.shapes = shapes
+        var released = false
+        fun releaseOnce() { if (!released) { released = true; host.release() } }
+
+        val controller = host.controller
+        controller.overrideUserInterfaceStyle = if (isDark) UIUserInterfaceStyle.UIUserInterfaceStyleDark else UIUserInterfaceStyle.UIUserInterfaceStyleLight
+        var closedByUser = false
         val delegate = SheetDelegate {
             closedByUser = true
+            // Swiped away: the dismissal animation is over, so the host can be reused.
+            releaseOnce()
             currentDismiss()
         }
-        host.presentationController?.delegate = delegate
+        host.delegate = delegate
+        controller.presentationController?.delegate = delegate
         // The sheet's background and grabber belong to the presentation controller, which follows the system theme, not the app's.
-        host.presentationController?.overrideTraitCollection = UITraitCollection.traitCollectionWithUserInterfaceStyle(host.overrideUserInterfaceStyle)
-        host.sheetPresentationController?.apply {
+        controller.presentationController?.overrideTraitCollection = UITraitCollection.traitCollectionWithUserInterfaceStyle(controller.overrideUserInterfaceStyle)
+        controller.sheetPresentationController?.apply {
             detents = listOf(UISheetPresentationControllerDetent.mediumDetent(), UISheetPresentationControllerDetent.largeDetent())
             prefersGrabberVisible = true
         }
-        topViewController()?.presentViewController(host, animated = true, completion = null)
+        val presenter = topViewController()
+        if (presenter == null) releaseOnce()
+        else presenter.presentViewController(controller, animated = true, completion = null)
 
         onDispose {
-            delegate.hashCode() // the presentation controller holds its delegate weakly
-            // Caller hid the sheet (e.g. an item inside it was tapped): take the native sheet down too.
-            if (!closedByUser && host.presentingViewController != null) host.dismissViewControllerAnimated(true, completion = null)
+            when {
+                closedByUser || released -> Unit
+                // Caller hid the sheet (e.g. an item inside it was tapped): take the native sheet down too, keeping
+                // the content on screen until it has slid away.
+                controller.presentingViewController != null ->
+                    controller.dismissViewControllerAnimated(true, completion = { releaseOnce() })
+                else -> releaseOnce()
+            }
         }
     }
 }
