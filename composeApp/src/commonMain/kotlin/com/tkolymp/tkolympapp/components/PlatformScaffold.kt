@@ -1,7 +1,6 @@
 package com.tkolymp.tkolympapp.components
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -117,13 +116,15 @@ fun ReadableWidth(appleTypography: Boolean = true, capWidth: Boolean = true, con
             }
         }
     } else content
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        if (!capWidth || maxWidth <= ReadableContentWidth) {
+    // One tree at every width: only the modifier changes. Branching on the measured width moved the content to
+    // another slot when an iPad window crossed the cap (Split View, Stage Manager, rotation), which recreated it
+    // and lost scroll positions, typed text and other remembered state.
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Box(
+            if (capWidth) Modifier.widthIn(max = ReadableContentWidth).fillMaxWidth().fillMaxHeight()
+            else Modifier.fillMaxSize()
+        ) {
             inner()
-        } else {
-            Box(Modifier.widthIn(max = ReadableContentWidth).fillMaxWidth().fillMaxHeight()) {
-                inner()
-            }
         }
     }
 }

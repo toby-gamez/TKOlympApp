@@ -5,7 +5,6 @@ import kotlinx.coroutines.withContext
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
-import androidx.compose.animation.AnimatedContentTransitionScope
 import com.tkolymp.tkolympapp.util.pushEnter
 import com.tkolymp.tkolympapp.util.pushExit
 import com.tkolymp.tkolympapp.util.popEnter
@@ -578,10 +577,10 @@ fun AppNavHost(
 
         composable(
             route = "attendance",
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) {
             AttendanceFillScreen(
                 onBack = { navController.navigateUp() },

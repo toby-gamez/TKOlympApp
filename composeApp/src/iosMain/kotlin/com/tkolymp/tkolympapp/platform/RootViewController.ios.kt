@@ -133,16 +133,20 @@ internal fun rememberNativeOverlayVisible(): androidx.compose.runtime.State<Bool
 
 /**
  * Composes a native overlay control only while its screen is on top ([rememberNativeOverlayVisible]);
- * otherwise a same-size [placeholder] keeps the layout still. Setting `hidden` on the UIKit view was not
- * enough: the covered board's UISegmentedControl still showed over the pushed screen. Removing the
- * interop view from composition takes it out of the UIKit hierarchy entirely.
+ * otherwise [standIn] is drawn in its place. Setting `hidden` on the UIKit view was not enough: the covered
+ * board's UISegmentedControl still showed over the pushed screen. Removing the interop view from composition
+ * takes it out of the UIKit hierarchy entirely. The stand-in (see NativeStandIns.ios.kt) is a Compose drawing of
+ * the control, so a screen sliding back in on a pop or a back swipe keeps its controls instead of showing gaps
+ * that fill in once the transition ends. Without one, a same-size [placeholder] keeps the layout still.
  */
 @androidx.compose.runtime.Composable
 internal fun NativeOverlaySlot(
     placeholder: androidx.compose.ui.Modifier,
+    standIn: (@androidx.compose.runtime.Composable () -> Unit)? = null,
     content: @androidx.compose.runtime.Composable () -> Unit
 ) {
     if (rememberNativeOverlayVisible().value) content()
+    else if (standIn != null) standIn()
     else androidx.compose.foundation.layout.Spacer(placeholder)
 }
 

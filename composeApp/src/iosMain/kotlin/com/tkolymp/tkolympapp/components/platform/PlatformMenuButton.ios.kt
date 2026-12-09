@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.UIKitView
+import com.tkolymp.tkolympapp.platform.IosGlassIconVisual
+import com.tkolymp.tkolympapp.platform.IosMenuButtonVisual
 import com.tkolymp.tkolympapp.platform.NativeBrandTint
 import com.tkolymp.tkolympapp.platform.NativeControlInteropProperties
 import com.tkolymp.tkolympapp.platform.isComposeThemeDark
@@ -139,6 +141,10 @@ actual fun PlatformMenuButton(
 
     val guard = remember { MenuGuard() }
     val menuTarget = remember { ButtonTarget {} }
+    // Callers build `items` inline, so every recomposition passes a new list; the UIMenu, the configuration and the
+    // measurement are redone only when what they show changes (taps read the latest items via currentItems).
+    val built = remember { arrayOfNulls<Any>(1) }
+    val buildKey = listOf(label, title, icon?.name, enabled, glass, selectedIndex, isDark, items.map { listOf(it.label, it.icon?.name, it.swatch, it.destructive) })
     // The button can leave the screen with its menu open; the shield must not stay behind.
     DisposableEffect(guard) { onDispose { guard.hide() } }
 
@@ -146,9 +152,10 @@ actual fun PlatformMenuButton(
         .width(if (size.first > 0) size.first.dp else if (iconOnly) 44.dp else 96.dp)
         .height(if (size.second > 0) size.second.dp else 44.dp)
     val clip = rememberOverlayClip()
-    NativeOverlaySlot(slotModifier) {
+    NativeOverlaySlot(slotModifier, standIn = { IosMenuButtonVisual(label, icon, glass, slotModifier) }) {
     UIKitView(
         factory = {
+            built[0] = null // a recreated button (screen back on top) needs everything set again
             val config = if (glass) baseConfiguration() else UIButtonConfiguration.plainButtonConfiguration()
             UIButton.buttonWithConfiguration(config, primaryAction = null).apply {
                 showsMenuAsPrimaryAction = true
@@ -160,6 +167,8 @@ actual fun PlatformMenuButton(
         },
         modifier = slotModifier.overlayClip(clip),
         update = { button ->
+            if (built[0] == buildKey) return@UIKitView
+            built[0] = buildKey
             button.matchComposeTheme(isDark)
             button.tintColor = NativeBrandTint
             button.enabled = enabled
@@ -235,7 +244,7 @@ actual fun PlatformGlassIconButton(
     // 48dp touch target, 40pt glass circle centred in it.
     Box(modifier.size(48.dp), contentAlignment = Alignment.Center) {
         val clip = rememberOverlayClip()
-        NativeOverlaySlot(Modifier.size(40.dp)) {
+        NativeOverlaySlot(Modifier.size(40.dp), standIn = { IosGlassIconVisual(icon, Modifier.size(40.dp)) }) {
         UIKitView(
             factory = {
                 UIButton.buttonWithConfiguration(baseConfiguration(), primaryAction = null).apply {

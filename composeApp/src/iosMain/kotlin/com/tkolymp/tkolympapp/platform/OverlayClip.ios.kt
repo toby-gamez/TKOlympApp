@@ -26,11 +26,19 @@ internal class OverlayClip {
     var view: UIView? = null
         set(value) {
             field = value
-            applied = null
+            appliedValid = false
         }
 
-    /** Visible part in points, relative to the view; what is currently applied, to skip the work on most frames. */
-    private var applied: List<Float>? = null
+    /**
+     * Visible part in points, relative to the view (x, y, width, height), as currently applied, to skip the work on
+     * most frames. This runs for every overlay control on every scrolled frame, so it compares plain floats instead
+     * of allocating.
+     */
+    private var appliedValid = false
+    private var appliedX = 0f
+    private var appliedY = 0f
+    private var appliedW = 0f
+    private var appliedH = 0f
 
     @OptIn(ExperimentalForeignApi::class)
     fun update(coordinates: LayoutCoordinates, density: Float, bars: OverlayBounds?) {
@@ -46,13 +54,13 @@ internal class OverlayClip {
         // or the mask comes out short and cuts the control's right edge.
         val topLeft = coordinates.windowToLocal(Offset(shown.left, shown.top))
         val bottomRight = coordinates.windowToLocal(Offset(shown.right, shown.bottom))
-        val visible = listOf(
-            topLeft.x / density, topLeft.y / density,
-            (bottomRight.x - topLeft.x) / density, (bottomRight.y - topLeft.y) / density
-        )
-        if (visible == applied) return
-        applied = visible
-        val (x, y, w, h) = visible
+        val x = topLeft.x / density
+        val y = topLeft.y / density
+        val w = (bottomRight.x - topLeft.x) / density
+        val h = (bottomRight.y - topLeft.y) / density
+        if (appliedValid && x == appliedX && y == appliedY && w == appliedW && h == appliedH) return
+        appliedValid = true
+        appliedX = x; appliedY = y; appliedW = w; appliedH = h
         // No implicit animation: the mask has to follow the scroll position exactly.
         CATransaction.begin()
         CATransaction.setDisableActions(true)
