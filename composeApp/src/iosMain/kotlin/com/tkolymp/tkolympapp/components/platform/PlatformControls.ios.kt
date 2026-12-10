@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.UIKitView
 import com.tkolymp.tkolympapp.platform.NativeControlInteropProperties
@@ -33,6 +34,12 @@ import platform.UIKit.UISwitch
 
 /** Default UISegmentedControl height. */
 private val SegmentedHeight = 32.dp
+
+/**
+ * Hugging widths UIKit measured, by labels. A screen composed anew during a back swipe shows only the stand-in,
+ * which has no UIKit view to measure, so it needs the width from last time.
+ */
+private val measuredSegmentedWidths = HashMap<List<String>, Dp>()
 
 @OptIn(ExperimentalForeignApi::class)
 @Composable
@@ -77,7 +84,7 @@ actual fun PlatformSegmentedControl(labels: List<String>, selectedIndex: Int, on
     val currentOnSelect by rememberUpdatedState(onSelect)
     val isDark = isComposeThemeDark()
     // Without fillWidth the control hugs its segments, so measure UIKit's preferred width.
-    var intrinsicWidth by remember { mutableStateOf(0.dp) }
+    var intrinsicWidth by remember(labels) { mutableStateOf(measuredSegmentedWidths[labels] ?: 0.dp) }
     val sizeModifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier.width(intrinsicWidth)
 
     val clip = rememberOverlayClip()
@@ -106,6 +113,7 @@ actual fun PlatformSegmentedControl(labels: List<String>, selectedIndex: Int, on
             if (control.selectedSegmentIndex.toInt() != selectedIndex) control.selectedSegmentIndex = selectedIndex.toLong()
             if (!fillWidth) {
                 val w = control.sizeThatFits(CGSizeMake(10_000.0, SegmentedHeight.value.toDouble())).useContents { width }
+                if (w > 0) measuredSegmentedWidths[labels] = w.dp
                 if (w > 0 && w.dp != intrinsicWidth) intrinsicWidth = w.dp
             }
         },

@@ -32,6 +32,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
@@ -144,7 +145,8 @@ internal fun IosSegmentedVisual(labels: List<String>, selectedIndex: Int, modifi
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 8.dp)
+                    // UIKit's hugging width leaves little room around the text; more padding would ellipsize it.
+                    modifier = Modifier.padding(horizontal = 2.dp)
                 )
             }
         }
@@ -197,6 +199,7 @@ internal fun IosNavBarVisual(
     large: Boolean,
     backLabel: String?,
     actionIcons: List<ImageVector?>,
+    badges: List<Boolean>,
     tint: Color,
     titleColor: Color,
     height: Dp,
@@ -209,14 +212,35 @@ internal fun IosNavBarVisual(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (backLabel != null) {
-                SymbolGlyph("chevron.backward", 22.dp, tint)
-                if (!supportsLiquidGlass) {
+                if (supportsLiquidGlass) {
+                    Box(Modifier.size(44.dp).barGlass(titleColor), contentAlignment = Alignment.Center) {
+                        SymbolGlyph("chevron.backward", 22.dp, tint)
+                    }
+                } else {
+                    SymbolGlyph("chevron.backward", 22.dp, tint)
                     Text(backLabel, color = tint, fontSize = 17.sp, maxLines = 1)
                 }
             }
             Spacer(Modifier.weight(1f))
-            actionIcons.forEach { icon ->
-                if (icon != null) Icon(icon, null, Modifier.padding(start = 20.dp).size(22.dp), tint)
+            if (supportsLiquidGlass) {
+                // iOS 26 puts neighbouring bar items into one shared glass capsule.
+                if (actionIcons.any { it != null }) {
+                    Row(Modifier.height(44.dp).barGlass(titleColor).padding(horizontal = 4.dp)) {
+                        actionIcons.forEachIndexed { index, icon ->
+                            if (icon == null) return@forEachIndexed
+                            Box(Modifier.width(40.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                                Icon(icon, null, Modifier.size(22.dp), tint)
+                                if (badges.getOrNull(index) == true) {
+                                    Box(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 6.dp).size(8.dp).background(Color.Red, CircleShape))
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                actionIcons.forEach { icon ->
+                    if (icon != null) Icon(icon, null, Modifier.padding(start = 20.dp).size(22.dp), tint)
+                }
             }
         }
         if (large) {
@@ -239,6 +263,18 @@ internal fun IosNavBarVisual(
             }
         }
     }
+}
+
+/** The glass capsule behind iOS 26 bar items. Over a coloured header (light title) it is a translucent white. */
+@Composable
+private fun Modifier.barGlass(titleColor: Color): Modifier {
+    val fill = when {
+        isComposeThemeDark() -> Color(0xFF2C2C2E)
+        titleColor.luminance() > 0.5f -> Color.White.copy(alpha = 0.18f)
+        else -> Color.White
+    }
+    return shadow(if (fill.alpha < 1f) 0.dp else 6.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.3f), spotColor = Color.Black.copy(alpha = 0.3f))
+        .background(fill, CircleShape)
 }
 
 /** An SF Symbol by name, tinted. */

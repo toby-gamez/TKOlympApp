@@ -136,6 +136,7 @@ actual fun PlatformTopBar(
                 large = large,
                 backLabel = if (onBack != null) backLabel else null,
                 actionIcons = actions.map { it.icon },
+                badges = actions.map { it.badge },
                 tint = if (contentColor.isSpecified) contentColor else BrandLightPrimary,
                 titleColor = if (contentColor.isSpecified) contentColor else MaterialTheme.colorScheme.onBackground,
                 height = barHeight,
