@@ -4,6 +4,14 @@ import com.tkolymp.tkolympapp.components.PlatformTopBar
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonDetail
 import com.tkolymp.tkolympapp.components.cardLineBorder
 import com.tkolymp.tkolympapp.components.surfaceCardColors
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,9 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Place
@@ -99,57 +105,70 @@ fun CohortScreen(
                 state.error?.let { ErrorState(error = it, onRetry = { scope.launch { vm.load(cohortId) } }) }
             } else {
             val accent = try { parseColorOrDefault(cohort.colorRgb) } catch (_: Exception) { MaterialTheme.colorScheme.primary }
-            Column(
-                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            // Lazy: a group can have dozens of members, each with an avatar to load. The members card is drawn as
+            // one segment per row (cardSegment) so it still looks like a single card.
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(12.dp)
             ) {
-                HeaderWithImage(
-                    title = cohort.name ?: AppStrings.current.dialogs.noName,
-                    imageUrl = withImageWidth(cohort.imageUrl, 480),
-                    shape = HeaderImageShape.RoundedRect,
-                    keepImageRatio = true,
-                    fallback = { HeaderIconFallback(Icons.Outlined.Groups, square = true) }
-                ) {
-                    cohort.groupName?.takeIf { it.isNotBlank() }?.let { SuggestionChip(onClick = {}, label = { Text(it) }) }
-                    cohort.location?.takeIf { it.isNotBlank() }?.let { loc ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Place, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(loc, style = MaterialTheme.typography.bodyMedium)
+                item(key = "header", contentType = "header") {
+                // The member slices must touch, so the spacing between sections lives inside this item.
+                Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HeaderWithImage(
+                        title = cohort.name ?: AppStrings.current.dialogs.noName,
+                        imageUrl = withImageWidth(cohort.imageUrl, 480),
+                        shape = HeaderImageShape.RoundedRect,
+                        keepImageRatio = true,
+                        fallback = { HeaderIconFallback(Icons.Outlined.Groups, square = true) }
+                    ) {
+                        cohort.groupName?.takeIf { it.isNotBlank() }?.let { SuggestionChip(onClick = {}, label = { Text(it) }) }
+                        cohort.location?.takeIf { it.isNotBlank() }?.let { loc ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Place, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(loc, style = MaterialTheme.typography.bodyMedium)
+                            }
                         }
                     }
-                }
 
-                val description = cohort.description?.lines()?.map { it.trim() }?.filter { it.isNotEmpty() }?.joinToString("\n")?.trim()
-                if (!description.isNullOrBlank()) {
-                    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = surfaceCardColors(), border = cardLineBorder()) {
-                        // The bar is drawn behind the content: HtmlText is a WebView and must not be
-                        // measured with intrinsic sizes (it is drawn at zero height and crashes the renderer).
-                        HtmlText(
-                            html = description,
-                            textColor = MaterialTheme.colorScheme.onSurface,
-                            linkColor = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .drawBehind {
-                                    drawRoundRect(
-                                        color = accent,
-                                        topLeft = Offset(12.dp.toPx(), 12.dp.toPx()),
-                                        size = Size(6.dp.toPx(), (size.height - 24.dp.toPx()).coerceAtLeast(0f)),
-                                        cornerRadius = CornerRadius(3.dp.toPx())
-                                    )
-                                }
-                                .padding(start = 30.dp, top = 12.dp, end = 12.dp, bottom = 12.dp)
-                        )
+                    val description = cohort.description?.lines()?.map { it.trim() }?.filter { it.isNotEmpty() }?.joinToString("\n")?.trim()
+                    if (!description.isNullOrBlank()) {
+                        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = surfaceCardColors(), border = cardLineBorder()) {
+                            // The bar is drawn behind the content: HtmlText is a WebView and must not be
+                            // measured with intrinsic sizes (it is drawn at zero height and crashes the renderer).
+                            HtmlText(
+                                html = description,
+                                textColor = MaterialTheme.colorScheme.onSurface,
+                                linkColor = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .drawBehind {
+                                        drawRoundRect(
+                                            color = accent,
+                                            topLeft = Offset(12.dp.toPx(), 12.dp.toPx()),
+                                            size = Size(6.dp.toPx(), (size.height - 24.dp.toPx()).coerceAtLeast(0f)),
+                                            cornerRadius = CornerRadius(3.dp.toPx())
+                                        )
+                                    }
+                                    .padding(start = 30.dp, top = 12.dp, end = 12.dp, bottom = 12.dp)
+                            )
+                        }
                     }
+
+                    if (state.competitions.isNotEmpty()) {
+                        CohortCompetitionsCard(state.competitions, onOpenFederationEvent)
+                    }
+
+                }
                 }
 
-                if (state.competitions.isNotEmpty()) {
-                    CohortCompetitionsCard(state.competitions, onOpenFederationEvent)
-                }
-
-                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = surfaceCardColors(), border = cardLineBorder()) {
-                    Column(modifier = Modifier.padding(12.dp)) {
+                item(key = "membersTitle", contentType = "membersTitle") {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .cardSegment(top = true, bottom = cohort.members.isEmpty())
+                            .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = if (cohort.members.isEmpty()) 12.dp else 0.dp)
+                    ) {
                         Text("${AppStrings.current.people.cohortMembers} (${cohort.members.size})", style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(6.dp))
                         if (cohort.members.isEmpty()) {
@@ -159,20 +178,28 @@ fun CohortScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        cohort.members.forEach { m ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .then(if (onOpenPerson != null) Modifier.clickable { onOpenPerson(m.id) } else Modifier)
-                                    .padding(vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                InitialsAvatar(name = m.name, size = 36.dp, fontSize = 13.sp, imageUrl = withImageWidth(m.imageUrl, 96))
-                                Spacer(Modifier.width(12.dp))
-                                Text(m.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                                if (m.isTrainer) Text(AppStrings.current.profile.trainer, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                            }
+                    }
+                }
+                itemsIndexed(cohort.members, key = { i, m -> "member-${m.id}-$i" }, contentType = { _, _ -> "member" }) { i, m ->
+                    val last = i == cohort.members.lastIndex
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .cardSegment(top = false, bottom = last)
+                            .padding(start = 12.dp, end = 12.dp, bottom = if (last) 12.dp else 0.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .then(if (onOpenPerson != null) Modifier.clickable { onOpenPerson(m.id) } else Modifier)
+                                .padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            InitialsAvatar(name = m.name, size = 36.dp, fontSize = 13.sp, imageUrl = withImageWidth(m.imageUrl, 96))
+                            Spacer(Modifier.width(12.dp))
+                            Text(m.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                            if (m.isTrainer) Text(AppStrings.current.profile.trainer, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
@@ -180,6 +207,60 @@ fun CohortScreen(
             }
             }
         }
+    }
+}
+
+/**
+ * Draws this lazy item as one horizontal slice of a surface card (same fill, 1dp line and 16dp corners as
+ * [surfaceCardColors]/[cardLineBorder]): side lines always, the top edge and corners on the [top] slice, the bottom
+ * edge and corners on the [bottom] slice. Stacked without spacing, the slices read as one card.
+ */
+@Composable
+private fun Modifier.cardSegment(top: Boolean, bottom: Boolean): Modifier {
+    val fill = MaterialTheme.colorScheme.surface
+    val line = cardLineBorder().brush
+    return drawBehind {
+        val r = 16.dp.toPx()
+        val stroke = 1.dp.toPx()
+        val half = stroke / 2
+        val shape = Path().apply {
+            addRoundRect(
+                RoundRect(
+                    left = 0f, top = 0f, right = size.width, bottom = size.height,
+                    topLeftCornerRadius = if (top) CornerRadius(r) else CornerRadius.Zero,
+                    topRightCornerRadius = if (top) CornerRadius(r) else CornerRadius.Zero,
+                    bottomRightCornerRadius = if (bottom) CornerRadius(r) else CornerRadius.Zero,
+                    bottomLeftCornerRadius = if (bottom) CornerRadius(r) else CornerRadius.Zero,
+                )
+            )
+        }
+        drawPath(shape, fill)
+        // Outline: inset by half a stroke, open at the edges that continue into the next slice.
+        val w = size.width
+        val h = size.height
+        val outline = Path().apply {
+            if (top) {
+                moveTo(half, h)
+                lineTo(half, r)
+                arcTo(Rect(half, half, 2 * r - half, 2 * r - half), 180f, 90f, false)
+                lineTo(w - r, half)
+                arcTo(Rect(w - 2 * r + half, half, w - half, 2 * r - half), 270f, 90f, false)
+                lineTo(w - half, if (bottom) h - r else h)
+            } else {
+                moveTo(half, 0f)
+                lineTo(half, if (bottom) h - r else h)
+                moveTo(w - half, 0f)
+                lineTo(w - half, if (bottom) h - r else h)
+            }
+            if (bottom) {
+                moveTo(w - half, h - r)
+                arcTo(Rect(w - 2 * r + half, h - 2 * r + half, w - half, h - half), 0f, 90f, false)
+                lineTo(r, h - half)
+                arcTo(Rect(half, h - 2 * r + half, 2 * r - half, h - half), 90f, 90f, false)
+                if (top) lineTo(half, r) else lineTo(half, h - r)
+            }
+        }
+        drawPath(outline, line, style = Stroke(stroke))
     }
 }
 

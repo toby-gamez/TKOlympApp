@@ -441,9 +441,15 @@ fun CalendarScreen(
 
                 val filteredByDate = remember(filteredEventsByDay) { filteredEventsByDay.associateBy { it.first } }
                 val calStrings = AppStrings.current.calendarView
-                fun dayInstances(date: String): List<EventInstance> {
-                    val t = filteredByDate[date] ?: return emptyList()
-                    return (t.second.values.flatten() + t.third)
+                // Each day's filtered list is built once per filter change. dayInstances is called for every cell of
+                // the composed week pages and for the open day on each recomposition; refiltering and resorting there
+                // every time cost frames while swiping weeks.
+                val dayInstanceCache = remember(filteredByDate, hideCancelled, selectedTypes, onlyFree, calState.myPersonId, calState.myCoupleIds) {
+                    HashMap<String, List<EventInstance>>()
+                }
+                fun dayInstances(date: String): List<EventInstance> = dayInstanceCache.getOrPut(date) {
+                    val t = filteredByDate[date] ?: return@getOrPut emptyList()
+                    (t.second.values.flatten() + t.third)
                         .filter { !hideCancelled || !it.isCancelled }
                         .filter { selectedTypes.isEmpty() || it.event?.type?.lowercase() in selectedTypes }
                         .filter { !onlyFree || timelineInfo(it, calState.myPersonId, calState.myCoupleIds).isFree }
@@ -602,7 +608,7 @@ fun CalendarScreen(
                                 } else {
                                     Column(Modifier.fadeSwitch(viewSwitch)) {
                                     if (!trainerView) {
-                                        val byHour = instances.groupBy { parseToLocal(it.since)?.hour ?: -1 }.toList().sortedBy { it.first }
+                                        val byHour = remember(instances) { instances.groupBy { parseToLocal(it.since)?.hour ?: -1 }.toList().sortedBy { it.first } }
                                         byHour.forEach { (hour, list) ->
                                             HourHeader(
                                                 hour = if (hour < 0) "" else hour.toString().padStart(2, '0') + ":00",

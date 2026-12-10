@@ -23,5 +23,15 @@ struct iOSApp: App {
                     _ = DeepLinks.shared.open(route: route)
                 }
         }
+        .commands {
+            // Hardware keyboard: ⌘1–⌘5 switch tabs (listed in the iPad ⌘ overlay and menu bar).
+            CommandGroup(after: .sidebar) {
+                let titles = KeyboardShortcuts.shared.tabTitles()
+                ForEach(Array(titles.enumerated()), id: \.offset) { item in
+                    Button(item.element) { KeyboardShortcuts.shared.openTab(index: Int32(item.offset)) }
+                        .keyboardShortcut(KeyEquivalent(Character(String(item.offset + 1))), modifiers: .command)
+                }
+            }
+        }
     }
 }

@@ -378,11 +378,11 @@ fun NotificationsSettingsScreen(onBack: () -> Unit = {}, initialTab: Int = 0, on
                                                                     style = MaterialTheme.typography.bodySmall
                                                                 )
                                                             }
-                                                            IconButton(onClick = { editingReminder = reminder }, modifier = Modifier.size(32.dp)) {
+                                                            IconButton(onClick = { editingReminder = reminder }) {
                                                                 Icon(Icons.Default.Edit, contentDescription = AppStrings.current.commonActions.edit, modifier = Modifier.size(18.dp))
                                                             }
                                                             Spacer(Modifier.width(4.dp))
-                                                            IconButton(onClick = { deletingReminder = reminder }, modifier = Modifier.size(32.dp)) {
+                                                            IconButton(onClick = { deletingReminder = reminder }) {
                                                                 Icon(Icons.Default.Delete, contentDescription = AppStrings.current.commonActions.delete, modifier = Modifier.size(18.dp))
                                                             }
                                                         }

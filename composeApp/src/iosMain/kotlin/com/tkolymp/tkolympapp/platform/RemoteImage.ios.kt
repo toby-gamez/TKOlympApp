@@ -12,6 +12,7 @@ import coil3.PlatformContext
 import coil3.compose.LocalPlatformContext
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
+import coil3.decode.DataSource
 import coil3.network.NetworkHeaders
 import coil3.network.httpHeaders
 import coil3.network.ktor3.KtorNetworkFetcherFactory
@@ -31,6 +32,13 @@ import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 
 private var pinnedLoader: ImageLoader? = null
+
+/**
+ * Last login token seen by [RemoteImage]. Authenticated images start from it instead of waiting a frame for the
+ * token lookup, which drew the fallback first and made every authenticated picture flash as it scrolled in, even
+ * when it was already in the memory cache. Still re-read per image, so a changed login replaces it.
+ */
+private var lastToken: String? = null
 private var plainLoader: ImageLoader? = null
 
 /**
@@ -51,6 +59,7 @@ private fun sharedLoader(context: PlatformContext, pinned: Boolean): ImageLoader
  * cache, which can also hold images from an earlier launch, hence the fresh loader to reach it.
  */
 internal fun clearImageCaches() {
+    lastToken = null
     listOfNotNull(pinnedLoader, plainLoader).forEach { it.memoryCache?.clear() }
     ImageLoader.Builder(PlatformContext.INSTANCE).build().diskCache?.clear()
     // HTTP caches: NSURLSession (Ktor) and WebKit (full-screen viewer, also sends the login).
@@ -93,8 +102,10 @@ actual fun RemoteImage(url: String?, modifier: Modifier, keepAspectRatio: Boolea
     }
     val auth = remember(url) { needsAuth(url) }
     // null = still looking up the token, so the first request isn't fired unauthenticated; "" = no token.
-    val token by produceState<String?>(initialValue = if (auth) null else "", url) {
-        value = if (auth) try { ServiceLocator.tokenStorage.getToken() ?: "" } catch (_: Exception) { "" } else ""
+    val token by produceState<String?>(initialValue = if (auth) lastToken else "", url) {
+        value = if (auth) {
+            (try { ServiceLocator.tokenStorage.getToken() ?: "" } catch (_: Exception) { "" }).also { lastToken = it }
+        } else ""
     }
     val state = token
     if (state == null) {
@@ -125,6 +136,8 @@ actual fun RemoteImage(url: String?, modifier: Modifier, keepAspectRatio: Boolea
         modifier = modifier,
         loading = { fallback() },
         error = { fallback() },
-        success = { SubcomposeAsyncImageContent(fadeInModifier(fadeIn)) },
+        // A picture already in memory (scrolled back into view, screen revisited) shows at once: fading it in
+        // again on every recomposition made lists flicker.
+        success = { SubcomposeAsyncImageContent(fadeInModifier(fadeIn && it.result.dataSource != DataSource.MEMORY_CACHE)) },
     )
 }

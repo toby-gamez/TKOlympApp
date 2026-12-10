@@ -1,7 +1,6 @@
 package com.tkolymp.tkolympapp.components
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -28,6 +27,24 @@ import com.tkolymp.tkolympapp.ui.theme.isAppleStyle
 
 /** Roughly UIKit's readableContentGuide width: wider lines get hard to read on an iPad. */
 private val ReadableContentWidth = 680.dp
+
+/** Widest a multi-column card list gets on a large iPad window. */
+private val WideContentWidth = 1080.dp
+
+/** Window width from which card lists show two columns on iOS (iPad landscape, large iPads, wide Stage Manager windows). */
+private val TwoColumnMinWidth = 760.dp
+
+/**
+ * Columns for a card list that is [width] wide: two on wide iOS windows, so an iPad isn't left with one narrow
+ * column and empty sides; one on phones and always on Android. Pair with [cardListWidth] on the list.
+ */
+fun cardColumnsFor(width: androidx.compose.ui.unit.Dp): Int = if (isAppleStyle && width >= TwoColumnMinWidth) 2 else 1
+
+/** Width cap for a card list with [columns] columns: the readable width for one, a wider centred band for more. */
+fun Modifier.cardListWidth(columns: Int): Modifier =
+    if (!isAppleStyle) this
+    else this.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally)
+        .widthIn(max = if (columns > 1) WideContentWidth else ReadableContentWidth).fillMaxWidth()
 
 /**
  * True inside iOS screens that use the Apple type scale. False on Android and in Overview and Calendar, whose design is
@@ -117,13 +134,15 @@ fun ReadableWidth(appleTypography: Boolean = true, capWidth: Boolean = true, con
             }
         }
     } else content
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        if (!capWidth || maxWidth <= ReadableContentWidth) {
+    // One tree at every width: only the modifier changes. Branching on the measured width moved the content to
+    // another slot when an iPad window crossed the cap (Split View, Stage Manager, rotation), which recreated it
+    // and lost scroll positions, typed text and other remembered state.
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Box(
+            if (capWidth) Modifier.widthIn(max = ReadableContentWidth).fillMaxWidth().fillMaxHeight()
+            else Modifier.fillMaxSize()
+        ) {
             inner()
-        } else {
-            Box(Modifier.widthIn(max = ReadableContentWidth).fillMaxWidth().fillMaxHeight()) {
-                inner()
-            }
         }
     }
 }

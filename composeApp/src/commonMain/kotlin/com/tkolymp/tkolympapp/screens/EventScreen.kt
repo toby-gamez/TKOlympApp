@@ -116,6 +116,7 @@ import com.tkolymp.tkolympapp.components.SuggestionChip
 import androidx.compose.material3.Text
 import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.TopAppBar
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -477,8 +478,11 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 } else {
+                                    // A camp can have hundreds of participants, each with an avatar. Composing them all in the
+                                    // first frame stalled the push animation, so they are added in batches over the next frames.
+                                    val shownParticipants = rememberProgressiveCount(participants.size)
                                     ScheduleCard(Modifier.padding(horizontal = Spacing.default)) {
-                                        participants.forEachIndexed { i, item ->
+                                        participants.take(shownParticipants).forEachIndexed { i, item ->
                                             if (i > 0) RowDivider()
                                             ParticipantRowView(item, onOpenPerson, onOpenCouple)
                                         }
@@ -698,6 +702,19 @@ private fun ParticipantRowView(item: ParticipantItem, onOpenPerson: ((String) ->
         }
         if (item.isMe) Text(AppStrings.current.calendarView.youTag.lowercase(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.secondary)
     }
+}
+
+/** How many of [total] rows to compose: [first] at once, then [batch] more per frame until all are shown. */
+@Composable
+private fun rememberProgressiveCount(total: Int, first: Int = 30, batch: Int = 30): Int {
+    var shown by remember { mutableIntStateOf(first) }
+    LaunchedEffect(total) {
+        while (shown < total) {
+            withFrameNanos { }
+            shown += batch
+        }
+    }
+    return minOf(shown, total)
 }
 
 @Composable
