@@ -249,6 +249,19 @@ class PeopleService(private val client: IGraphQlClient = ServiceLocator.graphQlC
         return if (first == null && last == null) null else PersonName(first, last)
     }
 
+    /**
+     * When the person last had a lesson, as an ISO datetime, or null when unknown. Not every account may read
+     * activity, and the screen works without it, so any failure is treated as "unknown".
+     */
+    suspend fun fetchPersonLastLessonAt(personId: String): String? {
+        val idVar = personId.toLongOrNull()?.let { JsonPrimitive(it) } ?: JsonPrimitive(personId)
+        val el: JsonElement = try { client.post(GraphQlOperations.PersonLastActivity, buildJsonObject { put("id", idVar) }) }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { return null }
+        return (((el as? JsonObject)?.get("data") as? JsonObject)?.get("person") as? JsonObject)
+            ?.get("lastActivity")?.let { it as? JsonObject }
+            ?.get("lessonAt")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+    }
+
     suspend fun fetchPersonDisplayName(personId: String, markMe: Boolean = false): String? {
         val p = fetchPersonName(personId) ?: return null
         val name = listOfNotNull(p.firstName, p.lastName).joinToString(" ")

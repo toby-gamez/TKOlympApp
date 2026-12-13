@@ -103,7 +103,9 @@ data class Event(
     val eventRegistrationsList: List<Registration> = emptyList(),
     val location: Location? = null,
     /** Photo URL per entry of [eventTrainersList] (same index); empty or null when unknown, e.g. data loaded offline. */
-    val eventTrainerImageUrls: List<String?> = emptyList()
+    val eventTrainerImageUrls: List<String?> = emptyList(),
+    /** Raw `TrainingDiscipline` names (STANDARD, LATIN, CONDITIONING); empty when unknown. */
+    val disciplines: List<String> = emptyList()
 )
 
 class EventService(
@@ -226,6 +228,7 @@ class EventService(
                 isPublic = obj["isPublic"]?.jsonPrimitive?.booleanOrNull ?: false,
                 eventTrainersList = trainers,
                 eventTrainerImageUrls = trainerPeople.map { it.second },
+                disciplines = parseDisciplines(obj["disciplines"]),
                 eventTargetCohortsList = targetCohorts,
                 eventRegistrationsList = registrations,
                 location = location

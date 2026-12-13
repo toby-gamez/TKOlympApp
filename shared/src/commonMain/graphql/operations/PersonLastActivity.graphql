@@ -1,0 +1,5 @@
+query PersonLastActivity($id: BigInt!) {
+  person(id: $id) {
+    lastActivity { lessonAt }
+  }
+}

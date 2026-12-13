@@ -3,6 +3,7 @@ package com.tkolymp.tkolympapp.app
 import android.app.Application
 import com.tkolymp.shared.Logger
 import com.tkolymp.shared.initNetworking
+import com.tkolymp.tkolympapp.widget.refreshToolboxWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,6 +22,7 @@ class TKOlympApplication : Application() {
         // ServiceLocator.isInitialized before use.
         appScope.launch {
             initNetworking(this@TKOlympApplication, BuildConfig.API_BASE_URL, BuildConfig.TENANT_ID)
+            refreshToolboxWidget(this@TKOlympApplication)
         }
     }
 }

@@ -73,6 +73,8 @@ data class EventDraft(
     val description: String = "",
     val trainerPersonIds: List<String> = emptyList(),
     val cohortIds: List<String> = emptyList(),
+    /** Raw `TrainingDiscipline` names (STANDARD, LATIN, CONDITIONING). */
+    val disciplines: List<String> = emptyList(),
 )
 
 data class AnnouncementDraft(

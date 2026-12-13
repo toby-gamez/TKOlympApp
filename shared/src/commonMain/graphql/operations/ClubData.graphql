@@ -6,6 +6,7 @@ query ClubData {
       guestPrice45Min { amount currency }
       guestPayout45Min { amount currency }
       isVisible
+      disciplines
     }
     cohortsList(condition: { isVisible: true }, orderBy: [NAME_ASC]) {
       id

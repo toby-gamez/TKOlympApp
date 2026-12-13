@@ -31,7 +31,8 @@ data class Trainer(
     val person: TrainerPerson?,
     val guestPrice45Min: Money?,
     val guestPayout45Min: Money?,
-    val isVisible: Boolean?
+    val isVisible: Boolean?,
+    val disciplines: List<String> = emptyList()
 )
 
 data class Cohort(
@@ -112,7 +113,7 @@ class ClubService(private val client: IGraphQlClient = ServiceLocator.graphQlCli
             val guestPayout = parseMoney("guestPayout45Min")
             val visible = obj["isVisible"]?.jsonPrimitive?.contentOrNull?.let { it == "true" }
 
-            Trainer(person, guestPrice, guestPayout, visible)
+            Trainer(person, guestPrice, guestPayout, visible, com.tkolymp.shared.event.parseDisciplines(obj["disciplines"]))
         }
 
         val cohorts = cohortsArr.mapNotNull { it as? JsonObject }.map { obj ->

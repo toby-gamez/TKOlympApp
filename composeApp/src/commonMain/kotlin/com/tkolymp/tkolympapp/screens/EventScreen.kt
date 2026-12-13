@@ -418,6 +418,13 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
                                     ))
                                     val displayType = translateEventType(state.eventType)
                                     add(DetailInfoRow(Icons.Default.Category, AppStrings.current.calendarView.typeSection, androidx.compose.ui.text.AnnotatedString(displayType?.takeIf { it.isNotBlank() } ?: "—")))
+                                    if (state.disciplines.isNotEmpty()) {
+                                        add(DetailInfoRow(
+                                            Icons.Default.Category,
+                                            AppStrings.current.events.disciplineLabel,
+                                            androidx.compose.ui.text.AnnotatedString(state.disciplines.joinToString(", ") { com.tkolymp.shared.event.disciplineLabel(it) })
+                                        ))
+                                    }
                                     val trainerNames = state.trainers.mapNotNull { trainerEl ->
                                         val trainer = trainerEl.asJsonObjectOrNull() ?: return@mapNotNull null
                                         trainer["person"]?.asJsonObjectOrNull()?.str("name") ?: trainer.str("name")

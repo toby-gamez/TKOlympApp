@@ -56,3 +56,21 @@ fun parseRegistrationFromJson(o: JsonObject): Registration? {
 /** Parses all registration objects in a [JsonArray] using [parseRegistrationFromJson]. */
 fun parseRegistrationsFromJson(arr: JsonArray): List<Registration> =
     arr.mapNotNull { (it as? JsonObject)?.let(::parseRegistrationFromJson) }
+
+/** Reads a GraphQL `[TrainingDiscipline]` value into its raw enum names, dropping blanks and nulls. */
+fun parseDisciplines(el: kotlinx.serialization.json.JsonElement?): List<String> =
+    (el as? kotlinx.serialization.json.JsonArray)
+        ?.mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { p -> p.isString }?.content?.trim()?.takeIf { s -> s.isNotEmpty() } }
+        ?.distinct()
+        ?: emptyList()
+
+/** Localized name of a raw `TrainingDiscipline`; unknown values come back as they are. */
+fun disciplineLabel(raw: String): String {
+    val s = com.tkolymp.shared.language.AppStrings.current.events
+    return when (raw.uppercase()) {
+        "STANDARD" -> s.disciplineStandard
+        "LATIN" -> s.disciplineLatin
+        "CONDITIONING" -> s.disciplineConditioning
+        else -> raw
+    }
+}

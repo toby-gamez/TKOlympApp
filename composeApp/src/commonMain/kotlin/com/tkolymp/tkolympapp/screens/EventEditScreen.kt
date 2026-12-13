@@ -154,6 +154,16 @@ fun EventEditScreen(
                             )
                         }
                     }
+                    Text(AppStrings.current.events.disciplineLabel, style = MaterialTheme.typography.titleSmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("STANDARD", "LATIN", "CONDITIONING").forEach { d ->
+                            FilterChip(
+                                selected = d in draft.disciplines,
+                                onClick = { viewModel.updateDraft { it.copy(disciplines = if (d in it.disciplines) it.disciplines - d else it.disciplines + d) } },
+                                label = { Text(com.tkolymp.shared.event.disciplineLabel(d)) },
+                            )
+                        }
+                    }
                     DateTimeFields(
                         label = strings.start,
                         value = state.start,

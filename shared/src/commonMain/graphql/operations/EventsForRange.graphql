@@ -13,6 +13,7 @@ query EventsForRange(
         name
         description
         type
+        disciplines
         locationText
         isVisible
         isPublic

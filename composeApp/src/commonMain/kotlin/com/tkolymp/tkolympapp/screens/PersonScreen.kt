@@ -70,6 +70,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.shared.people.PersonDetails
 import com.tkolymp.shared.utils.currentAge
+import com.tkolymp.shared.utils.formatFullCalendarDate
 import com.tkolymp.shared.utils.formatShortDate
 import com.tkolymp.shared.utils.parseToLocal
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -197,6 +198,12 @@ fun PersonScreen(personId: String, onBack: () -> Unit = {}, onOpenCouple: (Strin
                         ProfileValueRow(AppStrings.current.profile.birthDate, "$bdText$ageText")
                         RowDivider()
                         ProfileValueRow(AppStrings.current.profile.gender, genderLabel)
+                        state.lastLessonAt?.let { iso ->
+                            parseToLocal(iso)?.date?.let { d ->
+                                RowDivider()
+                                ProfileValueRow(AppStrings.current.events.lastLessonLabel, formatFullCalendarDate(d, AppStrings.currentLanguage.code, true))
+                            }
+                        }
                     }
                 }
             }
