@@ -43,4 +43,6 @@ data class EventStrings(
     val disciplineConditioning: String = "Conditioning",
     val disciplinesAll: String = "All disciplines",
     val lastLessonLabel: String = "Last lesson",
+    val attendedTrainings: String = "Attended trainings",
+    val showMoreTrainings: String = "Show more",
 )

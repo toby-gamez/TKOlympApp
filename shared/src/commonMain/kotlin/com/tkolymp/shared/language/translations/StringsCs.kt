@@ -241,6 +241,8 @@ val StringsCs = Strings(
         disciplineConditioning = "Kondice",
         disciplinesAll = "Všechny disciplíny",
         lastLessonLabel = "Poslední lekce",
+        attendedTrainings = "Absolvované tréninky",
+        showMoreTrainings = "Zobrazit více",
     ),
     registration = RegistrationStrings(
         registration = "Přihláška",

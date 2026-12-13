@@ -311,21 +311,35 @@ fun AppContent(
             val boardHasUnread by com.tkolymp.shared.announcements.AnnouncementBadge.hasUnread.collectAsStateWithLifecycle()
             // Own photo for the "Other" tab; only available once the person details have been cached.
             val navProfile by produceState<Pair<String, String>?>(null, loggedIn, personRevision) {
-                value = if (loggedIn != true) null else try {
-                    val users = com.tkolymp.shared.ServiceLocator.userService
-                    var person = users.getCachedPersonDetails()
-                    // details cached before photos existed lack the image: refresh them once (no-op offline)
-                    if (person != null && person.imageUrl == null) {
-                        users.fetchAndStorePersonDetails(person.id)
-                        person = users.getCachedPersonDetails()
-                    }
-                    person?.let { p ->
-                        val url = com.tkolymp.shared.utils.withImageWidth(p.imageUrl, 96) ?: return@let null
-                        listOfNotNull(p.firstName, p.lastName).joinToString(" ").ifBlank { p.id } to url
-                    }
-                } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+                if (loggedIn != true) { value = null; return@produceState }
+                // The person details may be cached only a moment after login/startup, so retry
+                // a few times instead of staying on the placeholder icon until the bar is rebuilt.
+                var attempt = 0
+                while (true) {
+                    val result = try {
+                        val users = com.tkolymp.shared.ServiceLocator.userService
+                        var person = users.getCachedPersonDetails()
+                        // details cached before photos existed lack the image: refresh them once (no-op offline)
+                        if (person != null && person.imageUrl == null) {
+                            users.fetchAndStorePersonDetails(person.id)
+                            person = users.getCachedPersonDetails()
+                        }
+                        person?.let { p ->
+                            // Full-size URL on purpose: the server answers some resized variants (?w=96) with HTTP 400,
+                            // and it is the same file the offline copy is saved from.
+                            val url = p.imageUrl ?: return@let null
+                            listOfNotNull(p.firstName, p.lastName).joinToString(" ").ifBlank { p.id } to url
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+                    if (result != null) { value = result; return@produceState }
+                    if (++attempt >= 8) return@produceState
+                    kotlinx.coroutines.delay(1500L * attempt)
+                }
             }
-            PersistOwnImageOffline(navProfile?.second)
+            // Don't wipe the saved copy just because navProfile is still null while starting up:
+            // only clear it once the user is really logged out.
+            val ownImageUrl = navProfile?.second
+            if (ownImageUrl != null || loggedIn == false) PersistOwnImageOffline(ownImageUrl)
             val tutorialActive by com.tkolymp.shared.tutorial.TutorialManager.isActive.collectAsStateWithLifecycle()
             val tutorialStep by com.tkolymp.shared.tutorial.TutorialManager.currentStep.collectAsStateWithLifecycle()
 
@@ -1027,7 +1041,8 @@ fun AppNavHost(
                     onOpenCouple = { id -> navController.navigate("couple/$id") },
                     onOpenCohort = { id -> navController.navigate("cohort/$id") },
                     onOpenAchievements = { id -> navController.navigate("person/$id/achievements") },
-                    onOpenFederationEvent = { id -> navController.navigate("federationEvent/$id") }
+                    onOpenFederationEvent = { id -> navController.navigate("federationEvent/$id") },
+                    onOpenEvent = { id -> navController.navigate("event/$id") }
                 )
             }
         }

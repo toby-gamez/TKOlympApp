@@ -50,7 +50,17 @@ internal fun rememberAuthedImage(url: String): AuthedImage? {
     }
     // null = still loading; "" = no token available
     val tokenState by produceState<String?>(initialValue = if (needsAuth) null else "", url) {
-        value = if (needsAuth) try { ServiceLocator.tokenStorage.getToken() ?: "" } catch (_: Exception) { "" } else ""
+        if (!needsAuth) { value = ""; return@produceState }
+        // The token may be stored a moment after the first composition (login, cold start):
+        // keep looking for it, otherwise the first request goes out unauthenticated, fails,
+        // and the placeholder stays until the composable is rebuilt.
+        var attempt = 0
+        while (true) {
+            val t = try { ServiceLocator.tokenStorage.getToken() ?: "" } catch (_: Exception) { "" }
+            value = t
+            if (t.isNotEmpty() || ++attempt >= 10) break
+            kotlinx.coroutines.delay(500L)
+        }
     }
     val loader = remember(needsAuth) { sharedLoader(context.applicationContext, needsAuth) }
     val state = tokenState ?: return null
