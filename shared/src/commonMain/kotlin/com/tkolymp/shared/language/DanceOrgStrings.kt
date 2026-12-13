@@ -27,6 +27,12 @@ data class DanceOrgStrings(
     val noEvents: String = "Žádné události",
     val noCompetitions: String = "Zatím žádné soutěže",
     val noResultsYet: String = "Výsledky zatím nejsou",
+    /** Shown in an expanded result row when the per-judge marks could not be loaded. */
+    val roundDetailFailed: String = "Detail hodnocení se nepodařilo načíst",
+    /** Shown in an expanded result row when the API has no round detail for the pair. */
+    val roundDetailNone: String = "Detail hodnocení není k dispozici",
+    /** Label of the total score of an AJS round. */
+    val roundScore: String = "Skóre",
     val registeredHeader: String = "Přihlášení",
     val ourResults: String = "Naše výsledky",
     val ourEntries: String = "Naši přihlášení",

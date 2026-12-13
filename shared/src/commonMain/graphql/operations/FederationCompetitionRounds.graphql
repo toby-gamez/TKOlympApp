@@ -1,0 +1,41 @@
+query FederationCompetitionRounds($id: BigInt!) {
+    competition(id: $id) {
+        id
+        roundsList {
+            roundLabel
+            roundKey
+            roundIndex
+            scoringMethod
+            dancesList {
+                danceCode
+                danceOrder
+                danceProgramDanceByDanceProgramIdAndDanceCode {
+                    danceByDanceCode {
+                        name
+                    }
+                }
+            }
+            judgesList {
+                judgeIndex
+                judgeLabel
+                personJudgeId
+            }
+            resultsList(first: 1000) {
+                competitorId
+                overallRanking
+                overallRankingTo
+                qualifiedNext
+                overallScore
+                danceResults
+            }
+            judgeScoresList(first: 20000) {
+                danceCode
+                danceOrder
+                judgePersonId
+                competitorId
+                component
+                score
+            }
+        }
+    }
+}

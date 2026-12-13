@@ -80,6 +80,8 @@ data class FederationResultRow(
     val rankingTo: Int?,
     val pointGain: String?,
     val competitorName: String?,
+    /** Federation competitor id (e.g. `csts:2495`); links the row to its per-round detail. Null in older saved copies. */
+    val competitorId: String? = null,
     /** The API's `isFinal` flag (a ČSTS "final" credit), shown as "F" like on the old competition screens. */
     val isFinal: Boolean = false,
     /** True when the competitor (or a member of the pair) is a person from our club's people list. */
@@ -128,3 +130,51 @@ data class ClubResults(val rows: List<FederationHighlight>, val since: String?, 
 
 /** [data] plus whether it is the saved copy served because the live request failed. */
 data class LoadedData<T>(val data: T, val fromOffline: Boolean = false)
+
+/** One dance of a round, [name] as the API names it (falls back to the dance code). */
+@Serializable
+data class RoundDance(val code: String, val name: String)
+
+/**
+ * One judge's mark of a dance. [value] is a placement (1..n) for SKATING_PLACES rounds and 1/0 for SKATING_MARKS
+ * rounds (a cross or none).
+ */
+@Serializable
+data class JudgeMark(val judgeLabel: String, val value: Int)
+
+/** How one competitor did in one round: the marks per dance (judge order A, B, C…), per-dance results and the total. */
+@Serializable
+data class RoundCompetitorResult(
+    val competitorId: String,
+    val overallRanking: Int?,
+    val overallRankingTo: Int?,
+    val qualifiedNext: Boolean?,
+    val overallScore: Double?,
+    /** Per-dance result (a placement, or the number of crosses), in dance order; may be shorter than the dances. */
+    val danceResults: List<Double?>,
+    /** Marks keyed by dance code; absent when the round has no per-judge marks (e.g. AJS). */
+    val marks: Map<String, List<JudgeMark>> = emptyMap()
+)
+
+/** [method] is the API's ScoringMethod: SKATING_MARKS (crosses), SKATING_PLACES (placements) or AJS_3_0. */
+@Serializable
+data class CompetitionRoundDetail(
+    val label: String,
+    val key: String,
+    val method: String,
+    val dances: List<RoundDance>,
+    val results: List<RoundCompetitorResult>
+)
+
+/** Per-round detail of one competition, in competition order (e.g. semi-final, final). */
+@Serializable
+data class CompetitionRounds(val competitionId: Long, val rounds: List<CompetitionRoundDetail>) {
+    /** The rounds [competitorId] took part in, with its result in each. Ids match ignoring the federation prefix. */
+    fun forCompetitor(competitorId: String?): List<Pair<CompetitionRoundDetail, RoundCompetitorResult>> {
+        val id = competitorId?.let(::bareCompetitorId) ?: return emptyList()
+        return rounds.mapNotNull { r -> r.results.firstOrNull { bareCompetitorId(it.competitorId) == id }?.let { r to it } }
+    }
+}
+
+/** `csts:2495` -> `2495`; the score list omits the federation prefix. */
+fun bareCompetitorId(id: String): String = id.substringAfter(':')

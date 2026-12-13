@@ -249,6 +249,69 @@ class CompetitiveDataService(
         return results
     }
 
+    override suspend fun getCompetitionRounds(competitionId: Long): CompetitionRounds? {
+        val key = "cdata_rounds_$competitionId"
+        cache.get<CompetitionRounds>(key)?.let { return it }
+        val resp = client.post(GraphQlOperations.FederationCompetitionRounds, buildJsonObject { put("id", competitionId.toString()) })
+        val c = resp.data()?.get("competition")?.asObj() ?: return null
+        val rounds = parseRounds(competitionId, c)
+        // Empty rounds are not cached: the server has been seen to answer "success" with nothing under load.
+        if (rounds.rounds.isNotEmpty()) cache.put(key, rounds, ttl = 10.minutes)
+        return rounds
+    }
+
+    internal fun parseRounds(competitionId: Long, c: JsonObject): CompetitionRounds {
+        val rounds = (c["roundsList"] as? JsonArray).orEmpty().mapNotNull { n ->
+            val r = n.asObj() ?: return@mapNotNull null
+            val dances = (r["dancesList"] as? JsonArray).orEmpty().mapNotNull { d ->
+                val o = d.asObj() ?: return@mapNotNull null
+                val code = o.str("danceCode") ?: return@mapNotNull null
+                val name = o["danceProgramDanceByDanceProgramIdAndDanceCode"]?.asObj()?.get("danceByDanceCode")?.asObj()?.str("name")
+                (o.int("danceOrder") ?: 0) to RoundDance(code, name?.takeIf { it.isNotBlank() } ?: code)
+            }.sortedBy { it.first }.map { it.second }
+            // Judges in the order of their labels (A, B, C…), the order the printed score sheets use.
+            val judgeLabels = (r["judgesList"] as? JsonArray).orEmpty().mapNotNull { j ->
+                val o = j.asObj() ?: return@mapNotNull null
+                val id = o.str("personJudgeId") ?: return@mapNotNull null
+                bareCompetitorId(id) to (o.str("judgeLabel") ?: o.int("judgeIndex")?.toString() ?: "?")
+            }.toMap()
+            // competitor id -> dance code -> marks
+            val marks = HashMap<String, HashMap<String, MutableList<JudgeMark>>>()
+            (r["judgeScoresList"] as? JsonArray).orEmpty().forEach { s ->
+                val o = s.asObj() ?: return@forEach
+                val competitor = o.str("competitorId")?.let(::bareCompetitorId) ?: return@forEach
+                val dance = o.str("danceCode") ?: return@forEach
+                val judge = o.str("judgePersonId")?.let(::bareCompetitorId) ?: return@forEach
+                val component = o.str("component")
+                if (component != "MARK" && component != "PLACES") return@forEach
+                val value = o.str("score")?.toDoubleOrNull()?.toInt() ?: return@forEach
+                marks.getOrPut(competitor) { HashMap() }.getOrPut(dance) { ArrayList() }
+                    .add(JudgeMark(judgeLabels[judge] ?: "?", value))
+            }
+            val results = (r["resultsList"] as? JsonArray).orEmpty().mapNotNull { x ->
+                val o = x.asObj() ?: return@mapNotNull null
+                val id = o.str("competitorId") ?: return@mapNotNull null
+                RoundCompetitorResult(
+                    competitorId = id,
+                    overallRanking = o.int("overallRanking"),
+                    overallRankingTo = o.int("overallRankingTo"),
+                    qualifiedNext = (o["qualifiedNext"] as? JsonPrimitive)?.booleanOrNull,
+                    overallScore = o.str("overallScore")?.toDoubleOrNull(),
+                    danceResults = (o["danceResults"] as? JsonArray).orEmpty().map { (it as? JsonPrimitive)?.doubleOrNull },
+                    marks = marks[bareCompetitorId(id)].orEmpty().mapValues { (_, v) -> v.sortedBy { it.judgeLabel } }
+                )
+            }.sortedWith(compareBy(nullsLast()) { it.overallRanking })
+            CompetitionRoundDetail(
+                label = r.str("roundLabel") ?: r.str("roundKey") ?: "",
+                key = r.str("roundKey") ?: "",
+                method = r.str("scoringMethod") ?: "",
+                dances = dances,
+                results = results
+            ) to (r.int("roundIndex") ?: 0)
+        }.sortedBy { it.second }.map { it.first }
+        return CompetitionRounds(competitionId, rounds)
+    }
+
     private suspend fun fetchCompetitionResults(competitionId: Long): FederationCompetitionResults? {
         val resp = client.post(GraphQlOperations.FederationCompetitionResults, buildJsonObject { put("id", competitionId.toString()) })
         val c = resp.data()?.get("competition")?.asObj() ?: return null
@@ -264,6 +327,7 @@ class CompetitiveDataService(
                     ?.joinToString(" - ")?.takeIf { it.isNotBlank() }
             FederationResultRow(
                 o.int("ranking") ?: return@mapNotNull null, o.int("rankingTo"), o.str("pointGain"), name,
+                competitorId = competitor?.str("id"),
                 isFinal = (o["isFinal"] as? JsonPrimitive)?.booleanOrNull ?: false,
                 isClub = competitor?.let(::isClubCompetitor) ?: false
             )

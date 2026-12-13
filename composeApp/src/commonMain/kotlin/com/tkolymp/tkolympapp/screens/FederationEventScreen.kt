@@ -10,6 +10,13 @@ import androidx.compose.ui.unit.sp
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonDetail
 import com.tkolymp.tkolympapp.components.AppTopBar
 import com.tkolymp.tkolympapp.components.InfoPill
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import com.tkolymp.tkolympapp.components.CompetitionRoundDetail
 import com.tkolymp.tkolympapp.components.RankBadge
 import com.tkolymp.tkolympapp.components.SectionHeader
 import com.tkolymp.tkolympapp.components.cardLineBorder
@@ -20,6 +27,7 @@ import com.tkolymp.tkolympapp.components.surfaceCardColors
 import com.tkolymp.tkolympapp.ui.theme.BrandLightPrimary
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -138,7 +146,8 @@ fun FederationEventScreen(
                     event == null -> ErrorState(state.error?.message, onRetry = { scope.launch { viewModel.load(eventId) } })
                     else -> EventContent(event, state, if (signUp == null) bottomPadding else 0.dp,
                         onOpenWeb = { uriHandler.openUri(it) },
-                        onExpand = { id -> scope.launch { viewModel.loadResults(id) } })
+                        onExpand = { id -> scope.launch { viewModel.loadResults(id) } },
+                        onExpandRounds = { id -> scope.launch { viewModel.loadRounds(id) } })
                 }
                 }
             }
@@ -163,7 +172,8 @@ private fun EventContent(
     state: FederationEventDetailState,
     bottomPadding: Dp,
     onOpenWeb: (String) -> Unit,
-    onExpand: (Long) -> Unit
+    onExpand: (Long) -> Unit,
+    onExpandRounds: (Long) -> Unit
 ) {
     val strings = AppStrings.current.danceOrg
     var expanded by remember { mutableStateOf(setOf<Long>()) }
@@ -246,12 +256,21 @@ private fun EventContent(
             item { SkeletonContainer(Modifier.fillMaxWidth()) { SkeletonCard() } }
         } else if (clubRows.isNotEmpty() || clubEntryRows.isNotEmpty()) {
             item {
+                var openClubRows by remember { mutableStateOf(setOf<String>()) }
                 Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = surfaceCardColors(), border = cardLineBorder()) {
                     SelectionContainer {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (clubRows.isNotEmpty()) Text(strings.ourResults, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                             clubRows.forEach { (c, r) ->
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                val rowKey = "${c.id}/${r.competitorId ?: r.competitorName}"
+                                val rowOpen = rowKey in openClubRows
+                                Row(
+                                    Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) {
+                                        openClubRows = if (rowOpen) openClubRows - rowKey else openClubRows + rowKey
+                                        if (!rowOpen) onExpandRounds(c.id)
+                                    },
+                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
                                     RankBadge(
                                         if (r.rankingTo != null && r.rankingTo != r.ranking) "${r.ranking}.–${r.rankingTo}." else "${r.ranking}.",
                                         winner = r.ranking == 1,
@@ -264,7 +283,9 @@ private fun EventContent(
                                     r.pointGain?.toDoubleOrNull()?.takeIf { it > 0 }?.let {
                                         InfoPill("+${it.toString().removeSuffix(".0")}${AppStrings.current.competition.pointsSuffix}", successContainerColor(), successColor())
                                     }
+                                    Icon(if (rowOpen) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null, modifier = Modifier.size(20.dp))
                                 }
+                                ResultRoundsDetail(rowOpen, c.id, r.competitorId, state)
                             }
                             if (clubEntryRows.isNotEmpty()) {
                                 Text(strings.ourEntries, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
@@ -290,7 +311,7 @@ private fun EventContent(
                     CompetitionCard(c, isOpen, state, onToggle = {
                         expanded = if (isOpen) expanded - c.id else expanded + c.id
                         if (!isOpen) onExpand(c.id)
-                    })
+                    }, onExpandRounds = onExpandRounds)
                 }
             }
         }
@@ -298,14 +319,13 @@ private fun EventContent(
 }
 
 /**
- * Where to sign up for an event that is not finished yet. ČSTS has one sign-up page per event, addressed by the
+ * Where to sign up for an event that has not started yet. ČSTS has one sign-up page per event, addressed by the
  * event's `externalId` and `extraId`; for the other federations only the event's own website is known.
  */
 private fun signUpUrl(event: FederationEventDetail): String? {
     if (event.status == "COMPLETED" || event.status == "CANCELLED") return null
-    val lastDay = (event.endDate ?: event.startDate).substringBefore('T')
-    val last = try { LocalDate.parse(lastDay) } catch (_: Exception) { null }
-    if (last != null && last < kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())) return null
+    val first = try { LocalDate.parse(event.startDate.substringBefore('T')) } catch (_: Exception) { null }
+    if (first != null && first <= kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())) return null
     return when (event.federation.lowercase()) {
         "csts" -> if (event.externalId != null && event.extraId != null) {
             "https://www.csts.cz/dancesport/kalendar_akci/event/${event.externalId}/competition/${event.extraId}/prihlaseni"
@@ -344,10 +364,13 @@ private fun CompetitionCard(
     c: FederationCompetitionSummary,
     open: Boolean,
     state: FederationEventDetailState,
-    onToggle: () -> Unit
+    onToggle: () -> Unit,
+    onExpandRounds: (Long) -> Unit
 ) {
     val strings = AppStrings.current.danceOrg
     val results = state.results[c.id]
+    // Pairs whose per-judge marks are unfolded; the rounds of the competition load with the first one.
+    var openRows by remember(c.id) { mutableStateOf(setOf<String>()) }
     Card(
         Modifier.fillMaxWidth().pressClickable(0.995f, onToggle),
         shape = RoundedCornerShape(16.dp),
@@ -368,7 +391,8 @@ private fun CompetitionCard(
                 }
                 Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null)
             }
-            if (open) {
+            AnimatedVisibility(open, enter = EXPAND_IN, exit = COLLAPSE_OUT) {
+              Column {
                 HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                 when {
                     c.id in state.loadingResults -> SkeletonContainer(Modifier.fillMaxWidth()) {
@@ -390,7 +414,15 @@ private fun CompetitionCard(
                     results == null || results.results.isEmpty() -> Text(strings.noResultsYet, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     else -> SelectionContainer { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         results.results.forEach { r ->
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            val rowKey = r.competitorId ?: "${r.ranking}-${r.competitorName}"
+                            val rowOpen = rowKey in openRows
+                            Row(
+                                Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) {
+                                    openRows = if (rowOpen) openRows - rowKey else openRows + rowKey
+                                    if (!rowOpen) onExpandRounds(c.id)
+                                },
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
                                 RankBadge(
                                     if (r.rankingTo != null && r.rankingTo != r.ranking) "${r.ranking}.–${r.rankingTo}." else "${r.ranking}.",
                                     winner = r.ranking == 1,
@@ -406,7 +438,9 @@ private fun CompetitionCard(
                                     InfoPill("+${it.toString().removeSuffix(".0")}${AppStrings.current.competition.pointsSuffix}", successContainerColor(), successColor())
                                 }
                                 if (r.isFinal) InfoPill("F", MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+                                Icon(if (rowOpen) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null, modifier = Modifier.size(20.dp))
                             }
+                            ResultRoundsDetail(rowOpen, c.id, r.competitorId, state)
                         }
                     }
                     }
@@ -415,7 +449,31 @@ private fun CompetitionCard(
                     HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                     SelectionContainer { Column { JuryList(results.officials) } }
                 }
+              }
             }
+        }
+    }
+}
+
+private val EXPAND_IN = expandVertically(animationSpec = tween(250)) + fadeIn(tween(250))
+private val COLLAPSE_OUT = shrinkVertically(animationSpec = tween(200)) + fadeOut(tween(150))
+
+/**
+ * The per-round marks of one pair, unfolded under its result row. The rounds of [competitionId] load with the first
+ * row opened; until then (or after a failure) a skeleton or a message stands in.
+ */
+@Composable
+private fun ResultRoundsDetail(visible: Boolean, competitionId: Long, competitorId: String?, state: FederationEventDetailState) {
+    val strings = AppStrings.current.danceOrg
+    AnimatedVisibility(visible, enter = EXPAND_IN, exit = COLLAPSE_OUT) {
+        val rounds = state.rounds[competitionId]
+        val mine = rounds?.forCompetitor(competitorId).orEmpty()
+        when {
+            competitionId in state.loadingRounds -> SkeletonContainer(Modifier.fillMaxWidth()) { SkeletonLine(widthFraction = 0.6f) }
+            rounds == null && competitionId in state.roundsFailed -> Text(strings.roundDetailFailed, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            rounds == null -> Unit
+            mine.isEmpty() -> Text(strings.roundDetailNone, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else -> CompetitionRoundDetail(mine, Modifier.padding(start = 50.dp, bottom = 4.dp))
         }
     }
 }

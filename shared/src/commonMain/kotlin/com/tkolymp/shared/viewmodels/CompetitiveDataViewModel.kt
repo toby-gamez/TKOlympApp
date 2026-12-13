@@ -286,6 +286,11 @@ data class FederationEventDetailState(
     val event: FederationEventDetail? = null,
     val results: Map<Long, FederationCompetitionResults> = emptyMap(),
     val loadingResults: Set<Long> = emptySet(),
+    /** Per-round marks, loaded when a result row is expanded; keyed by competition id. */
+    val rounds: Map<Long, CompetitionRounds> = emptyMap(),
+    val loadingRounds: Set<Long> = emptySet(),
+    /** Competitions whose round detail failed to load, so the UI can offer a retry. */
+    val roundsFailed: Set<Long> = emptySet(),
     /** True until the results of every discipline have arrived; the club summary is incomplete until then. */
     val isLoadingSummary: Boolean = false,
     override val isLoading: Boolean = false,
@@ -334,6 +339,23 @@ class FederationEventDetailViewModel(
         } finally {
             // Also on cancellation, otherwise the id would never be requested again.
             _state.update { it.copy(loadingResults = it.loadingResults - competitionId) }
+        }
+    }
+
+    /** Loads the rounds of [competitionId] once; a failure is recorded in `roundsFailed` and retried by the next call. */
+    suspend fun loadRounds(competitionId: Long) {
+        if (competitionId in _state.value.rounds || competitionId in _state.value.loadingRounds) return
+        _state.update { it.copy(loadingRounds = it.loadingRounds + competitionId, roundsFailed = it.roundsFailed - competitionId) }
+        try {
+            val r = service.getCompetitionRounds(competitionId)
+            // An empty answer is treated like a failure so the user can retry instead of seeing "no detail".
+            _state.update { it.copy(rounds = if (r != null && r.rounds.isNotEmpty()) it.rounds + (competitionId to r) else it.rounds,
+                roundsFailed = if (r == null || r.rounds.isEmpty()) it.roundsFailed + competitionId else it.roundsFailed) }
+        } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            Logger.d("FederationEventDetail", "rounds of $competitionId failed: ${e.message}")
+            _state.update { it.copy(roundsFailed = it.roundsFailed + competitionId) }
+        } finally {
+            _state.update { it.copy(loadingRounds = it.loadingRounds - competitionId) }
         }
     }
 }

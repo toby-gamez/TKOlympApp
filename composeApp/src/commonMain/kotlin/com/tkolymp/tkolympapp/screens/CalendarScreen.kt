@@ -419,7 +419,8 @@ fun CalendarScreen(
                     cachedLessonsByTrainer.value,
                     cachedOtherEvents.value,
                     selectedTrainers,
-                    selectedLocations
+                    selectedLocations,
+                    selectedDisciplines
                 ) {
                     val visibleDates = if (calState.visibleDates.isEmpty() && calState.isOffline && cachedVisibleDates.value != null)
                         cachedVisibleDates.value.orEmpty() else calState.visibleDates
@@ -455,6 +456,7 @@ fun CalendarScreen(
                     return (t.second.values.flatten() + t.third)
                         .filter { !hideCancelled || !it.isCancelled }
                         .filter { selectedTypes.isEmpty() || it.event?.type?.lowercase() in selectedTypes }
+                        .filter(::matchesDiscipline)
                         .filter { !onlyFree || timelineInfo(it, calState.myPersonId, calState.myCoupleIds).isFree }
                         .sortedBy { it.since ?: "" }
                 }

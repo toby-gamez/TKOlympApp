@@ -416,15 +416,8 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
                                         androidx.compose.ui.text.AnnotatedString(locationName ?: "—"),
                                         onClick = locationName?.let { name -> { openMaps(uriHandler, name) } }
                                     ))
-                                    val displayType = translateEventType(state.eventType)
+                                    val displayType = typeWithDisciplines(translateEventType(state.eventType), state.disciplines)
                                     add(DetailInfoRow(Icons.Default.Category, AppStrings.current.calendarView.typeSection, androidx.compose.ui.text.AnnotatedString(displayType?.takeIf { it.isNotBlank() } ?: "—")))
-                                    if (state.disciplines.isNotEmpty()) {
-                                        add(DetailInfoRow(
-                                            Icons.Default.Category,
-                                            AppStrings.current.events.disciplineLabel,
-                                            androidx.compose.ui.text.AnnotatedString(state.disciplines.joinToString(", ") { com.tkolymp.shared.event.disciplineLabel(it) })
-                                        ))
-                                    }
                                     val trainerNames = state.trainers.mapNotNull { trainerEl ->
                                         val trainer = trainerEl.asJsonObjectOrNull() ?: return@mapNotNull null
                                         trainer["person"]?.asJsonObjectOrNull()?.str("name") ?: trainer.str("name")
@@ -755,7 +748,7 @@ private fun EventHeader(
     val startDate = parseToLocal(start)?.date
     val multiDay = startDate != null && parseToLocal(end)?.date?.let { it != startDate } == true
     val isCamp = multiDay || state.eventType.equals("camp", ignoreCase = true)
-    val typeLabel = translateEventType(state.eventType)?.takeIf { it.isNotBlank() }
+    val typeLabel = typeWithDisciplines(translateEventType(state.eventType), state.disciplines)?.takeIf { it.isNotBlank() }
     val whenLabel = if (isCamp) {
         campWhenLabel(com.tkolymp.shared.event.EventInstance(id = 0, isCancelled = false, since = start, until = end), today)
     } else startDate?.let {
@@ -905,4 +898,14 @@ private fun EventHeaderPreviewLight() {
 @Composable
 private fun EventHeaderPreviewDark() {
     com.tkolymp.tkolympapp.ui.theme.AppTheme(darkTheme = true) { EventHeaderPreviewContent() }
+}
+
+/** "lekce latina": the event type followed by its disciplines, lowercased like the type itself. */
+private fun typeWithDisciplines(type: String?, disciplines: List<String>): String? {
+    val names = disciplines.map { com.tkolymp.shared.event.disciplineLabel(it).lowercase() }
+    return when {
+        names.isEmpty() -> type
+        type.isNullOrBlank() -> names.joinToString(", ")
+        else -> "$type ${names.joinToString(", ")}"
+    }
 }
