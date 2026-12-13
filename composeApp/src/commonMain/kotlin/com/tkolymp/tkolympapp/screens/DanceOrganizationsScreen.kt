@@ -69,6 +69,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tkolymp.shared.competitivedata.DanceFederation
 import com.tkolymp.shared.competitivedata.FederationHighlight
+import com.tkolymp.tkolympapp.components.InfoPill
+import com.tkolymp.tkolympapp.components.successColor
+import com.tkolymp.tkolympapp.components.successContainerColor
 import com.tkolymp.shared.competitivedata.HighlightKind
 import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.shared.viewmodels.DanceOrganizationsViewModel
@@ -286,6 +289,10 @@ private fun HighlightRow(highlight: FederationHighlight, byCompetitor: Boolean, 
             val sub = if (byCompetitor) formatIsoDate(highlight.startDate) else highlight.competitorName
             if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
         }
+        val points = highlight.pointGain?.toDoubleOrNull()?.takeIf { it > 0 }
+            ?.let { "+${it.toString().removeSuffix(".0")}${AppStrings.current.competition.pointsSuffix}" }
+        val pillText = listOfNotNull(points, "F".takeIf { highlight.isFinal }).joinToString(" ")
+        if (pillText.isNotEmpty()) InfoPill(pillText, successContainerColor(), successColor())
         if (clickable) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

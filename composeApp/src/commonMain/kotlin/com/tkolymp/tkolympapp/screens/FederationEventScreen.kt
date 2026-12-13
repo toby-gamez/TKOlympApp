@@ -280,9 +280,10 @@ private fun EventContent(
                                         Text(r.competitorName ?: "—", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                                         Text(formatFederationCategory(c.categoryName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
-                                    r.pointGain?.toDoubleOrNull()?.takeIf { it > 0 }?.let {
-                                        InfoPill("+${it.toString().removeSuffix(".0")}${AppStrings.current.competition.pointsSuffix}", successContainerColor(), successColor())
-                                    }
+                                    val points = r.pointGain?.toDoubleOrNull()?.takeIf { it > 0 }
+                                        ?.let { "+${it.toString().removeSuffix(".0")}${AppStrings.current.competition.pointsSuffix}" }
+                                    val pillText = listOfNotNull(points, "F".takeIf { r.isFinal }).joinToString(" ")
+                                    if (pillText.isNotEmpty()) InfoPill(pillText, successContainerColor(), successColor())
                                     Icon(if (rowOpen) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null, modifier = Modifier.size(20.dp))
                                 }
                                 ResultRoundsDetail(rowOpen, c.id, r.competitorId, state)
@@ -391,8 +392,7 @@ private fun CompetitionCard(
                 }
                 Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null)
             }
-            AnimatedVisibility(open, enter = EXPAND_IN, exit = COLLAPSE_OUT) {
-              Column {
+            if (open) {
                 HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                 when {
                     c.id in state.loadingResults -> SkeletonContainer(Modifier.fillMaxWidth()) {
@@ -434,10 +434,10 @@ private fun CompetitionCard(
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = if (r.isClub) FontWeight.Bold else null
                                 )
-                                r.pointGain?.toDoubleOrNull()?.takeIf { it > 0 }?.let {
-                                    InfoPill("+${it.toString().removeSuffix(".0")}${AppStrings.current.competition.pointsSuffix}", successContainerColor(), successColor())
-                                }
-                                if (r.isFinal) InfoPill("F", MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+                                val points = r.pointGain?.toDoubleOrNull()?.takeIf { it > 0 }
+                                    ?.let { "+${it.toString().removeSuffix(".0")}${AppStrings.current.competition.pointsSuffix}" }
+                                val pillText = listOfNotNull(points, "F".takeIf { r.isFinal }).joinToString(" ")
+                                if (pillText.isNotEmpty()) InfoPill(pillText, successContainerColor(), successColor())
                                 Icon(if (rowOpen) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null, modifier = Modifier.size(20.dp))
                             }
                             ResultRoundsDetail(rowOpen, c.id, r.competitorId, state)
@@ -449,7 +449,6 @@ private fun CompetitionCard(
                     HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                     SelectionContainer { Column { JuryList(results.officials) } }
                 }
-              }
             }
         }
     }

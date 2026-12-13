@@ -55,17 +55,19 @@ private fun RoundBlock(round: CompetitionRoundDetail, result: RoundCompetitorRes
         // AJS rounds have no per-judge marks to show beside the dances.
         if (round.method != AJS_METHOD && round.dances.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState())) {
-                round.dances.forEachIndexed { i, dance -> DanceColumn(dance, round.method, result, i) }
+                // Long names (Viennese Waltz) wrap to two lines; all columns then reserve two so the marks stay level.
+                val nameLines = if (round.dances.any { it.name.length > LONG_DANCE_NAME }) 2 else 1
+                round.dances.forEachIndexed { i, dance -> DanceColumn(dance, round.method, result, i, nameLines) }
             }
         }
     }
 }
 
 @Composable
-private fun DanceColumn(dance: RoundDance, method: String, result: RoundCompetitorResult, index: Int) {
+private fun DanceColumn(dance: RoundDance, method: String, result: RoundCompetitorResult, index: Int, nameLines: Int) {
     val marks = result.marks[dance.code].orEmpty()
     Column(Modifier.width(DANCE_COLUMN_WIDTH).padding(end = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(dance.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Text(dance.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, minLines = nameLines, maxLines = 2)
         Text(formatMarks(marks, method), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center)
         result.danceResults.getOrNull(index)?.let {
             Text(formatNumber(it), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
@@ -73,6 +75,7 @@ private fun DanceColumn(dance: RoundDance, method: String, result: RoundCompetit
     }
 }
 
+private const val LONG_DANCE_NAME = 9
 private const val AJS_METHOD = "AJS_3_0"
 private val DANCE_COLUMN_WIDTH = 72.dp
 

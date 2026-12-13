@@ -6,7 +6,8 @@ import kotlinx.serialization.Serializable
 data class Author(
     val id: String? = null,
     val uJmeno: String? = null,
-    val uPrijmeni: String? = null
+    val uPrijmeni: String? = null,
+    val imageUrl: String? = null
 )
 
 @Serializable

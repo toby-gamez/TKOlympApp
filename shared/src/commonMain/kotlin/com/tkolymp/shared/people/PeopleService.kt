@@ -227,7 +227,8 @@ data class ScoreboardEntry(
     val groupTotalScore: Double? = null,
     val eventTotalScore: Double? = null,
     val manualTotalScore: Double? = null,
-    val competitionTotalScore: Double? = null
+    val competitionTotalScore: Double? = null,
+    val imageUrl: String? = null
 )
 
 class PeopleService(private val client: IGraphQlClient = ServiceLocator.graphQlClient,
@@ -620,7 +621,7 @@ class PeopleService(private val client: IGraphQlClient = ServiceLocator.graphQlC
                 val personObj = obj.get("person") as? JsonObject
                 val first = personObj?.get("firstName")?.jsonPrimitive?.contentOrNull
                 val last = personObj?.get("lastName")?.jsonPrimitive?.contentOrNull
-                ScoreboardEntry(ranking, personId, first, last, total, lesson, group, event, manual, competition)
+                ScoreboardEntry(ranking, personId, first, last, total, lesson, group, event, manual, competition, personObj.fileUrl())
             }
             try { cache.put(cacheKey, res, ttl = 15.minutes) } catch (e: CancellationException) { throw e } catch (_: Exception) {}
             return res

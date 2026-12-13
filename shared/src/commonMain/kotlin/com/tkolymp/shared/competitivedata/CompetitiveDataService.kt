@@ -214,7 +214,9 @@ class CompetitiveDataService(
                 competitorType = competitor?.str("competitorType"),
                 competitorName = competitor?.str("name")?.takeIf { it.isNotBlank() }
                     ?: (competitor?.get("peopleList") as? JsonArray)?.mapNotNull { it.asObj()?.str("name") }
-                        ?.joinToString(" - ")?.takeIf { it.isNotBlank() }
+                        ?.joinToString(" - ")?.takeIf { it.isNotBlank() },
+                pointGain = o.str("pointGain"),
+                isFinal = (o["isFinal"] as? JsonPrimitive)?.booleanOrNull ?: false
             )
         }.distinctBy { it.competitionId to it.competitorId }
             .sortedWith(compareByDescending<FederationHighlight> { it.startDate }.thenBy { it.eventName }.thenBy { it.categoryName }.thenBy { it.ranking })

@@ -121,7 +121,10 @@ data class FederationHighlight(
     val competitorId: String?,
     /** CompetitorType name: COUPLE, SOLO, DUO, TRIO, TEAM, GROUP, FORMATION. */
     val competitorType: String?,
-    val competitorName: String?
+    val competitorName: String?,
+    val pointGain: String? = null,
+    /** The API's `isFinal` flag, shown as "F". */
+    val isFinal: Boolean = false
 )
 
 /** [rows] of one list plus the covered range, [since] to [until] both inclusive (ISO dates). */

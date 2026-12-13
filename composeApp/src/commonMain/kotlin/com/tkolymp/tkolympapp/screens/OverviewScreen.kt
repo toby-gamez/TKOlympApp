@@ -1,5 +1,6 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.shared.utils.withImageWidth
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -407,7 +408,7 @@ fun OverviewScreen(
                                     Column(modifier = Modifier.padding(14.dp)) {
                                         if (authorName.isNotEmpty()) {
                                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                                InitialsAvatar(name = authorName, size = 22.dp, fontSize = 9.sp)
+                                                InitialsAvatar(name = authorName, size = 22.dp, fontSize = 9.sp, imageUrl = withImageWidth(a.author?.imageUrl, 64))
                                                 Spacer(modifier = Modifier.width(Spacing.small))
                                                 Text(
                                                     authorName,
