@@ -270,6 +270,7 @@ val StringsSk = Strings(
         lastLessonLabel = "Posledná lekcia",
         attendedTrainings = "Absolvované tréningy",
         showMoreTrainings = "Zobraziť viac",
+        lessonWithPrefix = "Lekcia",
         descriptionOnly = "Popis",
         trainerFallbackPrefix = "Tréner #",
         lessonCountSuffix = "lekcií",

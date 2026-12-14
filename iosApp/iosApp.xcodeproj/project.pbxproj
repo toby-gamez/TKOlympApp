@@ -131,7 +131,6 @@
 			buildConfigurationList = C1076D125DE47C28C4628035 /* Build configuration list for PBXNativeTarget "iosApp" */;
 			buildPhases = (
 				044EFDC030B8CB8900B84B51 /* Run Script */,
-				79CEC3663F8F9D5AADDA96E0 /* Compile Kotlin Framework */,
 				6C976418A06F81E18215815B /* Sources */,
 				1555E57A030222766FC3B52E /* Frameworks */,
 				2B65D0C1396DA8B211EBE924 /* Resources */,
@@ -256,25 +255,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "cd \"$SRCROOT/..\"\n./gradlew :composeApp:embedAndSignAppleFrameworkForXcode\n";
-		};
-		79CEC3663F8F9D5AADDA96E0 /* Compile Kotlin Framework */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
-			name = "Compile Kotlin Framework";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew :shared:embedAndSignAppleFrameworkForXcode\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

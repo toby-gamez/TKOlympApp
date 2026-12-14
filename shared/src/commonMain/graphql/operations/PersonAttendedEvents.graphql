@@ -3,7 +3,15 @@ query PersonAttendedEvents($id: BigInt!) {
     eventRegistrations(first: 200, condition: { status: ATTENDED }) {
       nodes {
         id
-        event { id name type since until isCancelled locationText targetCohortsList { cohort { colorRgb } } trainersList: eventTrainersList { person { name } } }
+        event {
+          id name type since until isCancelled locationText
+          targetCohortsList { cohort { colorRgb } }
+          trainersList: eventTrainersList { person { id name } }
+          registrationsList {
+            person { id firstName lastName }
+            couple { id man { id firstName lastName } woman { id firstName lastName } }
+          }
+        }
       }
     }
   }

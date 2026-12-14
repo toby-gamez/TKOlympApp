@@ -38,6 +38,8 @@ import com.tkolymp.tkolympapp.platform.matchComposeTheme
 import com.tkolymp.tkolympapp.platform.sfSymbolImage
 import com.tkolymp.tkolympapp.platform.supportsLiquidGlass
 import com.tkolymp.tkolympapp.platform.NativeBrandTint
+import com.tkolymp.tkolympapp.platform.IosNavBarVisual
+import com.tkolymp.tkolympapp.ui.theme.BrandLightPrimary
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
 import platform.CoreGraphics.CGSizeMake
@@ -57,6 +59,13 @@ import platform.darwin.dispatch_get_main_queue
 
 /** What the native items were last built from; items are rebuilt only when this changes. */
 private data class BarItemsKey(val hasBack: Boolean, val backLabel: String, val actions: List<List<Any?>>)
+
+/**
+ * Bar heights UIKit measured, by (large title, subtitle shown). A new screen's slot starts at the right height
+ * instead of a guess that the asynchronous measurement then corrects, which made the content below jump a frame
+ * after the screen appeared.
+ */
+private val measuredBarHeights = HashMap<Pair<Boolean, Boolean>, androidx.compose.ui.unit.Dp>()
 
 private class BarState {
     var builtFor: BarItemsKey? = null
@@ -85,7 +94,8 @@ actual fun PlatformTopBar(
     val titleColor = if (contentColor.isSpecified) contentColor.toUIColor() else null
     val backLabel = AppStrings.current.commonActions.back
     val state = remember { BarState() }
-    var barHeight by remember(large) { mutableStateOf(if (large) 96.dp else 44.dp) }
+    val heightKey = large to (supportsLiquidGlass && subtitle != null)
+    var barHeight by remember(heightKey) { mutableStateOf(measuredBarHeights[heightKey] ?: if (large) 96.dp else 44.dp) }
     val itemsKey = BarItemsKey(
         hasBack = onBack != null,
         backLabel = backLabel,
@@ -117,7 +127,23 @@ actual fun PlatformTopBar(
                     slotWidth = it.size.width
                 }
         ) {
-        if (!leftOfScreen) NativeOverlaySlot(Modifier.fillMaxWidth().height(barHeight)) {
+        // While the native bar can't be shown (screen covered, or sliding back in on a pop / back swipe), a Compose
+        // drawing of it stands in, so the bar doesn't vanish for the whole transition and pop in at its end.
+        val standIn: @Composable () -> Unit = {
+            IosNavBarVisual(
+                title = title,
+                subtitle = subtitle,
+                large = large,
+                backLabel = if (onBack != null) backLabel else null,
+                actionIcons = actions.map { it.icon },
+                badges = actions.map { it.badge },
+                tint = if (contentColor.isSpecified) contentColor else BrandLightPrimary,
+                titleColor = if (contentColor.isSpecified) contentColor else MaterialTheme.colorScheme.onBackground,
+                height = barHeight,
+            )
+        }
+        if (leftOfScreen) standIn()
+        else NativeOverlaySlot(Modifier.fillMaxWidth().height(barHeight), standIn = standIn) {
         UIKitView(
             factory = {
                 // A recreated bar (screen back on top) needs its items rebuilt.
@@ -205,6 +231,7 @@ actual fun PlatformTopBar(
                 fun measure() {
                     val width = bar.bounds.useContents { size.width }.takeIf { it > 0 } ?: 390.0
                     val fitted = bar.sizeThatFits(CGSizeMake(width, 10_000.0)).useContents { height }
+                    if (fitted > 0) measuredBarHeights[heightKey] = fitted.dp
                     if (fitted > 0 && fitted.dp != barHeight) barHeight = fitted.dp
                 }
                 measure()

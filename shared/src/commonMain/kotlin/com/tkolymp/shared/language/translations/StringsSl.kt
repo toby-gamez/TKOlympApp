@@ -240,6 +240,7 @@ val StringsSl = Strings(
         lastLessonLabel = "Zadnja lekcija",
         attendedTrainings = "Obiskani treningi",
         showMoreTrainings = "Pokaži več",
+        lessonWithPrefix = "Lekcija",
         descriptionOnly = "Opis",
         trainerFallbackPrefix = "Trener #",
         lessonCountSuffix = "ur",

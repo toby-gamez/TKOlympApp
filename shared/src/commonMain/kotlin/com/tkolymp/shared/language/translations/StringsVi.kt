@@ -228,6 +228,7 @@ val StringsVi = Strings(
         lastLessonLabel = "Buổi học gần nhất",
         attendedTrainings = "Các buổi tập đã tham gia",
         showMoreTrainings = "Xem thêm",
+        lessonWithPrefix = "Buổi học",
         descriptionOnly = "Mô tả",
         trainerFallbackPrefix = "Huấn luyện viên #",
         lessonCountSuffix = "buổi",
