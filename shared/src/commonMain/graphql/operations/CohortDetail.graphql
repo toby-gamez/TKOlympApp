@@ -4,7 +4,10 @@ query CohortDetail($id: BigInt!) {
     image { url }
     cohortGroup { name }
     cohortMembershipsList(condition: { status: ACTIVE }) {
-      person { id firstName lastName prefixTitle suffixTitle roles image { url } }
+      person {
+        id firstName lastName prefixTitle suffixTitle roles birthDate image { url }
+        cstsProgressList: federationCategoryProgresses(first: 40) { nodes { category { discipline class } } }
+      }
     }
   }
 }

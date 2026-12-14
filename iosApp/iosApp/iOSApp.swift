@@ -27,9 +27,15 @@ struct iOSApp: App {
                     _ = DeepLinks.shared.open(route: route)
                 }
         }
-        // Activities can only be started in the foreground, and ones that went stale are ended here.
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { LiveActivities.shared.resync() }
+        .commands {
+            // Hardware keyboard: ⌘1–⌘5 switch tabs (listed in the iPad ⌘ overlay and menu bar).
+            CommandGroup(after: .sidebar) {
+                let titles = KeyboardShortcuts.shared.tabTitles()
+                ForEach(Array(titles.enumerated()), id: \.offset) { item in
+                    Button(item.element) { KeyboardShortcuts.shared.openTab(index: Int32(item.offset)) }
+                        .keyboardShortcut(KeyEquivalent(Character(String(item.offset + 1))), modifiers: .command)
+                }
+            }
         }
     }
 }

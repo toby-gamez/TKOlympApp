@@ -16,4 +16,9 @@ data class AttendanceFillStrings(
     val untitledEvent: String = "Lesson",
     /** Trainer marks someone else as present: not stats.attendanceAttended ("I attended"). */
     val attended: String = "Present",
+    val summaryTitle: String = "Your season",
+    val summaryLessons: String = "Lessons",
+    val summaryGroups: String = "Groups",
+    val summaryFilled: String = "Attendance filled in",
+    val summaryUnfilledEvents: String = "Events to fill in",
 )

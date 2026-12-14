@@ -12,6 +12,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.width
+import kotlin.math.ceil
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -19,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -62,25 +72,61 @@ fun PersonHeader(
                 ),
             fallback = { InitialsAvatar(name = name, size = PersonHeaderAvatarSize, fontSize = 28.sp) }
         )
-        Column(modifier = Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
+        Column(modifier = Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            ShrinkWrapText(
                 name,
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 maxLines = 2,
+                textAlign = TextAlign.Center,
                 overflow = TextOverflow.Ellipsis
             )
             if (!subtitle.isNullOrBlank()) {
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ShrinkWrapText(subtitle, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (details.isNotEmpty()) {
-                Text(
+                ShrinkWrapText(
                     details.joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
     }
+}
+
+/**
+ * Centered [Text] that shrinks to its widest line. A wrapped Text is measured at the full available width,
+ * which would stretch the header row and push the avatar + text group to the left instead of the center.
+ */
+@Composable
+private fun ShrinkWrapText(
+    text: String,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+    maxLines: Int = Int.MAX_VALUE,
+    textAlign: TextAlign = TextAlign.Center,
+    overflow: TextOverflow = TextOverflow.Clip,
+) {
+    var widthPx by remember(text, style) { mutableStateOf<Int?>(null) }
+    val density = LocalDensity.current
+    Text(
+        text,
+        modifier = modifier.then(widthPx?.let { Modifier.width(with(density) { it.toDp() }) } ?: Modifier),
+        style = style,
+        color = color,
+        maxLines = maxLines,
+        textAlign = textAlign,
+        overflow = overflow,
+        onTextLayout = { r ->
+            if (widthPx == null && r.lineCount > 1) {
+                var w = 0f
+                for (i in 0 until r.lineCount) w = maxOf(w, r.getLineRight(i) - r.getLineLeft(i))
+                widthPx = ceil(w).toInt() + 1
+            }
+        }
+    )
 }
 
 /** Header for a couple: the overlapping pair avatar next to the pair name and a single plain-text line of [details] (age group, period, …); same layout as [PersonHeader]. */
@@ -94,20 +140,22 @@ fun CoupleHeader(
     womanImageUrl: String? = null,
     details: List<String> = emptyList(),
     meta: List<String> = emptyList(),
+    onManClick: (() -> Unit)? = null,
+    onWomanClick: (() -> Unit)? = null,
 ) {
     Row(
         modifier = modifier.fillMaxWidth().padding(vertical = Spacing.small),
         horizontalArrangement = Arrangement.spacedBy(Spacing.default, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        CoupleAvatar(womanName = womanName, manName = manName, size = 56.dp, fontSize = 20.sp, womanImageUrl = womanImageUrl, manImageUrl = manImageUrl)
-        Column(modifier = Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(name.trim(), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        CoupleAvatar(womanName = womanName, manName = manName, size = 56.dp, fontSize = 20.sp, womanImageUrl = womanImageUrl, manImageUrl = manImageUrl, onWomanClick = onWomanClick, onManClick = onManClick)
+        Column(modifier = Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            ShrinkWrapText(name.trim(), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
             if (details.isNotEmpty()) {
-                Text(details.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ShrinkWrapText(details.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (meta.isNotEmpty()) {
-                Text(meta.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ShrinkWrapText(meta.joinToString(" · "), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

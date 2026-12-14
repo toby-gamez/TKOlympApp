@@ -281,6 +281,7 @@ internal object ManagementGraphQl {
         description = inst.str("description").orEmpty(),
         trainerPersonIds = (inst["eventInstanceTrainersByInstanceIdList"] as? JsonArray).objects().mapNotNull { it.str("personId") },
         cohortIds = (inst["targetCohortsList"] as? JsonArray).objects().mapNotNull { it.str("cohortId") },
+        disciplines = com.tkolymp.shared.event.parseDisciplines(inst["disciplines"]),
     )
 
     fun parseAnnouncementDraft(a: JsonObject): AnnouncementDraft = AnnouncementDraft(
@@ -308,6 +309,7 @@ internal object ManagementGraphQl {
                 put("isPublic", draft.isPublic)
                 put("registrationPeriod", registrationPeriod(draft.isLocked))
                 put("enableNotes", draft.enableNotes)
+                if (draft.disciplines.isNotEmpty()) put("disciplines", buildJsonArray { draft.disciplines.distinct().forEach { add(JsonPrimitive(it)) } })
             })
             put("events", buildJsonArray {
                 add(buildJsonObject {
@@ -341,6 +343,7 @@ internal object ManagementGraphQl {
         put("enableNotes", draft.enableNotes)
         put("isCancelled", draft.isCancelled)
         put("description", draft.description)
+        put("disciplines", buildJsonArray { draft.disciplines.distinct().forEach { add(JsonPrimitive(it)) } })
     }
 
     fun textPatch(draft: EventDraft): JsonObject = buildJsonObject {

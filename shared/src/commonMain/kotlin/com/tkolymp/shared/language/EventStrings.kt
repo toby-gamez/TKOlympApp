@@ -37,4 +37,14 @@ data class EventStrings(
     val descriptionOnly: String = "Description",
     val trainerFallbackPrefix: String = "Trainer #",
     val lessonCountSuffix: String = "lessons",
+    val disciplineLabel: String = "Discipline",
+    val disciplineStandard: String = "Standard",
+    val disciplineLatin: String = "Latin",
+    val disciplineConditioning: String = "Conditioning",
+    val disciplinesAll: String = "All disciplines",
+    val lastLessonLabel: String = "Last lesson",
+    val attendedTrainings: String = "Attended trainings",
+    val showMoreTrainings: String = "Show more",
+    /** Prefix for a trained lesson's title, followed by ": <attendee names>". */
+    val lessonWithPrefix: String = "Lesson",
 )

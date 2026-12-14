@@ -1,4 +1,5 @@
 package com.tkolymp.tkolympapp.screens
+import com.tkolymp.shared.utils.withImageWidth
 import com.tkolymp.tkolympapp.components.announcementManageBarActions
 import com.tkolymp.tkolympapp.components.PlatformTopBar
 import com.tkolymp.tkolympapp.components.platform.DialogAction
@@ -173,7 +174,7 @@ fun NoticeScreen(announcementId: Long, onBack: (() -> Unit)? = null, onEdit: ((L
 
                     // Author row: avatar, name, "date · ago" (and the edit time when the notice was changed)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (authorName.isNotBlank()) InitialsAvatar(name = authorName, size = 36.dp, fontSize = 13.sp)
+                        if (authorName.isNotBlank()) InitialsAvatar(name = authorName, size = 36.dp, fontSize = 13.sp, imageUrl = withImageWidth(a.author?.imageUrl, 96))
                         Column {
                             Text(authorName.ifBlank { "–" }, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                             Text(

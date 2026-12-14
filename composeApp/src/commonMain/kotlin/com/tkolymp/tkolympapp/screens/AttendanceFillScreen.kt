@@ -32,6 +32,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.LinearProgressIndicator
+import com.tkolymp.shared.attendance.TrainerSeasonSummary
+import com.tkolymp.tkolympapp.components.surfaceCardColors
+import com.tkolymp.tkolympapp.components.cardLineBorder
+import kotlin.math.roundToInt
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -96,6 +103,7 @@ fun AttendanceFillScreen(
                     contentPadding = PaddingValues(horizontal = Spacing.default, vertical = Spacing.medium),
                     verticalArrangement = Arrangement.spacedBy(Spacing.small)
                 ) {
+                    state.summary?.let { summary -> item(key = "season_summary") { AttendanceSummaryCard(summary) } }
                     state.days.forEach { day ->
                         item(key = "day_${day.date}") {
                             AttendanceDayHeader(day = day, onMarkDay = { confirmDay = day })
@@ -158,6 +166,33 @@ private fun AttendanceDayHeader(day: AttendanceDay, onMarkDay: () -> Unit, modif
                 Text(s.markDayAttended, modifier = Modifier.padding(start = Spacing.xs))
             }
         }
+    }
+}
+
+@Composable
+private fun AttendanceSummaryCard(summary: TrainerSeasonSummary, modifier: Modifier = Modifier) {
+    val s = AppStrings.current.attendanceFill
+    Card(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = surfaceCardColors(), border = cardLineBorder()) {
+        Column(Modifier.padding(Spacing.default), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            Text(s.summaryTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                SummaryValue(s.summaryLessons, summary.lessonCount.toString())
+                SummaryValue(s.summaryGroups, summary.groupCount.toString())
+                SummaryValue(s.summaryUnfilledEvents, summary.unfilledEvents.toString())
+            }
+            summary.filledRatio?.let { ratio ->
+                Text("${s.summaryFilled}: ${(ratio * 100).roundToInt()} %", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LinearProgressIndicator(progress = { ratio }, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+@Composable
+private fun SummaryValue(label: String, value: String) {
+    Column {
+        Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

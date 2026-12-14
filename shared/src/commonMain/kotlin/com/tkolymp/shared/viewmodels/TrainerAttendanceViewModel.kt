@@ -8,6 +8,7 @@ import com.tkolymp.shared.ServiceLocator
 import com.tkolymp.shared.attendance.AttendanceStatus
 import com.tkolymp.shared.attendance.ITrainerAttendanceService
 import com.tkolymp.shared.attendance.PendingAttendanceEvent
+import com.tkolymp.shared.attendance.TrainerSeasonSummary
 import com.tkolymp.shared.management.IManagementService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +39,8 @@ data class TrainerAttendanceState(
     /** Registration IDs whose save is in flight. */
     val saving: Set<String> = emptySet(),
     val saveFailed: Boolean = false,
+    /** Season totals for the trainer; null while unknown or when the server does not answer. */
+    val summary: TrainerSeasonSummary? = null,
     override val isLoading: Boolean = false,
     override val error: AppError? = null,
 ) : ViewModelState {
@@ -91,9 +94,16 @@ class TrainerAttendanceViewModel(
             val today = now.toLocalDateTime(timeZone).date
             val since = SeasonSelection.current(today).start.atStartOfDayIn(timeZone)
             val events = attendanceService.fetchPendingEvents(permissions.personIds, since.toString(), now.toString(), now, forceRefresh)
+            val summary = try {
+                attendanceService.fetchSeasonSummary(permissions.personIds, since.toString(), now.toString())
+            } catch (e: CancellationException) { throw e } catch (ex: Exception) {
+                Logger.d("TrainerAttendanceViewModel", "season summary failed: ${ex.message}")
+                null
+            }
             if (revision != loadRevision) return
             _state.update {
                 it.copy(
+                    summary = summary,
                     isTrainer = true,
                     events = events,
                     days = TrainerAttendanceLogic.groupByDay(events, timeZone),

@@ -2,6 +2,7 @@ package com.tkolymp.tkolympapp.screens
 
 import com.tkolymp.tkolympapp.components.PlatformTopBar
 import com.tkolymp.tkolympapp.components.readableColumn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -145,6 +146,7 @@ fun NotificationRuleEditScreen(ruleId: String?, onBack: () -> Unit = {}) {
                 .fillMaxSize()
                 .padding(inner)
                 .settleIn()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = Spacing.default),
             verticalArrangement = Arrangement.spacedBy(Spacing.small)

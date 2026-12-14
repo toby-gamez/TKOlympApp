@@ -104,7 +104,7 @@ class TrainersLocationsViewModel(
                         val guestPayout = t["guestPayout45Min"] as? kotlinx.serialization.json.JsonObject
                         val gpayout = guestPayout?.let { com.tkolymp.shared.club.Money(it["amount"]?.jsonPrimitive?.contentOrNull?.toDoubleOrNull(), it["currency"]?.jsonPrimitive?.contentOrNull) }
                         val visible = t["isVisible"]?.jsonPrimitive?.contentOrNull?.let { it == "true" }
-                        com.tkolymp.shared.club.Trainer(person, gp, gpayout, visible)
+                        com.tkolymp.shared.club.Trainer(person, gp, gpayout, visible, com.tkolymp.shared.event.parseDisciplines(t["disciplines"]))
                     } ?: emptyList()
 
                     // try loading cohorts separately

@@ -3,6 +3,7 @@ package com.tkolymp.shared.club
 import com.tkolymp.shared.utils.bool
 import com.tkolymp.shared.utils.fileUrl
 import com.tkolymp.shared.utils.str
+import com.tkolymp.shared.people.progressNodes
 import com.tkolymp.shared.utils.isTrainerPerson
 import com.tkolymp.shared.graphql.GraphQlOperations
 import com.tkolymp.shared.ServiceLocator
@@ -31,7 +32,8 @@ data class Trainer(
     val person: TrainerPerson?,
     val guestPrice45Min: Money?,
     val guestPayout45Min: Money?,
-    val isVisible: Boolean?
+    val isVisible: Boolean?,
+    val disciplines: List<String> = emptyList()
 )
 
 data class Cohort(
@@ -43,7 +45,28 @@ data class Cohort(
     val imageUrl: String? = null
 )
 
-data class CohortMember(val id: String, val name: String, val isTrainer: Boolean, val imageUrl: String?)
+data class CohortMember(
+    val id: String,
+    val name: String,
+    val isTrainer: Boolean,
+    val imageUrl: String?,
+    val birthYear: Int? = null,
+    val danceClasses: com.tkolymp.shared.competitions.DanceClasses? = null
+)
+
+/** An upcoming training or lesson of the group. [since]/[until] are ISO date-times. */
+data class CohortTraining(
+    val eventId: String,
+    val name: String?,
+    val since: String,
+    val until: String?,
+    val location: String?,
+    val trainers: List<String>,
+    val isCancelled: Boolean,
+    val type: String? = null,
+    /** Names of the people or couples signed up (lessons). */
+    val registered: List<String> = emptyList()
+)
 
 data class CohortDetail(
     val id: String,
@@ -112,7 +135,7 @@ class ClubService(private val client: IGraphQlClient = ServiceLocator.graphQlCli
             val guestPayout = parseMoney("guestPayout45Min")
             val visible = obj["isVisible"]?.jsonPrimitive?.contentOrNull?.let { it == "true" }
 
-            Trainer(person, guestPrice, guestPayout, visible)
+            Trainer(person, guestPrice, guestPayout, visible, com.tkolymp.shared.event.parseDisciplines(obj["disciplines"]))
         }
 
         val cohorts = cohortsArr.mapNotNull { it as? JsonObject }.map { obj ->
@@ -169,6 +192,49 @@ class ClubService(private val client: IGraphQlClient = ServiceLocator.graphQlCli
         return list
     }
 
+    /** Trainings and lessons of the group between two ISO date-times. Throws on failure. */
+    suspend fun fetchCohortTrainings(cohortId: String, since: String, until: String): List<CohortTraining> {
+        val cacheKey = "cohort_trainings_${cohortId}_${since}_$until"
+        try {
+            cache.get<List<CohortTraining>>(cacheKey)?.let { return it }
+        } catch (e: CancellationException) { throw e } catch (_: Exception) {}
+        val variables = buildJsonObject {
+            put("condition", buildJsonObject {
+                put("overlaps", buildJsonObject { put("start", JsonPrimitive(since)); put("end", JsonPrimitive(until)) })
+            })
+            put("calendarFilter", buildJsonObject {
+                put("cohortId", cohortId.toLongOrNull()?.let { JsonPrimitive(it) } ?: JsonPrimitive(cohortId))
+                put("types", JsonArray(listOf(JsonPrimitive("LESSON"), JsonPrimitive("GROUP"))))
+            })
+            put("first", JsonPrimitive(100))
+        }
+        val data = (client.post(GraphQlOperations.CohortTrainings, variables) as? JsonObject)?.get("data") as? JsonObject
+        val nodes = data?.get("eventsList") as? JsonArray ?: throw IllegalStateException("eventsList missing in the response")
+        val list = nodes.mapNotNull { n ->
+            val o = n as? JsonObject ?: return@mapNotNull null
+            CohortTraining(
+                eventId = o.str("id") ?: return@mapNotNull null,
+                name = o.str("name"),
+                since = o.str("since") ?: return@mapNotNull null,
+                until = o.str("until"),
+                location = (o["location"] as? JsonObject)?.str("name") ?: o.str("locationText"),
+                trainers = (o["trainersList"] as? JsonArray)?.mapNotNull { ((it as? JsonObject)?.get("person") as? JsonObject)?.str("name") }.orEmpty(),
+                isCancelled = o.bool("isCancelled") == true,
+                type = o.str("type"),
+                // A person can appear on their own and again inside a couple registration: list each person once.
+                registered = (o["registrationsList"] as? JsonArray).orEmpty().flatMap { r ->
+                    val ro = r as? JsonObject ?: return@flatMap emptyList()
+                    // Child registrations (parts of a parent registration) are not separate participants, as in participantsForEvent.
+                    if (ro["parentRegistrationId"].let { it != null && it !is kotlinx.serialization.json.JsonNull }) return@flatMap emptyList()
+                    val c = ro["couple"] as? JsonObject
+                    listOf(ro["person"], c?.get("man"), c?.get("woman")).mapNotNull { (it as? JsonObject)?.str("name")?.trim()?.takeIf { n -> n.isNotEmpty() } }
+                }.distinctBy { it.lowercase() }
+            )
+        }
+        try { cache.put(cacheKey, list, ttl = 10.minutes) } catch (e: CancellationException) { throw e } catch (_: Exception) {}
+        return list
+    }
+
     suspend fun fetchCohort(id: String): CohortDetail? {
         val cacheKey = "cohort_$id"
         try {
@@ -187,7 +253,21 @@ class ClubService(private val client: IGraphQlClient = ServiceLocator.graphQlCli
             val base = listOf("prefixTitle", "firstName", "lastName").mapNotNull { k -> p[k]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } }.joinToString(" ")
             val suffix = p["suffixTitle"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
             val name = (if (suffix != null) "$base, $suffix" else base).ifBlank { pid }
-            CohortMember(pid, name, p.isTrainerPerson() == true, p.fileUrl())
+            val progress = p["cstsProgressList"].progressNodes()?.mapNotNull { n ->
+                val cat = (n as? JsonObject)?.get("category") as? JsonObject ?: return@mapNotNull null
+                com.tkolymp.shared.competitions.CstsProgress(
+                    points = null, finals = null, competitorName = null,
+                    category = com.tkolymp.shared.competitions.CompetitionCategory(
+                        id = null, name = null, series = null, discipline = cat.str("discipline"), ageGroup = null,
+                        genderGroup = null, competitorClass = cat.str("class"), competitorType = null, baseDanceProgramId = null
+                    )
+                )
+            }.orEmpty()
+            CohortMember(
+                pid, name, p.isTrainerPerson() == true, p.fileUrl(),
+                birthYear = p.str("birthDate")?.take(4)?.toIntOrNull(),
+                danceClasses = com.tkolymp.shared.competitions.deriveDanceClasses(progress)
+            )
         }?.sortedBy { it.name.lowercase() } ?: emptyList()
         val detail = CohortDetail(
             id = obj["id"]?.jsonPrimitive?.contentOrNull ?: id,

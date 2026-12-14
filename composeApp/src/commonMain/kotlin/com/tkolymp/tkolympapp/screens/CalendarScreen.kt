@@ -24,6 +24,7 @@ import com.tkolymp.tkolympapp.components.SheetPrimaryButton
 import com.tkolymp.tkolympapp.components.SheetSectionLabel
 import com.tkolymp.tkolympapp.components.SheetSwitchRow
 import androidx.compose.material.icons.filled.Today
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.FilterAltOff
@@ -110,7 +111,9 @@ import com.tkolymp.tkolympapp.components.HorizontalDivider
 import com.tkolymp.tkolympapp.components.Icon
 import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
+import com.tkolymp.tkolympapp.components.FloatingActionButton
 import com.tkolymp.tkolympapp.components.Scaffold
+import com.tkolymp.tkolympapp.components.rememberContentManagementViewModel
 import androidx.compose.material3.Text
 import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.TopAppBar
@@ -208,8 +211,11 @@ fun CalendarScreen(
     onBack: (() -> Unit)? = null,
     onCreatePersonalEvent: (() -> Unit)? = null,
     onCreateEvent: (() -> Unit)? = null,
+    onOpenConflicts: (() -> Unit)? = null,
     bottomPadding: Dp = 0.dp
 ) {
+    val management by rememberContentManagementViewModel().state.collectAsStateWithLifecycle()
+    val isTrainer = management.permissions.isTrainer
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var localWeekOffset by rememberSaveable { mutableIntStateOf(weekOffset) }
     val tabs = listOf(AppStrings.current.people.mine, AppStrings.current.commonActions.all)
@@ -244,7 +250,8 @@ fun CalendarScreen(
     var onlyFree by rememberSaveable { mutableStateOf(false) }
     var hideCancelled by rememberSaveable { mutableStateOf(false) }
     var selectedTypes by rememberSavedStringSet()
-    val activeFilterCount = selectedTrainers.size + selectedLocations.size + selectedTypes.size + (if (onlyFree) 1 else 0) + (if (hideCancelled) 1 else 0)
+    var selectedDisciplines by rememberSavedStringSet()
+    val activeFilterCount = selectedTrainers.size + selectedLocations.size + selectedTypes.size + selectedDisciplines.size + (if (onlyFree) 1 else 0) + (if (hideCancelled) 1 else 0)
     var trainerView by rememberSaveable { mutableStateOf(true) }
     val tabSwitch = rememberFadeSwitch()
     val viewSwitch = rememberFadeSwitch()
@@ -279,6 +286,10 @@ fun CalendarScreen(
         }.sorted().toSet()
     }
 
+    val availableDisciplines = remember(calState.eventsByDay) {
+        calState.eventsByDay.values.flatten().flatMap { it.event?.disciplines.orEmpty() }.distinct().sorted()
+    }
+
     // Filters are kept when returning to this screen; only an actual week change clears the trainer/location picks.
     var filterWeekKey by rememberSaveable { mutableStateOf("$localWeekOffset|$customStartDate") }
     LaunchedEffect(localWeekOffset, customStartDate) {
@@ -298,8 +309,10 @@ fun CalendarScreen(
     }
     fun locationOf(inst: EventInstance): String? =
         inst.event?.locationText?.takeIf { it.isNotBlank() } ?: inst.event?.location?.name?.takeIf { it.isNotBlank() }
+    fun matchesDiscipline(inst: EventInstance): Boolean =
+        selectedDisciplines.isEmpty() || inst.event?.disciplines?.any { it in selectedDisciplines } == true
     fun passesFilters(inst: EventInstance): Boolean =
-        (selectedTrainers.isEmpty() || inst.event?.eventTrainersList?.any { it in selectedTrainers } == true) &&
+        matchesDiscipline(inst) && (selectedTrainers.isEmpty() || inst.event?.eventTrainersList?.any { it in selectedTrainers } == true) &&
             (selectedLocations.isEmpty() || locationOf(inst) in selectedLocations) &&
             (selectedTypes.isEmpty() || inst.event?.type?.lowercase() in selectedTypes) &&
             (!hideCancelled || !inst.isCancelled) &&
@@ -357,6 +370,16 @@ fun CalendarScreen(
     val sheetMaxHeight = maxHeight * 0.88f
     Scaffold(
         appleTypography = false,
+        floatingActionButton = {
+            if (isTrainer && onOpenConflicts != null) {
+                FloatingActionButton(
+                    onClick = onOpenConflicts,
+                    modifier = Modifier.padding(bottom = bottomPadding)
+                ) {
+                    Icon(Icons.Filled.Warning, contentDescription = AppStrings.current.club.conflictsTitle)
+                }
+            }
+        },
         topBar = {
             PlatformTopBar(
                 title = AppStrings.current.navigation.calendar,
@@ -412,7 +435,8 @@ fun CalendarScreen(
                     cachedLessonsByTrainer.value,
                     cachedOtherEvents.value,
                     selectedTrainers,
-                    selectedLocations
+                    selectedLocations,
+                    selectedDisciplines
                 ) {
                     val visibleDates = if (calState.visibleDates.isEmpty() && calState.isOffline && cachedVisibleDates.value != null)
                         cachedVisibleDates.value.orEmpty() else calState.visibleDates
@@ -424,12 +448,14 @@ fun CalendarScreen(
                             cachedOtherEvents.value?.getOrElse(date) { emptyList() } ?: emptyList()
                         else calState.otherEventsByDay[date] ?: emptyList()
                         val fl = lessonsByTrainer
+                            .let { m -> if (selectedDisciplines.isEmpty()) m else m.mapValues { (_, l) -> l.filter(::matchesDiscipline) }.filterValues { it.isNotEmpty() } }
                             .let { if (selectedTrainers.isEmpty()) it else it.filterKeys { k -> k in selectedTrainers } }
                             .let { m -> if (selectedLocations.isEmpty()) m else m.filter { (_, instances) ->
                                 instances.mapNotNull { i -> i.event?.locationText?.takeIf { it.isNotBlank() } ?: i.event?.location?.name?.takeIf { it.isNotBlank() } }.firstOrNull()
                                     ?.let { it in selectedLocations } == true
                             }}
                         val fo = otherList
+                            .filter(::matchesDiscipline)
                             .let { list -> if (selectedTrainers.isEmpty()) list else list.filter { inst -> inst.event?.eventTrainersList?.any { it in selectedTrainers } == true } }
                             .let { list -> if (selectedLocations.isEmpty()) list else list.filter { inst ->
                                 val loc = inst.event?.locationText?.takeIf { it.isNotBlank() } ?: inst.event?.location?.name?.takeIf { it.isNotBlank() }
@@ -441,11 +467,18 @@ fun CalendarScreen(
 
                 val filteredByDate = remember(filteredEventsByDay) { filteredEventsByDay.associateBy { it.first } }
                 val calStrings = AppStrings.current.calendarView
-                fun dayInstances(date: String): List<EventInstance> {
-                    val t = filteredByDate[date] ?: return emptyList()
-                    return (t.second.values.flatten() + t.third)
+                // Each day's filtered list is built once per filter change. dayInstances is called for every cell of
+                // the composed week pages and for the open day on each recomposition; refiltering and resorting there
+                // every time cost frames while swiping weeks.
+                val dayInstanceCache = remember(filteredByDate, hideCancelled, selectedTypes, onlyFree, calState.myPersonId, calState.myCoupleIds) {
+                    HashMap<String, List<EventInstance>>()
+                }
+                fun dayInstances(date: String): List<EventInstance> = dayInstanceCache.getOrPut(date) {
+                    val t = filteredByDate[date] ?: return@getOrPut emptyList()
+                    (t.second.values.flatten() + t.third)
                         .filter { !hideCancelled || !it.isCancelled }
                         .filter { selectedTypes.isEmpty() || it.event?.type?.lowercase() in selectedTypes }
+                        .filter(::matchesDiscipline)
                         .filter { !onlyFree || timelineInfo(it, calState.myPersonId, calState.myCoupleIds).isFree }
                         .sortedBy { it.since ?: "" }
                 }
@@ -569,7 +602,7 @@ fun CalendarScreen(
                                     icon = if (filtered) Icons.Outlined.FilterAltOff else Icons.Outlined.EventBusy,
                                     resetLabel = if (filtered) calStrings.clearFilters else null,
                                     onReset = {
-                                        selectedTrainers = emptySet(); selectedLocations = emptySet(); selectedTypes = emptySet(); onlyFree = false; hideCancelled = false
+                                        selectedTrainers = emptySet(); selectedLocations = emptySet(); selectedTypes = emptySet(); selectedDisciplines = emptySet(); onlyFree = false; hideCancelled = false
                                     }
                                 )
                             } else if (instances.isNotEmpty()) {
@@ -602,7 +635,7 @@ fun CalendarScreen(
                                 } else {
                                     Column(Modifier.fadeSwitch(viewSwitch)) {
                                     if (!trainerView) {
-                                        val byHour = instances.groupBy { parseToLocal(it.since)?.hour ?: -1 }.toList().sortedBy { it.first }
+                                        val byHour = remember(instances) { instances.groupBy { parseToLocal(it.since)?.hour ?: -1 }.toList().sortedBy { it.first } }
                                         byHour.forEach { (hour, list) ->
                                             HourHeader(
                                                 hour = if (hour < 0) "" else hour.toString().padStart(2, '0') + ":00",
@@ -684,6 +717,9 @@ fun CalendarScreen(
             groupCount = rawDay.count { it.event?.type.equals("group", ignoreCase = true) },
             selectedTypes = selectedTypes,
             onTypeToggle = { t -> selectedTypes = if (t in selectedTypes) selectedTypes - t else selectedTypes + t },
+            disciplines = availableDisciplines.map { d -> d to rawDay.count { inst -> inst.event?.disciplines?.contains(d) == true } },
+            selectedDisciplines = selectedDisciplines,
+            onDisciplineToggle = { d -> selectedDisciplines = if (d in selectedDisciplines) selectedDisciplines - d else selectedDisciplines + d },
             locations = availableLocations.map { l -> l to rawDay.count { locationOf(it) == l } },
             selectedLocations = selectedLocations,
             onLocationToggle = { location ->
@@ -696,7 +732,7 @@ fun CalendarScreen(
             },
             activeFilterCount = activeFilterCount,
             onResetFilters = {
-                selectedTrainers = emptySet(); selectedLocations = emptySet(); selectedTypes = emptySet()
+                selectedTrainers = emptySet(); selectedLocations = emptySet(); selectedTypes = emptySet(); selectedDisciplines = emptySet()
                 onlyFree = false; hideCancelled = false
             },
             resultCount = rawDay.count { passesFilters(it) },
@@ -802,6 +838,9 @@ private fun CalendarBottomSheetContent(
     groupCount: Int,
     selectedTypes: Set<String>,
     onTypeToggle: (String) -> Unit,
+    disciplines: List<Pair<String, Int>>,
+    selectedDisciplines: Set<String>,
+    onDisciplineToggle: (String) -> Unit,
     locations: List<Pair<String, Int>>,
     selectedLocations: Set<String>,
     onLocationToggle: (String) -> Unit,
@@ -873,6 +912,13 @@ private fun CalendarBottomSheetContent(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 SheetChip(strings.typeLessons, lessonCount, "lesson" in selectedTypes, { onTypeToggle("lesson") })
                 SheetChip(strings.typeGroups, groupCount, "group" in selectedTypes, { onTypeToggle("group") })
+            }
+
+            if (disciplines.isNotEmpty()) {
+                SheetSectionLabel(AppStrings.current.events.disciplineLabel)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                    disciplines.forEach { (d, n) -> SheetChip(com.tkolymp.shared.event.disciplineLabel(d), n, d in selectedDisciplines, { onDisciplineToggle(d) }) }
+                }
             }
 
             if (locations.size >= 2) {
@@ -1065,6 +1111,7 @@ private fun CalendarBottomSheetPreviewContent() {
             layout = CalendarLayout.Trainers, showTrainersLayout = true, onLayoutSelect = {}, axisAvailable = true,
             onlyFree = true, onOnlyFreeChange = {}, hideCancelled = false, onHideCancelledChange = {},
             lessonCount = 12, groupCount = 3, selectedTypes = setOf("lesson"), onTypeToggle = {},
+            disciplines = listOf("STANDARD" to 5, "LATIN" to 7), selectedDisciplines = setOf("LATIN"), onDisciplineToggle = {},
             locations = listOf("Sál A" to 8, "Sál B" to 7), selectedLocations = emptySet(), onLocationToggle = {},
             trainers = listOf("Jana Nováková" to 6, "Petr Svoboda" to 4), selectedTrainers = setOf("Petr Svoboda"), onTrainerToggle = {},
             activeFilterCount = 3, onResetFilters = {}, resultCount = 4, onClose = {}

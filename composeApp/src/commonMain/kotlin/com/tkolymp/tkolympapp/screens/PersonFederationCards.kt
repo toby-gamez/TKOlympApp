@@ -70,16 +70,17 @@ private fun validUntilText(raw: String?): String? {
 
 @Composable
 private fun FederationCard(title: String, content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = surfaceCardColors(),
-        border = cardLineBorder()
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(title, style = MaterialTheme.typography.labelLarge)
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            content()
+    Column {
+        SectionLabel(title, horizontalPadding = 0.dp)
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = surfaceCardColors(),
+            border = cardLineBorder()
+        ) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                content()
+            }
         }
     }
 }

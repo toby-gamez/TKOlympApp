@@ -26,6 +26,7 @@ class WidgetUpdateWorker(
             MyNearestEventWidget().updateAll(applicationContext)
             BirthdaysWidget().updateAll(applicationContext)
             NextCompetitionWidget().updateAll(applicationContext)
+            ToolboxWidget().updateAll(applicationContext)
             Result.success()
         } catch (_: Exception) {
             Result.retry()

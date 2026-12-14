@@ -46,7 +46,22 @@ data class PendingAttendanceEvent(
     val isLesson: Boolean get() = type == "LESSON"
 }
 
+/** What the trainer taught and how much of its attendance is filled in over a period, summed over their person ids. */
+data class TrainerSeasonSummary(
+    val lessonCount: Int,
+    val groupCount: Int,
+    val totalEvents: Int,
+    val filledEvents: Int,
+    val unfilledEvents: Int,
+) {
+    /** Share of events with attendance filled in (0..1); null when there were no events. */
+    val filledRatio: Float? get() = if (totalEvents > 0) filledEvents.toFloat() / totalEvents else null
+}
+
 interface ITrainerAttendanceService {
+    /** Teaching and attendance totals in [sinceIso, untilIso); null when the server cannot say. */
+    suspend fun fetchSeasonSummary(trainerPersonIds: Collection<String>, sinceIso: String, untilIso: String): TrainerSeasonSummary? = null
+
     /**
      * Past, non-cancelled events trained by any of [trainerPersonIds] in [sinceIso, untilIso) that still have
      * at least one registration with unknown attendance, newest first.
@@ -109,6 +124,34 @@ class TrainerAttendanceService(
 
         val result = TrainerAttendanceParser.parsePending(all, now)
         Logger.d("TrainerAttendanceService", "fetchPendingEvents: ${all.size} events, ${result.size} pending")
+        try { cache.put(cacheKey, result) } catch (e: CancellationException) { throw e } catch (_: Exception) {}
+        return result
+    }
+
+    override suspend fun fetchSeasonSummary(trainerPersonIds: Collection<String>, sinceIso: String, untilIso: String): TrainerSeasonSummary? {
+        if (trainerPersonIds.isEmpty()) return null
+        val ids = trainerPersonIds.sorted()
+        val cacheKey = "${CACHE_PREFIX}summary_${ids.joinToString(",")}_${sinceIso}_$untilIso"
+        try { cache.get<TrainerSeasonSummary>(cacheKey)?.let { return it } } catch (e: CancellationException) { throw e } catch (_: Exception) {}
+        val variables = buildJsonObject {
+            put("startRange", JsonPrimitive(sinceIso))
+            put("endRange", JsonPrimitive(untilIso))
+            put("calendarFilter", buildJsonObject {
+                put("trainerIds", buildJsonArray { ids.forEach { id -> add(id.toLongOrNull()?.let(::JsonPrimitive) ?: JsonPrimitive(id)) } })
+            })
+        }
+        val rows = (((client.post(GraphQlOperations.EventTrainerSummary, variables) as? JsonObject)?.get("data") as? JsonObject)
+            ?.get("eventTrainerSummaryList") as? JsonArray)?.mapNotNull { it as? JsonObject } ?: return null
+        // Only the rows of the trainer's own ids: the list may hold more trainers when the filter matches co-trainers.
+        val mine = rows.filter { r -> (r["personId"] as? JsonPrimitive)?.contentOrNull in ids }
+        fun JsonObject.int(key: String) = (this[key] as? JsonPrimitive)?.intOrNull ?: 0
+        val result = TrainerSeasonSummary(
+            lessonCount = mine.sumOf { it.int("lessonCount") },
+            groupCount = mine.sumOf { it.int("groupCount") },
+            totalEvents = mine.sumOf { (it["attendance"] as? JsonObject)?.int("totalEvents") ?: 0 },
+            filledEvents = mine.sumOf { (it["attendance"] as? JsonObject)?.int("filledEvents") ?: 0 },
+            unfilledEvents = mine.sumOf { (it["attendance"] as? JsonObject)?.int("unfilledEvents") ?: 0 },
+        )
         try { cache.put(cacheKey, result) } catch (e: CancellationException) { throw e } catch (_: Exception) {}
         return result
     }

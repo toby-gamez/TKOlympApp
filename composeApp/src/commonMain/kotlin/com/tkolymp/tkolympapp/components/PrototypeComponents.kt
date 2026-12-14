@@ -1,5 +1,6 @@
 package com.tkolymp.tkolympapp.components
 
+import com.tkolymp.shared.utils.withImageWidth
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.ui.focus.focusRequester
@@ -407,6 +408,7 @@ fun RankBadge(text: String, winner: Boolean, modifier: Modifier = Modifier) {
 @Composable
 fun NoticeCard(
     authorName: String,
+    authorImageUrl: String? = null,
     meta: String,
     title: String,
     body: String,
@@ -424,7 +426,7 @@ fun NoticeCard(
         Column(modifier = Modifier.padding(start = if (featured) 16.dp else 14.dp, end = if (featured) 16.dp else 14.dp, top = if (featured) 16.dp else 14.dp, bottom = if (featured) 18.dp else 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 if (authorName.isNotBlank()) {
-                    InitialsAvatar(name = authorName, size = if (featured) 28.dp else 22.dp, fontSize = if (featured) 11.sp else 9.sp)
+                    InitialsAvatar(name = authorName, size = if (featured) 28.dp else 22.dp, fontSize = if (featured) 11.sp else 9.sp, imageUrl = withImageWidth(authorImageUrl, 64))
                 }
                 Text(
                     meta,

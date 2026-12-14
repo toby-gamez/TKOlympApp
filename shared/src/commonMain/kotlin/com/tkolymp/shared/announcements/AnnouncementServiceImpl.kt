@@ -4,6 +4,7 @@ import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.shared.graphql.GraphQlOperations
 import com.tkolymp.shared.network.postAllNodes
 import com.tkolymp.shared.network.IGraphQlClient
+import com.tkolymp.shared.utils.fileUrl
 import com.tkolymp.shared.utils.resolveFileUrl
 import com.tkolymp.shared.viewmodels.AppError
 import com.tkolymp.shared.viewmodels.DataResult
@@ -84,6 +85,11 @@ private fun firstImageUrl(obj: JsonObject): String? {
     }
 }
 
+/** Photo of the first person linked to the author's user account that has one. */
+private fun authorImageUrl(author: JsonObject): String? =
+    (author["userProxiesList"] as? kotlinx.serialization.json.JsonArray)
+        ?.firstNotNullOfOrNull { (it as? JsonObject)?.get("person").let { p -> (p as? JsonObject).fileUrl() } }
+
 private fun authorNameOf(obj: JsonObject): Author? {
     val name = (obj["authorName"] as? JsonPrimitive)?.contentOrNull?.trim()
     return if (name.isNullOrBlank()) null else Author(id = null, uJmeno = name, uPrijmeni = null)
@@ -117,7 +123,8 @@ class AnnouncementServiceImpl(
                         Author(
                             id = (it["id"] as? JsonPrimitive)?.contentOrNull,
                             uJmeno = (it["uJmeno"] as? JsonPrimitive)?.contentOrNull,
-                            uPrijmeni = (it["uPrijmeni"] as? JsonPrimitive)?.contentOrNull
+                            uPrijmeni = (it["uPrijmeni"] as? JsonPrimitive)?.contentOrNull,
+ imageUrl = authorImageUrl(it)
                         )
                     } ?: authorNameOf(obj)
                     Announcement(
@@ -167,7 +174,8 @@ class AnnouncementServiceImpl(
                     Author(
                         id = (it["id"] as? JsonPrimitive)?.contentOrNull,
                         uJmeno = (it["uJmeno"] as? JsonPrimitive)?.contentOrNull,
-                        uPrijmeni = (it["uPrijmeni"] as? JsonPrimitive)?.contentOrNull
+                        uPrijmeni = (it["uPrijmeni"] as? JsonPrimitive)?.contentOrNull,
+ imageUrl = authorImageUrl(it)
                     )
                 } ?: authorNameOf(obj)
                 val announcement = Announcement(

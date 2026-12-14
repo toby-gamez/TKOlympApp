@@ -30,6 +30,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.max
@@ -60,6 +61,8 @@ fun BarChart(
     labelMaxLines: Int = 1,
     // Show x-axis labels (dates) under the chart. Set to false to hide them.
     showLabels: Boolean = true,
+    // Height of the bar area (labels excluded).
+    chartHeight: Dp = 120.dp,
     onBarClick: ((index: Int, label: String, value: Int) -> Unit)? = null
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -103,7 +106,7 @@ fun BarChart(
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(120.dp)
+                    .height(chartHeight)
             ) {
                 if (maxValue == 0) return@Canvas
 
@@ -136,7 +139,7 @@ fun BarChart(
             // Transparent clickable strips overlayed to detect taps per-bar
             Row(modifier = Modifier
                 .fillMaxWidth()
-                .height(120.dp),
+                .height(chartHeight),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 data.forEachIndexed { i, (label, value) ->

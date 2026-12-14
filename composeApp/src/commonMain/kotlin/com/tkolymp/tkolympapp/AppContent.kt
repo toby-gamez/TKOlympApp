@@ -5,7 +5,6 @@ import kotlinx.coroutines.withContext
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
-import androidx.compose.animation.AnimatedContentTransitionScope
 import com.tkolymp.tkolympapp.util.pushEnter
 import com.tkolymp.tkolympapp.util.pushExit
 import com.tkolymp.tkolympapp.util.popEnter
@@ -311,21 +310,35 @@ fun AppContent(
             val boardHasUnread by com.tkolymp.shared.announcements.AnnouncementBadge.hasUnread.collectAsStateWithLifecycle()
             // Own photo for the "Other" tab; only available once the person details have been cached.
             val navProfile by produceState<Pair<String, String>?>(null, loggedIn, personRevision) {
-                value = if (loggedIn != true) null else try {
-                    val users = com.tkolymp.shared.ServiceLocator.userService
-                    var person = users.getCachedPersonDetails()
-                    // details cached before photos existed lack the image: refresh them once (no-op offline)
-                    if (person != null && person.imageUrl == null) {
-                        users.fetchAndStorePersonDetails(person.id)
-                        person = users.getCachedPersonDetails()
-                    }
-                    person?.let { p ->
-                        val url = com.tkolymp.shared.utils.withImageWidth(p.imageUrl, 96) ?: return@let null
-                        listOfNotNull(p.firstName, p.lastName).joinToString(" ").ifBlank { p.id } to url
-                    }
-                } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+                if (loggedIn != true) { value = null; return@produceState }
+                // The person details may be cached only a moment after login/startup, so retry
+                // a few times instead of staying on the placeholder icon until the bar is rebuilt.
+                var attempt = 0
+                while (true) {
+                    val result = try {
+                        val users = com.tkolymp.shared.ServiceLocator.userService
+                        var person = users.getCachedPersonDetails()
+                        // details cached before photos existed lack the image: refresh them once (no-op offline)
+                        if (person != null && person.imageUrl == null) {
+                            users.fetchAndStorePersonDetails(person.id)
+                            person = users.getCachedPersonDetails()
+                        }
+                        person?.let { p ->
+                            // Full-size URL on purpose: the server answers some resized variants (?w=96) with HTTP 400,
+                            // and it is the same file the offline copy is saved from.
+                            val url = p.imageUrl ?: return@let null
+                            listOfNotNull(p.firstName, p.lastName).joinToString(" ").ifBlank { p.id } to url
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+                    if (result != null) { value = result; return@produceState }
+                    if (++attempt >= 8) return@produceState
+                    kotlinx.coroutines.delay(1500L * attempt)
+                }
             }
-            PersistOwnImageOffline(navProfile?.second)
+            // Don't wipe the saved copy just because navProfile is still null while starting up:
+            // only clear it once the user is really logged out.
+            val ownImageUrl = navProfile?.second
+            if (ownImageUrl != null || loggedIn == false) PersistOwnImageOffline(ownImageUrl)
             val tutorialActive by com.tkolymp.shared.tutorial.TutorialManager.isActive.collectAsStateWithLifecycle()
             val tutorialStep by com.tkolymp.shared.tutorial.TutorialManager.currentStep.collectAsStateWithLifecycle()
 
@@ -578,10 +591,10 @@ fun AppNavHost(
 
         composable(
             route = "attendance",
-            enterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            exitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Left, animationSpec = tween(400)) },
-            popEnterTransition = { slideIntoContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) },
-            popExitTransition = { slideOutOfContainer(towards = AnimatedContentTransitionScope.SlideDirection.Right, animationSpec = tween(400)) }
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
         ) {
             AttendanceFillScreen(
                 onBack = { navController.navigateUp() },
@@ -621,6 +634,7 @@ fun AppNavHost(
                     onOpenFederationEvent = { id -> navController.navigate("federationEvent/$id") },
                     onNavigateTimeline = { isTimelineView = true },
                     onCreateEvent = { navController.navigate("event_edit") },
+                    onOpenConflicts = { navController.navigate("event_conflicts") },
                     bottomPadding = bottomPadding
                 )
             }
@@ -851,6 +865,35 @@ fun AppNavHost(
                 onBack = { navController.navigateUp() },
                 onOpenOrganization = { code -> navController.navigate("organization/$code") },
                 onOpenFederationEvent = { id -> navController.navigate("federationEvent/$id") },
+                onOpenPlan = { navController.navigate("competition_plan") },
+                onOpenDanceInfo = { navController.navigate("dance_info") },
+                bottomPadding = bottomPadding
+            )
+        }
+
+        composable(
+            route = "dance_info",
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
+        ) {
+            com.tkolymp.tkolympapp.screens.DanceInfoScreen(
+                onBack = { navController.navigateUp() },
+                bottomPadding = bottomPadding
+            )
+        }
+
+        composable(
+            route = "competition_plan",
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
+        ) {
+            com.tkolymp.tkolympapp.screens.CompetitionPlanScreen(
+                onBack = { navController.navigateUp() },
+                onOpenFederationEvent = { id -> navController.navigate("federationEvent/$id") },
                 bottomPadding = bottomPadding
             )
         }
@@ -924,6 +967,7 @@ fun AppNavHost(
                 CohortScreen(
                     cohortId = cid,
                     onOpenFederationEvent = { id -> navController.navigate("federationEvent/$id") },
+                    onOpenEvent = { id -> navController.navigate("event/$id") },
                     onBack = { navController.navigateUp() },
                     onOpenPerson = { id -> navController.navigate("person/$id") },
                     bottomPadding = bottomPadding
@@ -945,6 +989,7 @@ fun AppNavHost(
                     onBack = { navController.navigateUp() },
                     onOpenPerson = { id -> navController.navigate("person/$id") },
                     onOpenFederationEvent = { id -> navController.navigate("federationEvent/$id") },
+                    onOpenEvent = { id -> navController.navigate("event/$id") },
                     bottomPadding = bottomPadding
                 )
             }
@@ -1025,9 +1070,11 @@ fun AppNavHost(
                     personId = pid,
                     onBack = { navController.navigateUp() },
                     onOpenCouple = { id -> navController.navigate("couple/$id") },
+                    onOpenPerson = { id -> navController.navigate("person/$id") },
                     onOpenCohort = { id -> navController.navigate("cohort/$id") },
                     onOpenAchievements = { id -> navController.navigate("person/$id/achievements") },
-                    onOpenFederationEvent = { id -> navController.navigate("federationEvent/$id") }
+                    onOpenFederationEvent = { id -> navController.navigate("federationEvent/$id") },
+                    onOpenEvent = { id -> navController.navigate("event/$id") }
                 )
             }
         }
@@ -1168,7 +1215,9 @@ fun AppNavHost(
                 onLogout = onLogout,
                 onBack = { navController.navigateUp() },
                 onEditProfile = { navController.navigate("profile/edit") },
-                onChangePassword = { navController.navigate("profile/password") }
+                onChangePassword = { navController.navigate("profile/password") },
+                onOpenCouple = { id -> navController.navigate("couple/$id") },
+                onOpenPerson = { id -> navController.navigate("person/$id") }
             )
         }
 

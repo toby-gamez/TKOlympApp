@@ -52,6 +52,8 @@ data class EventState(
     val eventName: String = "",
     val imageUrl: String? = null,
     val eventType: String = "",
+    /** Raw `TrainingDiscipline` names of the event. */
+    val disciplines: List<String> = emptyList(),
     val eventDescription: String = "",
     val paymentQrs: List<com.tkolymp.shared.payments.QrPayment> = emptyList(),
     /** Payment details parsed from the trainer's free text; set only when there is no ready QR. */
@@ -315,6 +317,7 @@ class EventViewModel(
                 eventName = eventName,
                 imageUrl = com.tkolymp.shared.utils.resolveFileUrl(eventObj.get("coverImage")?.asJsonObjectOrNull()?.str("url")),
                 eventType = type,
+                disciplines = com.tkolymp.shared.event.parseDisciplines(eventObj["disciplines"]),
                 eventDescription = eventDescription,
                 locationName = locationName,
                 isVisible = isVisible,

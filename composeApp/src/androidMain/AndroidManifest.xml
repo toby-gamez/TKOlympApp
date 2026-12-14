@@ -145,6 +145,14 @@
                 android:resource="@xml/widget_info_toolbox" />
         </receiver>
 
+        <receiver
+            android:name=".widget.ToolboxWidgetPackageReplacedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <activity
             android:name=".widget.ToolboxWidgetConfigureActivity"
             android:exported="true"

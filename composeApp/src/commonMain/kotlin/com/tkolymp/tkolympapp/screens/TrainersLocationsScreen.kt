@@ -231,6 +231,13 @@ fun TrainersLocationsScreen(onBack: () -> Unit = {}, onOpenPerson: ((String) -> 
                                                             Spacer(modifier = Modifier.width(12.dp))
                                                             Column {
                                                                 Text(text = if (displayName.isBlank()) (p?.id ?: "(${AppStrings.current.profile.trainer})") else displayName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                                                                if (t.disciplines.isNotEmpty()) {
+                                                                    Text(
+                                                                        text = t.disciplines.joinToString(" · ") { com.tkolymp.shared.event.disciplineLabel(it) },
+                                                                        style = MaterialTheme.typography.bodySmall,
+                                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                                    )
+                                                                }
                                                             }
                                                         }
                                                         val priceStr = formatPrice(t.guestPrice45Min?.amount, t.guestPrice45Min?.currency)

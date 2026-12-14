@@ -1,6 +1,7 @@
 package com.tkolymp.tkolympapp.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -13,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -103,6 +105,8 @@ fun CoupleAvatar(
     fontSize: TextUnit = 9.sp,
     womanImageUrl: String? = null,
     manImageUrl: String? = null,
+    onWomanClick: (() -> Unit)? = null,
+    onManClick: (() -> Unit)? = null,
 ) {
     val overlap = size * 0.45f
     // Circles are offset diagonally; the vertical offset is halved so the box doesn't reserve empty corner space.
@@ -113,7 +117,7 @@ fun CoupleAvatar(
                 size = size,
                 fontSize = fontSize.ignoringTextScale(),
                 imageUrl = manImageUrl,
-                modifier = Modifier.align(Alignment.BottomEnd),
+                modifier = Modifier.align(Alignment.BottomEnd).clip(CircleShape).then(if (onManClick != null) Modifier.clickable(role = Role.Button, onClick = onManClick) else Modifier),
             )
         }
         if (womanName != null) {
@@ -122,7 +126,7 @@ fun CoupleAvatar(
                 size = size,
                 fontSize = fontSize.ignoringTextScale(),
                 imageUrl = womanImageUrl,
-                modifier = Modifier.align(Alignment.TopStart),
+                modifier = Modifier.align(Alignment.TopStart).clip(CircleShape).then(if (onWomanClick != null) Modifier.clickable(role = Role.Button, onClick = onWomanClick) else Modifier),
             )
         }
     }

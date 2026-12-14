@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -58,6 +59,12 @@ import com.tkolymp.shared.utils.withImageWidth
 import androidx.compose.ui.draw.clip
 import kotlinx.coroutines.launch
 import com.tkolymp.tkolympapp.components.ErrorBanner
+import com.tkolymp.tkolympapp.components.BarChart
+import com.tkolymp.tkolympapp.components.SegmentedToggle
+import com.tkolymp.shared.club.StatBucket
+import com.tkolymp.shared.viewmodels.GroupComparison
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,6 +72,10 @@ fun GroupsScreen(onBack: () -> Unit = {}, onOpenCohort: ((String) -> Unit)? = nu
     val vm = viewModel { GroupsViewModel() }
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.load() }
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(selectedTab, state.cohorts) {
+        if (selectedTab == 1 && state.comparison.isEmpty()) vm.loadComparison()
+    }
 
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
@@ -81,6 +92,14 @@ fun GroupsScreen(onBack: () -> Unit = {}, onOpenCohort: ((String) -> Unit)? = nu
             onRefresh = { scope.launch { vm.load() } },
             modifier = Modifier.padding(top = padding.calculateTopPadding(), bottom = bottomPadding)
         ) {
+            Column(Modifier.fillMaxSize()) {
+            SegmentedToggle(
+                labels = listOf(AppStrings.current.club.groupsTabList, AppStrings.current.club.groupsTabComparison),
+                selectedIndex = selectedTab,
+                onSelect = { selectedTab = it },
+                fillWidth = true,
+                modifier = Modifier.fillMaxWidth().padding(start = Spacing.default, end = Spacing.default, top = Spacing.small)
+            )
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -97,7 +116,9 @@ fun GroupsScreen(onBack: () -> Unit = {}, onOpenCohort: ((String) -> Unit)? = nu
                 SkeletonCohortList()
             }
 
-            Column(
+            if (selectedTab == 1) {
+                GroupsComparison(state.comparison, isLoading = state.comparisonLoading)
+            } else Column(
                 modifier = Modifier.padding(start = Spacing.default, end = Spacing.default, top = Spacing.medium),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -116,20 +137,23 @@ fun GroupsScreen(onBack: () -> Unit = {}, onOpenCohort: ((String) -> Unit)? = nu
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
-                                Box(Modifier.size(44.dp).background(color, RoundedCornerShape(12.dp)))
+                                val swatch = @Composable { Box(Modifier.size(44.dp).background(color, CircleShape)) }
+                                val imageUrl = cohort.imageUrl
+                                if (imageUrl != null) {
+                                    RemoteImage(
+                                        url = withImageWidth(imageUrl, 128),
+                                        modifier = Modifier.size(44.dp).clip(CircleShape),
+                                        fallback = { swatch() }
+                                    )
+                                } else {
+                                    swatch()
+                                }
                                 Text(
                                     text = cohort.name ?: AppStrings.current.dialogs.noName,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.weight(1f)
                                 )
-                                cohort.imageUrl?.let { url ->
-                                    RemoteImage(
-                                        url = withImageWidth(url, 120),
-                                        modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)),
-                                        fallback = {}
-                                    )
-                                }
                                 if (open != null) {
                                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
@@ -140,6 +164,55 @@ fun GroupsScreen(onBack: () -> Unit = {}, onOpenCohort: ((String) -> Unit)? = nu
             }
             Spacer(Modifier.height(Spacing.default))
         }
+            }
         }
+    }
+}
+
+/** One card per group (and the whole club) with its age, STT and LAT distribution. */
+@Composable
+private fun GroupsComparison(rows: List<GroupComparison>, isLoading: Boolean, modifier: Modifier = Modifier) {
+    val c = AppStrings.current.club
+    Column(
+        modifier = modifier.padding(start = Spacing.default, end = Spacing.default, top = Spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        if (rows.isEmpty() && isLoading) SkeletonCohortList()
+        rows.forEach { row ->
+            val color = row.cohort?.let { try { parseColorOrDefault(it.colorRgb) } catch (_: Exception) { null } }
+                ?: MaterialTheme.colorScheme.onSurfaceVariant
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = surfaceCardColors(), border = cardLineBorder()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.size(12.dp).background(color, CircleShape))
+                        Text(
+                            text = row.cohort?.let { it.name ?: AppStrings.current.dialogs.noName } ?: c.groupsWholeClub,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = "${c.groupsMembers}: ${row.stats.dancers}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    ComparisonChart(c.cohortStatsAge, row.stats.age)
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        ComparisonChart(c.cohortStatsStt, row.stats.standard, Modifier.weight(1f))
+                        ComparisonChart(c.cohortStatsLat, row.stats.latin, Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ComparisonChart(title: String, buckets: List<StatBucket>, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(4.dp))
+        BarChart(data = buckets.map { it.label to it.count }, labelEvery = 1, chartHeight = 56.dp)
     }
 }

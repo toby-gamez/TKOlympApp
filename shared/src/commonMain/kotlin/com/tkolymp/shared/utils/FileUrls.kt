@@ -16,8 +16,13 @@ fun resolveFileUrl(url: String?): String? {
 fun JsonObject?.fileUrl(key: String = "image"): String? =
     resolveFileUrl(((this?.get(key) as? JsonObject)?.get("url") as? JsonPrimitive)?.contentOrNull)
 
-/** Server-resized copy (`?w=`) of an image we host under `/f/`; any other URL is returned unchanged. */
+/** The only widths the server resizes to; any other `?w=` answers 400 "Unsupported image width". */
+private val SUPPORTED_IMAGE_WIDTHS = intArrayOf(64, 128, 256, 512, 1024)
+
+/** Server-resized copy (`?w=`) of an image we host under `/f/`, [width] rounded up to a supported size; any other URL is returned unchanged. */
 fun withImageWidth(url: String?, width: Int): String? {
     if (url == null || !url.startsWith("$SITE_ORIGIN/f/")) return url
-    return if ('?' in url) url else "$url?w=$width"
+    if ('?' in url) return url
+    val w = SUPPORTED_IMAGE_WIDTHS.firstOrNull { it >= width } ?: SUPPORTED_IMAGE_WIDTHS.last()
+    return "$url?w=$w"
 }

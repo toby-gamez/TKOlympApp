@@ -1,7 +1,7 @@
 query ManagementEventDraft($id: BigInt!) {
   eventInstance: event(id: $id) {
     id name type since until locationId locationText capacity
-    isVisible isPublic enableNotes isCancelled description
+    isVisible isPublic enableNotes isCancelled description disciplines
     registrationInfo { registrationOpen }
     eventInstanceTrainersByInstanceIdList: eventTrainersList { personId }
     targetCohortsList { cohortId }

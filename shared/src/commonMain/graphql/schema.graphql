@@ -5678,7 +5678,7 @@ type Event {
   capacity: Int
   capacityUnit: EventCapacityUnit!
   description: String
-  summary: String
+  summary: String @deprecated(reason: "true")
   enableNotes: Boolean
   filesLegacy: String
   seriesId: BigInt
@@ -5686,6 +5686,7 @@ type Event {
   coverImageId: BigInt
   seriesInfo: SeriesInfo
   registrationPeriod: DatetimeRange
+  disciplines: [TrainingDiscipline]!
 
   """Reads a single `File` that is related to this `Event`."""
   coverImage: File
@@ -5893,6 +5894,12 @@ type SeriesInfo {
   length: Int!
   since: Datetime!
   until: Datetime!
+}
+
+enum TrainingDiscipline {
+  STANDARD
+  LATIN
+  CONDITIONING
 }
 
 type Location {
@@ -6909,6 +6916,7 @@ type TenantTrainer {
   guestPayout45MinAmount: BigFloat
   currency: String
   isExternal: Boolean!
+  disciplines: [TrainingDiscipline]!
 
   """Reads a single `Person` that is related to this `TenantTrainer`."""
   person: Person
@@ -8793,6 +8801,7 @@ type PersonLastActivity {
   cardEntryAt: Datetime
   trainingAt: Datetime
   competitionOn: Date
+  lessonAt: Datetime
 
   """Reads a single `Person` that is related to this `PersonLastActivity`."""
   person: Person
@@ -11427,9 +11436,9 @@ type ScoreboardRecord {
   groupTotalScore: BigInt!
   eventTotalScore: BigInt!
   manualTotalScore: BigInt!
-  competitionTotalScore: BigInt!
   totalScore: BigInt!
   ranking: BigInt!
+  competitionTotalScore: BigInt!
 
   """Reads a single `Person` that is related to this `ScoreboardRecord`."""
   person: Person
@@ -11449,22 +11458,6 @@ type PaymentFacetsRecord {
   value: String
   count: Int
   label: String
-}
-
-type TrainerGroupAttendanceCompletion {
-  personId: BigInt!
-  totalEvents: Int!
-  filledEvents: Int!
-  partiallyFilledEvents: Int!
-  unfilledEvents: Int!
-  filledRatio: Float!
-  totalAttendances: Int!
-  pendingAttendances: Int!
-
-  """
-  Reads a single `Person` that is related to this `TrainerGroupAttendanceCompletion`.
-  """
-  person: Person
 }
 
 """
@@ -11495,6 +11488,29 @@ input EventSearchConditionInput {
   withBirthdays: Boolean
 }
 
+type EventTrainerSummaryRecord {
+  personId: BigInt
+  groupCount: Int
+  lessonCount: Int
+  attendance: TrainerGroupAttendanceCompletion
+}
+
+type TrainerGroupAttendanceCompletion {
+  personId: BigInt!
+  totalEvents: Int!
+  filledEvents: Int!
+  partiallyFilledEvents: Int!
+  unfilledEvents: Int!
+  filledRatio: Float!
+  totalAttendances: Int!
+  pendingAttendances: Int!
+
+  """
+  Reads a single `Person` that is related to this `TrainerGroupAttendanceCompletion`.
+  """
+  person: Person
+}
+
 type EventConflict {
   personId: BigInt!
   personName: String
@@ -11516,6 +11532,25 @@ type EventConflict {
 
   """Reads a single `Event` that is related to this `EventConflict`."""
   secondEvent: Event
+}
+
+type EventDailySummaryResult {
+  days: [EventDailyCount!]!
+  spans: [EventCalendarSpan!]!
+}
+
+type EventDailyCount {
+  day: Date!
+  eventType: String!
+  count: Int!
+}
+
+type EventCalendarSpan {
+  id: String!
+  name: String
+  eventType: String!
+  startDate: Date!
+  endDate: Date!
 }
 
 type CompetitionSuggestionsRecord {
@@ -13187,6 +13222,7 @@ input EventDetailsInputRecordInput {
   locationText: String
   capacity: Int
   capacityUnit: EventCapacityUnit
+  disciplines: [TrainingDiscipline]
   isVisible: Boolean
   isPublic: Boolean
   hasPublicDetails: Boolean
@@ -13749,12 +13785,56 @@ input TenantTrainerInput {
   guestPayout45MinAmount: BigFloat
   currency: String
   isExternal: Boolean
+  disciplines: [TrainingDiscipline]
 }
 
 """An input for mutations affecting `Price`"""
 input PriceInput {
   amount: BigFloat
   currency: String
+}
+
+"""The output of our create `Tenant` mutation."""
+type CreateTenantPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+
+  """The `Tenant` that was created by this mutation."""
+  tenant: Tenant
+}
+
+"""All input for the create `Tenant` mutation."""
+input CreateTenantInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+
+  """The `Tenant` to be created by this mutation."""
+  tenant: TenantInput!
+}
+
+"""An input for mutations affecting `Tenant`"""
+input TenantInput {
+  id: BigInt
+  name: String!
+  origins: [String]
+  czIco: String
+  czDic: String
+  address: AddressDomainInput
+  description: String
+  bankAccount: String
+  cstsId: Int
+  accentLight: [String]
+  accentDark: [String]
+  features: [TenantFeature]
+  enableRegistration: Boolean
+  lockEventsByDefault: Boolean
+  useTrainerInitials: Boolean
 }
 
 """The output of our create `MembershipApplication` mutation."""
@@ -14481,6 +14561,7 @@ input TenantTrainerPatch {
   guestPayout45MinAmount: BigFloat
   currency: String
   isExternal: Boolean
+  disciplines: [TrainingDiscipline]
 }
 
 """The output of our update `Tenant` mutation."""
@@ -14706,6 +14787,7 @@ input EventPatch {
   hasPublicDetails: Boolean
   coverImageId: BigInt
   registrationPeriod: DatetimeRangeInput
+  disciplines: [TrainingDiscipline]
 }
 
 """The output of our delete `EventSeries` mutation."""
@@ -15110,6 +15192,28 @@ type DeleteTenantTrainerPayload {
 
 """All input for the `deleteTenantTrainer` mutation."""
 input DeleteTenantTrainerInput {
+  """
+  An arbitrary string value with no semantic meaning. Will be included in the
+  payload verbatim. May be used to track mutations by the client.
+  """
+  clientMutationId: String
+  id: BigInt!
+}
+
+"""The output of our delete `Tenant` mutation."""
+type DeleteTenantPayload {
+  """
+  The exact same `clientMutationId` that was provided in the mutation input,
+  unchanged and unused. May be used by a client to track mutations.
+  """
+  clientMutationId: String
+
+  """The `Tenant` that was deleted by this mutation."""
+  tenant: Tenant
+}
+
+"""All input for the `deleteTenant` mutation."""
+input DeleteTenantInput {
   """
   An arbitrary string value with no semantic meaning. Will be included in the
   payload verbatim. May be used to track mutations by the client.
@@ -15529,16 +15633,6 @@ type Query {
     """Skip the first `n` values."""
     offset: Int
   ): [PaymentFacetsRecord!]
-  trainerGroupAttendanceCompletionList(
-    since: Datetime
-    until: Datetime
-
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Skip the first `n` values."""
-    offset: Int
-  ): [TrainerGroupAttendanceCompletion!]
   federationPersonCandidatesList(
     firstName: String
     lastName: String
@@ -15574,6 +15668,25 @@ type Query {
     """
     savedSearch: BigInt
   ): [EventFacetsRecord!]
+  eventTrainerSummaryList(
+    startRange: Datetime
+    endRange: Datetime
+    condition: EventSearchConditionInput
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Skip the first `n` values."""
+    offset: Int
+
+    """Apply calendar selectors in addition to the native condition."""
+    calendarFilter: CalendarFilterInput
+
+    """
+    Apply one of your saved searches within the current tenant, replacing calendarFilter.
+    """
+    savedSearch: BigInt
+  ): [EventTrainerSummaryRecord!]
   eventConflictsList(
     startRange: Datetime
     endRange: Datetime
@@ -15593,6 +15706,21 @@ type Query {
     """
     savedSearch: BigInt
   ): [EventConflict!]
+  eventDailySummary(
+    startRange: Datetime
+    endRange: Datetime
+    condition: EventSearchConditionInput
+    summaryTimezone: String
+    attendedOnly: Boolean
+
+    """Apply calendar selectors in addition to the native condition."""
+    calendarFilter: CalendarFilterInput
+
+    """
+    Apply one of your saved searches within the current tenant, replacing calendarFilter.
+    """
+    savedSearch: BigInt
+  ): EventDailySummaryResult
   getCurrentTenant: Tenant
   competitionSuggestionsList(
     eventIds: [BigInt]
@@ -16958,6 +17086,14 @@ type Mutation {
     input: CreateTenantTrainerInput!
   ): CreateTenantTrainerPayload
 
+  """Creates a single `Tenant`."""
+  createTenant(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: CreateTenantInput!
+  ): CreateTenantPayload
+
   """Creates a single `MembershipApplication`."""
   createMembershipApplication(
     """
@@ -17257,6 +17393,14 @@ type Mutation {
     """
     input: DeleteTenantTrainerInput!
   ): DeleteTenantTrainerPayload
+
+  """Deletes a single `Tenant` using a unique key."""
+  deleteTenant(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: DeleteTenantInput!
+  ): DeleteTenantPayload
 
   """Deletes a single `MembershipApplication` using a unique key."""
   deleteMembershipApplication(

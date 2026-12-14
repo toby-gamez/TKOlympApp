@@ -8,6 +8,8 @@ query FederationHighlights($since: Date, $until: Date, $personIds: [BigInt!], $m
         nodes {
             ranking
             rankingTo
+            pointGain
+            isFinal
             competitor {
                 id
                 name

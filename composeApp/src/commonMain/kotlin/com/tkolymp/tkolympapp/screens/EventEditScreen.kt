@@ -14,6 +14,7 @@ import com.tkolymp.tkolympapp.components.PlatformTopBar
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonForm
 import com.tkolymp.tkolympapp.components.cardLineBorder
 import com.tkolymp.tkolympapp.components.surfaceCardColors
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -125,6 +126,7 @@ fun EventEditScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = padding.calculateTopPadding(), bottom = bottomPadding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -151,6 +153,16 @@ fun EventEditScreen(
                                 selected = draft.type == type,
                                 onClick = { viewModel.updateDraft { it.copy(type = type) } },
                                 label = { Text(type.label()) },
+                            )
+                        }
+                    }
+                    Text(AppStrings.current.events.disciplineLabel, style = MaterialTheme.typography.titleSmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("STANDARD", "LATIN", "CONDITIONING").forEach { d ->
+                            FilterChip(
+                                selected = d in draft.disciplines,
+                                onClick = { viewModel.updateDraft { it.copy(disciplines = if (d in it.disciplines) it.disciplines - d else it.disciplines + d) } },
+                                label = { Text(com.tkolymp.shared.event.disciplineLabel(d)) },
                             )
                         }
                     }

@@ -1,0 +1,16 @@
+query EventTrainerSummary($startRange: Datetime, $endRange: Datetime, $calendarFilter: CalendarFilterInput) {
+    eventTrainerSummaryList(startRange: $startRange, endRange: $endRange, calendarFilter: $calendarFilter) {
+        personId
+        groupCount
+        lessonCount
+        attendance {
+            totalEvents
+            filledEvents
+            partiallyFilledEvents
+            unfilledEvents
+            filledRatio
+            totalAttendances
+            pendingAttendances
+        }
+    }
+}

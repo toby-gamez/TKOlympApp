@@ -4,6 +4,9 @@ import com.tkolymp.tkolympapp.components.platform.MenuItem
 import com.tkolymp.tkolympapp.components.platform.PlatformDropdownMenu
 import com.tkolymp.tkolympapp.components.platform.PlatformMenuButton
 import com.tkolymp.tkolympapp.components.PlatformTopBar
+import com.tkolymp.tkolympapp.components.BarAction
+import androidx.compose.material.icons.outlined.EditCalendar
+import androidx.compose.material.icons.outlined.Info
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonList
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonRows
 import com.tkolymp.tkolympapp.components.AppTopBar
@@ -37,6 +40,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -69,6 +73,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tkolymp.shared.competitivedata.DanceFederation
 import com.tkolymp.shared.competitivedata.FederationHighlight
+import com.tkolymp.tkolympapp.components.InfoPill
+import com.tkolymp.tkolympapp.components.successColor
+import com.tkolymp.tkolympapp.components.successContainerColor
 import com.tkolymp.shared.competitivedata.HighlightKind
 import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.shared.viewmodels.DanceOrganizationsViewModel
@@ -83,6 +90,8 @@ fun DanceOrganizationsScreen(
     onBack: () -> Unit = {},
     onOpenOrganization: (code: String) -> Unit = {},
     onOpenFederationEvent: (id: Long) -> Unit = {},
+    onOpenPlan: () -> Unit = {},
+    onOpenDanceInfo: () -> Unit = {},
     bottomPadding: Dp = 0.dp
 ) {
     val viewModel = viewModel { DanceOrganizationsViewModel() }
@@ -95,7 +104,11 @@ fun DanceOrganizationsScreen(
 
     Scaffold(
         topBar = {
-            PlatformTopBar(title = AppStrings.current.danceOrg.title, subtitle = AppStrings.current.danceOrg.dataTitle, onBack = onBack)
+            PlatformTopBar(
+                title = AppStrings.current.danceOrg.title,
+                subtitle = AppStrings.current.danceOrg.dataTitle,
+                onBack = onBack
+            )
         }
     ) { padding ->
         SwipeToReload(
@@ -130,6 +143,15 @@ fun DanceOrganizationsScreen(
                                 if (i > 0) RowDivider()
                                 FederationRow(f, onClick = { onOpenOrganization(f.code) })
                             }
+                        }
+                    }
+                    item(key = "shortcuts") {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = Spacing.default, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            ShortcutBox(Icons.Outlined.EditCalendar, AppStrings.current.competitionPlan.title, onOpenPlan, Modifier.weight(1f))
+                            ShortcutBox(Icons.Outlined.Info, AppStrings.current.danceInfo.title, onOpenDanceInfo, Modifier.weight(1f))
                         }
                     }
                     clubResultsItems(clubState, clubVm, onOpenFederationEvent)
@@ -286,6 +308,10 @@ private fun HighlightRow(highlight: FederationHighlight, byCompetitor: Boolean, 
             val sub = if (byCompetitor) formatIsoDate(highlight.startDate) else highlight.competitorName
             if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
         }
+        val points = highlight.pointGain?.toDoubleOrNull()?.takeIf { it > 0 }
+            ?.let { "+${it.toString().removeSuffix(".0")}${AppStrings.current.competition.pointsSuffix}" }
+        val pillText = listOfNotNull(points, "F".takeIf { highlight.isFinal }).joinToString(" ")
+        if (pillText.isNotEmpty()) InfoPill(pillText, successContainerColor(), successColor())
         if (clickable) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -339,5 +365,25 @@ private fun FederationRow(federation: DanceFederation, onClick: () -> Unit, modi
             Text(AppStrings.current.danceOrg.dataTitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Square-ish clickable tile; two of them sit side by side under the federation list. */
+@Composable
+private fun ShortcutBox(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    ScheduleCard(modifier) {
+        Column(
+            Modifier.fillMaxWidth().heightIn(min = 96.dp).clickable(role = Role.Button, onClick = onClick).padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Text(
+                label,
+                modifier = Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+        }
     }
 }

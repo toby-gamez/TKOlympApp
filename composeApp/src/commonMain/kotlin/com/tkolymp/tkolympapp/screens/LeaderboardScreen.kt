@@ -75,6 +75,7 @@ import com.tkolymp.tkolympapp.components.BarAction
 import com.tkolymp.tkolympapp.components.platform.DialogAction
 import com.tkolymp.tkolympapp.components.platform.PlatformAlertDialog
 import com.tkolymp.tkolympapp.components.ErrorState
+import com.tkolymp.shared.utils.withImageWidth
 import com.tkolymp.tkolympapp.components.InitialsAvatar
 import com.tkolymp.tkolympapp.components.QuickChip
 import com.tkolymp.tkolympapp.components.cardLineBorder
@@ -245,6 +246,7 @@ private fun LeaderboardList(
                             val item = displayed[i]
                             PodiumColumn(
                                 name = nameOf(item),
+                                imageUrl = item.imageUrl,
                                 place = i + 1,
                                 rank = item.ranking ?: (i + 1),
                                 points = formatScore(item.totalScore),
@@ -316,7 +318,7 @@ private fun LeaderboardRow(
             horizontalArrangement = Arrangement.spacedBy(Spacing.medium)
         ) {
             Text("$rank.", modifier = Modifier.widthIn(min = Spacing.xl + Spacing.xs), maxLines = 1, softWrap = false, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            InitialsAvatar(name = name, size = 34.dp, fontSize = 12.sp)
+            InitialsAvatar(name = name, size = 34.dp, fontSize = 12.sp, imageUrl = withImageWidth(entry.imageUrl, 96))
             Column(modifier = Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val split = remember(entry) { com.tkolymp.shared.viewmodels.LeaderboardLogic.breakdown(entry) }
@@ -350,7 +352,7 @@ private fun LeaderboardPersonSheet(
         verticalArrangement = Arrangement.spacedBy(Spacing.default)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.default)) {
-            InitialsAvatar(name = name, size = 56.dp, fontSize = 18.sp)
+            InitialsAvatar(name = name, size = 56.dp, fontSize = 18.sp, imageUrl = withImageWidth(detail.entry.imageUrl, 160))
             Column(modifier = Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
@@ -452,7 +454,7 @@ private fun formatScore(v: Double?): String {
 
 /** One step of the podium: ringed avatar, name and a block whose height reflects the position; [rank] is the real (possibly filtered-out-of) ranking shown. */
 @Composable
-private fun PodiumColumn(name: String, place: Int, rank: Int, points: String, onClick: (() -> Unit)? = null, modifier: Modifier = Modifier) {
+private fun PodiumColumn(name: String, imageUrl: String?, place: Int, rank: Int, points: String, onClick: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     val first = place == 1
     val avatarSize = if (first) 72.dp else 58.dp
     val blockHeight = when (place) { 1 -> 96.dp; 2 -> 72.dp; else -> 56.dp }
@@ -465,7 +467,7 @@ private fun PodiumColumn(name: String, place: Int, rank: Int, points: String, on
             modifier = Modifier.size(avatarSize).border(3.dp, if (first) BrandLightPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f), CircleShape).padding(5.dp),
             contentAlignment = Alignment.Center
         ) {
-            InitialsAvatar(name = name, size = avatarSize - 10.dp, fontSize = 16.sp)
+            InitialsAvatar(name = name, size = avatarSize - 10.dp, fontSize = 16.sp, imageUrl = withImageWidth(imageUrl, 160))
         }
         Text(name, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Column(

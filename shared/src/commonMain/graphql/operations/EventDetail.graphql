@@ -2,6 +2,7 @@ query EventDetail($id: BigInt!) {
     eventInstance: event(id: $id) {
         id
         type
+        disciplines
         name
         description
         coverImage { url }

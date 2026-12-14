@@ -116,6 +116,7 @@ import com.tkolymp.tkolympapp.components.SuggestionChip
 import androidx.compose.material3.Text
 import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.TopAppBar
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -416,7 +417,7 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
                                         androidx.compose.ui.text.AnnotatedString(locationName ?: "—"),
                                         onClick = locationName?.let { name -> { openMaps(uriHandler, name) } }
                                     ))
-                                    val displayType = translateEventType(state.eventType)
+                                    val displayType = typeWithDisciplines(translateEventType(state.eventType), state.disciplines)
                                     add(DetailInfoRow(Icons.Default.Category, AppStrings.current.calendarView.typeSection, androidx.compose.ui.text.AnnotatedString(displayType?.takeIf { it.isNotBlank() } ?: "—")))
                                     val trainerNames = state.trainers.mapNotNull { trainerEl ->
                                         val trainer = trainerEl.asJsonObjectOrNull() ?: return@mapNotNull null
@@ -477,8 +478,11 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 } else {
+                                    // A camp can have hundreds of participants, each with an avatar. Composing them all in the
+                                    // first frame stalled the push animation, so they are added in batches over the next frames.
+                                    val shownParticipants = rememberProgressiveCount(participants.size)
                                     ScheduleCard(Modifier.padding(horizontal = Spacing.default)) {
-                                        participants.forEachIndexed { i, item ->
+                                        participants.take(shownParticipants).forEachIndexed { i, item ->
                                             if (i > 0) RowDivider()
                                             ParticipantRowView(item, onOpenPerson, onOpenCouple)
                                         }
@@ -700,6 +704,19 @@ private fun ParticipantRowView(item: ParticipantItem, onOpenPerson: ((String) ->
     }
 }
 
+/** How many of [total] rows to compose: [first] at once, then [batch] more per frame until all are shown. */
+@Composable
+private fun rememberProgressiveCount(total: Int, first: Int = 30, batch: Int = 30): Int {
+    var shown by remember { mutableIntStateOf(first) }
+    LaunchedEffect(total) {
+        while (shown < total) {
+            withFrameNanos { }
+            shown += batch
+        }
+    }
+    return minOf(shown, total)
+}
+
 @Composable
 private fun DetailSectionLabel(text: String, trailing: String? = null) {
     Row(
@@ -748,7 +765,7 @@ private fun EventHeader(
     val startDate = parseToLocal(start)?.date
     val multiDay = startDate != null && parseToLocal(end)?.date?.let { it != startDate } == true
     val isCamp = multiDay || state.eventType.equals("camp", ignoreCase = true)
-    val typeLabel = translateEventType(state.eventType)?.takeIf { it.isNotBlank() }
+    val typeLabel = typeWithDisciplines(translateEventType(state.eventType), state.disciplines)?.takeIf { it.isNotBlank() }
     val whenLabel = if (isCamp) {
         campWhenLabel(com.tkolymp.shared.event.EventInstance(id = 0, isCancelled = false, since = start, until = end), today)
     } else startDate?.let {
@@ -898,4 +915,14 @@ private fun EventHeaderPreviewLight() {
 @Composable
 private fun EventHeaderPreviewDark() {
     com.tkolymp.tkolympapp.ui.theme.AppTheme(darkTheme = true) { EventHeaderPreviewContent() }
+}
+
+/** "lekce latina": the event type followed by its disciplines, lowercased like the type itself. */
+private fun typeWithDisciplines(type: String?, disciplines: List<String>): String? {
+    val names = disciplines.map { com.tkolymp.shared.event.disciplineLabel(it).lowercase() }
+    return when {
+        names.isEmpty() -> type
+        type.isNullOrBlank() -> names.joinToString(", ")
+        else -> "$type ${names.joinToString(", ")}"
+    }
 }

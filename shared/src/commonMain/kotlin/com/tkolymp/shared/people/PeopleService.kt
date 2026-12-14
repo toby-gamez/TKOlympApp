@@ -227,7 +227,8 @@ data class ScoreboardEntry(
     val groupTotalScore: Double? = null,
     val eventTotalScore: Double? = null,
     val manualTotalScore: Double? = null,
-    val competitionTotalScore: Double? = null
+    val competitionTotalScore: Double? = null,
+    val imageUrl: String? = null
 )
 
 class PeopleService(private val client: IGraphQlClient = ServiceLocator.graphQlClient,
@@ -247,6 +248,33 @@ class PeopleService(private val client: IGraphQlClient = ServiceLocator.graphQlC
         val first = personObj?.get("firstName")?.jsonPrimitive?.contentOrNull
         val last = personObj?.get("lastName")?.jsonPrimitive?.contentOrNull
         return if (first == null && last == null) null else PersonName(first, last)
+    }
+
+    /**
+     * When the person last had a lesson, as an ISO datetime, or null when unknown. Not every account may read
+     * activity, and the screen works without it, so any failure is treated as "unknown".
+     */
+    suspend fun fetchPersonLastLessonAt(personId: String): String? {
+        val idVar = personId.toLongOrNull()?.let { JsonPrimitive(it) } ?: JsonPrimitive(personId)
+        val el: JsonElement = try { client.post(GraphQlOperations.PersonLastActivity, buildJsonObject { put("id", idVar) }) }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { return null }
+        return (((el as? JsonObject)?.get("data") as? JsonObject)?.get("person") as? JsonObject)
+            ?.get("lastActivity")?.let { it as? JsonObject }
+            ?.get("lessonAt")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+    }
+
+    suspend fun fetchPersonAttendedEvents(personId: String): List<AttendedEvent> {
+        val idVar = personId.toLongOrNull()?.let { JsonPrimitive(it) } ?: JsonPrimitive(personId)
+        val el: JsonElement = try { client.post(GraphQlOperations.PersonAttendedEvents, buildJsonObject { put("id", idVar) }) }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { return emptyList() }
+        return parseAttendedEvents(el, personId)
+    }
+
+    suspend fun fetchCoupleAttendedEvents(coupleId: String): List<AttendedEvent> {
+        val idVar = coupleId.toLongOrNull()?.let { JsonPrimitive(it) } ?: JsonPrimitive(coupleId)
+        val el: JsonElement = try { client.post(GraphQlOperations.CoupleAttendedEvents, buildJsonObject { put("id", idVar) }) }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { return emptyList() }
+        return parseAttendedEvents(el, root = "couple")
     }
 
     suspend fun fetchPersonDisplayName(personId: String, markMe: Boolean = false): String? {
@@ -607,7 +635,7 @@ class PeopleService(private val client: IGraphQlClient = ServiceLocator.graphQlC
                 val personObj = obj.get("person") as? JsonObject
                 val first = personObj?.get("firstName")?.jsonPrimitive?.contentOrNull
                 val last = personObj?.get("lastName")?.jsonPrimitive?.contentOrNull
-                ScoreboardEntry(ranking, personId, first, last, total, lesson, group, event, manual, competition)
+                ScoreboardEntry(ranking, personId, first, last, total, lesson, group, event, manual, competition, personObj.fileUrl())
             }
             try { cache.put(cacheKey, res, ttl = 15.minutes) } catch (e: CancellationException) { throw e } catch (_: Exception) {}
             return res

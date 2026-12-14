@@ -1,0 +1,28 @@
+query PlanSztsProfile($id: BigInt!) {
+    person(id: $id) {
+        id
+        name
+        gender
+        federationCategoryProgresses(first: 100) {
+            nodes {
+                competitor {
+                    id
+                    federation
+                    competitorType
+                    name
+                    ageGroup
+                    active
+                    ageGroupDetails {
+                        allowedToDanceIn
+                    }
+                }
+                category {
+                    series
+                    discipline
+                    class
+                    competitorType
+                }
+            }
+        }
+    }
+}

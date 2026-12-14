@@ -64,8 +64,12 @@ internal object OfflineAvatarStore {
             synchronized(this@OfflineAvatarStore) {
                 if (tmp.length() == 0L) { tmp.delete(); return@withContext }
                 val target = File(context.filesDir, IMAGE_FILE)
-                target.delete()
-                if (!tmp.renameTo(target)) { tmp.delete(); return@withContext }
+                // Atomic replace, no delete first: the avatar is usually being read from this very
+                // file at startup, and a missing file there makes the image fail until recomposed.
+                try {
+                    java.nio.file.Files.move(tmp.toPath(), target.toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+                } catch (_: Exception) { tmp.delete(); return@withContext }
                 File(context.filesDir, URL_FILE).writeText(full)
                 savedBase = full
                 loaded = true

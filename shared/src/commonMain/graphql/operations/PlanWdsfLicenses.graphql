@@ -1,0 +1,16 @@
+query PlanWdsfLicenses($id: BigInt!) {
+    person(id: $id) {
+        id
+        federationPeople(first: 5, condition: { federation: "wdsf" }) {
+            nodes {
+                licenses(first: 50, condition: { kind: ATHLETE }) {
+                    nodes {
+                        discipline
+                        status
+                        validUntil
+                    }
+                }
+            }
+        }
+    }
+}

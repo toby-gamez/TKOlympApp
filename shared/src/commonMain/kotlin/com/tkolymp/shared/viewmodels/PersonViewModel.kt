@@ -22,6 +22,10 @@ import com.tkolymp.shared.language.AppStrings
 data class PersonState(
     val personId: String? = null,
     val person: Any? = null,
+    /** ISO datetime of the person's last lesson; null when unknown or not readable. */
+    val lastLessonAt: String? = null,
+    /** Trainings the person attended, newest first. */
+    val attendedEvents: List<com.tkolymp.shared.people.AttendedEvent> = emptyList(),
     override val isLoading: Boolean = false,
     override val error: AppError? = null
 ) : ViewModelState
@@ -38,7 +42,11 @@ class PersonViewModel(
             val p = try { peopleService.fetchPerson(personId) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
 
             if (p != null) {
-                _state.value = _state.value.copy(person = p, isLoading = false)
+                _state.value = _state.value.copy(person = p, isLoading = false, lastLessonAt = null, attendedEvents = emptyList())
+                val lessonAt = try { peopleService.fetchPersonLastLessonAt(personId) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+                if (_state.value.personId == personId) _state.value = _state.value.copy(lastLessonAt = lessonAt)
+                val attended = try { peopleService.fetchPersonAttendedEvents(personId) } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() }
+                if (_state.value.personId == personId) _state.value = _state.value.copy(attendedEvents = attended)
                 return
             }
 

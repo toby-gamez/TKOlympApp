@@ -13,4 +13,6 @@ interface ICompetitiveDataService {
     /** Results and entries of every discipline of an event in one request, keyed by competition id. Throws on failure. */
     suspend fun getEventResults(eventId: Long): Map<Long, FederationCompetitionResults>
     suspend fun getCompetitionResults(competitionId: Long): FederationCompetitionResults?
+    /** Rounds, dances and per-judge marks of one competition. Loaded on demand; null when the competition is unknown. */
+    suspend fun getCompetitionRounds(competitionId: Long): CompetitionRounds?
 }

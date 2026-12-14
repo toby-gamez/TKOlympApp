@@ -87,6 +87,7 @@ class FakeCompetitiveDataService(
     override suspend fun getClubResults(kind: com.tkolymp.shared.competitivedata.HighlightKind, year: Int?) = com.tkolymp.shared.competitivedata.ClubResults(emptyList(), null, null)
     override suspend fun getEventResults(eventId: Long) = emptyMap<Long, com.tkolymp.shared.competitivedata.FederationCompetitionResults>()
     override suspend fun getCompetitionResults(competitionId: Long): com.tkolymp.shared.competitivedata.FederationCompetitionResults? = null
+    override suspend fun getCompetitionRounds(competitionId: Long): com.tkolymp.shared.competitivedata.CompetitionRounds? = null
 }
 
 class FakeNetworkMonitor(private val connected: Boolean = true) : NetworkMonitor {

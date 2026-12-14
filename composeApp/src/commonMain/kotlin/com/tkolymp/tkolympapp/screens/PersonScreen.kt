@@ -7,6 +7,10 @@ import androidx.compose.ui.text.font.FontWeight
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonProfile
 import com.tkolymp.tkolympapp.components.RowDivider
 import com.tkolymp.tkolympapp.components.ScheduleCard
+import com.tkolymp.tkolympapp.components.AttendedTrainingsSection
+import com.tkolymp.tkolympapp.components.ScheduleRow
+import com.tkolymp.tkolympapp.components.ScheduleTag
+import com.tkolymp.shared.utils.formatTimes
 import com.tkolymp.tkolympapp.components.SectionLabel
 import com.tkolymp.tkolympapp.ui.theme.Spacing
 import com.tkolymp.tkolympapp.components.cardLineBorder
@@ -70,6 +74,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.shared.people.PersonDetails
 import com.tkolymp.shared.utils.currentAge
+import com.tkolymp.shared.utils.formatFullCalendarDate
 import com.tkolymp.shared.utils.formatShortDate
 import com.tkolymp.shared.utils.parseToLocal
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -99,7 +104,7 @@ import com.tkolymp.tkolympapp.util.ISO_DATE_PREFIX_REGEX
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PersonScreen(personId: String, onBack: () -> Unit = {}, onOpenCouple: (String) -> Unit = {}, onOpenAchievements: (String) -> Unit = {}, onOpenCohort: ((String) -> Unit)? = null, onOpenFederationEvent: (String) -> Unit = {}) {
+fun PersonScreen(personId: String, onBack: () -> Unit = {}, onOpenCouple: (String) -> Unit = {}, onOpenPerson: (String) -> Unit = {}, onOpenAchievements: (String) -> Unit = {}, onOpenCohort: ((String) -> Unit)? = null, onOpenFederationEvent: (String) -> Unit = {}, onOpenEvent: (String) -> Unit = {}) {
     val viewModel = viewModel { PersonViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -169,7 +174,7 @@ fun PersonScreen(personId: String, onBack: () -> Unit = {}, onOpenCouple: (Strin
                             Column {
                                 couples.forEachIndexed { i, cp ->
                                     if (i > 0) RowDivider()
-                                    CoupleRow(cp, onClick = cp.id?.let { cid -> { onOpenCouple(cid) } })
+                                    CoupleRow(cp, onClick = cp.id?.let { cid -> { onOpenCouple(cid) } }, onOpenPerson = onOpenPerson)
                                 }
                             }
                         }
@@ -197,6 +202,12 @@ fun PersonScreen(personId: String, onBack: () -> Unit = {}, onOpenCouple: (Strin
                         ProfileValueRow(AppStrings.current.profile.birthDate, "$bdText$ageText")
                         RowDivider()
                         ProfileValueRow(AppStrings.current.profile.gender, genderLabel)
+                        state.lastLessonAt?.let { iso ->
+                            parseToLocal(iso)?.date?.let { d ->
+                                RowDivider()
+                                ProfileValueRow(AppStrings.current.events.lastLessonLabel, formatFullCalendarDate(d, AppStrings.currentLanguage.code, true))
+                            }
+                        }
                     }
                 }
             }
@@ -275,13 +286,50 @@ fun PersonScreen(personId: String, onBack: () -> Unit = {}, onOpenCouple: (Strin
                 }
             }
 
+            // Attended trainings (3 shown, more on demand)
+            if (state.attendedEvents.isNotEmpty()) {
+                StaggeredItem(index = 6, visible = cardsVisible, baseDelayMs = 50) {
+                    var visibleCount by remember(state.personId) { mutableStateOf(3) }
+                    val shown = state.attendedEvents.take(visibleCount)
+                    Column {
+                        SectionLabel(AppStrings.current.events.attendedTrainings, horizontalPadding = 0.dp)
+                        ScheduleCard {
+                            shown.forEachIndexed { i, ev ->
+                                if (i > 0) RowDivider()
+                                val dateText = parseToLocal(ev.since)?.date?.let { formatFullCalendarDate(it, AppStrings.currentLanguage.code, true) }
+                                ScheduleRow(
+                                    time = formatTimes(ev.since, null),
+                                    mark = if (ev.type.equals("lesson", ignoreCase = true) || ev.cohortColor == null) MaterialTheme.colorScheme.primary
+                                        else try { parseColorOrDefault(ev.cohortColor) } catch (_: Exception) { MaterialTheme.colorScheme.primary },
+                                    title = ev.name?.takeIf { it.isNotBlank() }
+                                        ?: ev.attendees?.let { "${AppStrings.current.events.lessonWithPrefix}: $it" }
+                                        ?: "-",
+                                    subtitle = listOfNotNull(dateText, ev.trainer, ev.place).joinToString(" · ").ifBlank { null },
+                                    tag = ScheduleTag.None,
+                                    onClick = { onOpenEvent(ev.eventId) }
+                                )
+                            }
+                            if (visibleCount < state.attendedEvents.size) {
+                                RowDivider()
+                                Text(
+                                    AppStrings.current.events.showMoreTrainings,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.fillMaxWidth().clickable { visibleCount += 10 }.padding(horizontal = 14.dp, vertical = 14.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // ČSTS Progress
             if (cstsProgressList.isNotEmpty()) {
                 StaggeredItem(index = 4, visible = cardsVisible, baseDelayMs = 50) {
+                    Column {
+                    SectionLabel(AppStrings.current.competition.cstsProgress, horizontalPadding = 0.dp)
                     Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), shape = RoundedCornerShape(16.dp), colors = surfaceCardColors(), border = cardLineBorder()) {
                         Column(modifier = Modifier.padding(12.dp)) {
-                            Text(AppStrings.current.competition.cstsProgress, style = MaterialTheme.typography.labelLarge)
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                             val byCompetitor = cstsProgressList.groupBy { it.competitorName?.takeIf { n -> n.isNotBlank() } ?: "" }
                             byCompetitor.entries.forEachIndexed { idx, (competitorName, entries) ->
                                 if (idx > 0) {
@@ -290,16 +338,7 @@ fun PersonScreen(personId: String, onBack: () -> Unit = {}, onOpenCouple: (Strin
                                     Spacer(modifier = Modifier.height(8.dp))
                                 }
                                 if (competitorName.isNotBlank()) {
-                                    val coupleNames = competitorName.split(" - ", limit = 2).map { it.trim() }.takeIf { it.size == 2 }
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        if (coupleNames != null) {
-                                            CoupleAvatar(womanName = coupleNames[0], manName = coupleNames[1], size = 24.dp)
-                                        } else {
-                                            InitialsAvatar(name = competitorName, size = 24.dp)
-                                        }
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(competitorName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                    }
+                                    CompetitorHeader(competitorName, p.allCouplesList, onOpenCouple, onOpenPerson)
                                     Spacer(modifier = Modifier.height(6.dp))
                                 }
                                 entries.forEach { entry ->
@@ -360,6 +399,7 @@ fun PersonScreen(personId: String, onBack: () -> Unit = {}, onOpenCouple: (Strin
                                 }
                             }
                         }
+                    }
                     }
                 }
             }
@@ -422,7 +462,7 @@ internal fun formatDateStringSmall(raw: String?): String? {
 
 /** One couple of a person: pair avatar, names, period and an active/past pill; opens the couple screen. */
 @Composable
-private fun CoupleRow(couple: CouplePeriod, onClick: (() -> Unit)?) {
+private fun CoupleRow(couple: CouplePeriod, onClick: (() -> Unit)?, onOpenPerson: ((String) -> Unit)? = null) {
     val strings = AppStrings.current.profile
     fun name(m: CoupleMember?) = listOfNotNull(m?.firstName, m?.lastName).joinToString(" ").takeIf { it.isNotBlank() }
     val manName = name(couple.man)
@@ -445,7 +485,9 @@ private fun CoupleRow(couple: CouplePeriod, onClick: (() -> Unit)?) {
     ) {
         CoupleAvatar(
             womanName = womanName, manName = manName, size = 36.dp, fontSize = 13.sp,
-            womanImageUrl = withImageWidth(couple.woman?.imageUrl, 96), manImageUrl = withImageWidth(couple.man?.imageUrl, 96)
+            womanImageUrl = withImageWidth(couple.woman?.imageUrl, 96), manImageUrl = withImageWidth(couple.man?.imageUrl, 96),
+            onWomanClick = couple.womanId?.let { id -> onOpenPerson?.let { open -> { open(id) } } },
+            onManClick = couple.manId?.let { id -> onOpenPerson?.let { open -> { open(id) } } }
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)

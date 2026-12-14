@@ -1,0 +1,33 @@
+query PlanSztsCompetitions($since: Date!, $until: Date!, $first: Int, $offset: Int) {
+    competitions(
+        first: $first
+        offset: $offset
+        orderBy: START_DATE_ASC
+        condition: { federation: "szts", date: { since: $since, until: $until } }
+    ) {
+        nodes {
+            id
+            federation
+            startDate
+            checkInEnd
+            competitionType
+            status
+            category {
+                name
+                series
+                discipline
+                class
+                competitorType
+                ageGroup
+                genderGroup
+            }
+            event {
+                id
+                name
+                city
+                location
+                status
+            }
+        }
+    }
+}
