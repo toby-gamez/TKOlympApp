@@ -7,6 +7,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonProfile
 import com.tkolymp.tkolympapp.components.RowDivider
 import com.tkolymp.tkolympapp.components.ScheduleCard
+import com.tkolymp.tkolympapp.components.AttendedTrainingsSection
 import com.tkolymp.tkolympapp.components.ScheduleRow
 import com.tkolymp.tkolympapp.components.ScheduleTag
 import com.tkolymp.shared.utils.formatTimes

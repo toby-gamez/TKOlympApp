@@ -8,7 +8,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
-/** A training/event the person attended (registration with ATTENDED status). */
+/** A training/event the person or couple attended (registration with ATTENDED status). */
 @Immutable
 data class AttendedEvent(
     val eventId: String,

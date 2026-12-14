@@ -1,0 +1,10 @@
+query CoupleAttendedEvents($id: BigInt!) {
+  couple(id: $id) {
+    eventRegistrations(first: 200, condition: { status: ATTENDED }) {
+      nodes {
+        id
+        event { id name type since until isCancelled locationText targetCohortsList { cohort { colorRgb } } trainersList: eventTrainersList { person { name } } }
+      }
+    }
+  }
+}
