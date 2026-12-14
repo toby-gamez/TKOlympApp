@@ -97,23 +97,39 @@ class UserService(private val client: com.tkolymp.shared.network.IGraphQlClient 
         val activePersonRevision: StateFlow<Int> = _activePersonRevision
     }
 
-    /** Makes [personId] the active person. Returns false if it isn't linked to this account. */
+    /**
+     * Makes [personId] the active person. Returns false if it isn't linked to this account, or if the new
+     * person's details couldn't be loaded — in that case the previous person stays active, untouched.
+     */
     suspend fun switchPerson(personId: String): Boolean {
         if (getLinkedPersons().none { it.id == personId }) return false
         if (storage.getPersonId() == personId) return true
-        mutex.withLock {
+        val switched = mutex.withLock {
+            val prevId = storage.getPersonId()
+            val prevDetails = storage.getPersonDetailsJson()
+            val prevCsts = storage.getCstsId()
+            val prevCouples = storage.getCoupleIds()
             storage.savePersonId(personId)
             // Drop everything derived from the previous person before anything can read it.
             storage.saveCoupleIds(emptyList())
             storage.savePersonDetailsJson("")
             storage.saveCstsId("")
+            if (fetchAndStorePersonDetails(personId) == null) {
+                if (prevId != null) storage.savePersonId(prevId)
+                storage.savePersonDetailsJson(prevDetails ?: "")
+                storage.saveCstsId(prevCsts ?: "")
+                storage.saveCoupleIds(prevCouples)
+                return@withLock false
+            }
             try { ServiceLocator.cacheService.clear() } catch (e: CancellationException) { throw e } catch (_: Exception) {}
-            fetchAndStorePersonDetails(personId)
+            // Offline snapshots belong to the previous person; the UI re-downloads right after the switch.
+            try { ServiceLocator.offlineDataStorage.deleteByPrefix("") } catch (e: CancellationException) { throw e } catch (_: Exception) {}
             fetchAndStoreActiveCouples()
             com.tkolymp.shared.viewmodels.OtherViewModel.clearCache()
+            true
         }
-        _activePersonRevision.value += 1
-        return true
+        if (switched) _activePersonRevision.value += 1
+        return switched
     }
 
     suspend fun fetchAndStoreCurrentUser(versionId: String): JsonObject? {

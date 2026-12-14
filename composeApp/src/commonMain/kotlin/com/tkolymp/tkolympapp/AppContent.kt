@@ -634,6 +634,7 @@ fun AppNavHost(
                     onOpenFederationEvent = { id -> navController.navigate("federationEvent/$id") },
                     onNavigateTimeline = { isTimelineView = true },
                     onCreateEvent = { navController.navigate("event_edit") },
+                    onOpenConflicts = { navController.navigate("event_conflicts") },
                     bottomPadding = bottomPadding
                 )
             }

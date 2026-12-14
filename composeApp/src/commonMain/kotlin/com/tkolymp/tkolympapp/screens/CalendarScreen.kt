@@ -24,6 +24,7 @@ import com.tkolymp.tkolympapp.components.SheetPrimaryButton
 import com.tkolymp.tkolympapp.components.SheetSectionLabel
 import com.tkolymp.tkolympapp.components.SheetSwitchRow
 import androidx.compose.material.icons.filled.Today
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.FilterAltOff
@@ -110,7 +111,9 @@ import com.tkolymp.tkolympapp.components.HorizontalDivider
 import com.tkolymp.tkolympapp.components.Icon
 import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
+import com.tkolymp.tkolympapp.components.FloatingActionButton
 import com.tkolymp.tkolympapp.components.Scaffold
+import com.tkolymp.tkolympapp.components.rememberContentManagementViewModel
 import androidx.compose.material3.Text
 import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.TopAppBar
@@ -208,8 +211,11 @@ fun CalendarScreen(
     onBack: (() -> Unit)? = null,
     onCreatePersonalEvent: (() -> Unit)? = null,
     onCreateEvent: (() -> Unit)? = null,
+    onOpenConflicts: (() -> Unit)? = null,
     bottomPadding: Dp = 0.dp
 ) {
+    val management by rememberContentManagementViewModel().state.collectAsStateWithLifecycle()
+    val isTrainer = management.permissions.isTrainer
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var localWeekOffset by rememberSaveable { mutableIntStateOf(weekOffset) }
     val tabs = listOf(AppStrings.current.people.mine, AppStrings.current.commonActions.all)
@@ -364,6 +370,16 @@ fun CalendarScreen(
     val sheetMaxHeight = maxHeight * 0.88f
     Scaffold(
         appleTypography = false,
+        floatingActionButton = {
+            if (isTrainer && onOpenConflicts != null) {
+                FloatingActionButton(
+                    onClick = onOpenConflicts,
+                    modifier = Modifier.padding(bottom = bottomPadding)
+                ) {
+                    Icon(Icons.Filled.Warning, contentDescription = AppStrings.current.club.conflictsTitle)
+                }
+            }
+        },
         topBar = {
             PlatformTopBar(
                 title = AppStrings.current.navigation.calendar,
