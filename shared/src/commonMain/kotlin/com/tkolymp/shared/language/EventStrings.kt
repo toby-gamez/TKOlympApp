@@ -45,4 +45,6 @@ data class EventStrings(
     val lastLessonLabel: String = "Last lesson",
     val attendedTrainings: String = "Attended trainings",
     val showMoreTrainings: String = "Show more",
+    /** Prefix for a trained lesson's title, followed by ": <attendee names>". */
+    val lessonWithPrefix: String = "Lesson",
 )

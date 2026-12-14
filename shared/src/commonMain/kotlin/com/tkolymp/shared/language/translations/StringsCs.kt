@@ -243,6 +243,7 @@ val StringsCs = Strings(
         lastLessonLabel = "Poslední lekce",
         attendedTrainings = "Absolvované tréninky",
         showMoreTrainings = "Zobrazit více",
+        lessonWithPrefix = "Lekce",
     ),
     registration = RegistrationStrings(
         registration = "Přihláška",
