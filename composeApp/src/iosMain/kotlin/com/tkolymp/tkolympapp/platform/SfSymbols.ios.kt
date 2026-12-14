@@ -86,6 +86,7 @@ private val materialToSfSymbol = mapOf(
     "Event" to "calendar",
     "CalendarMonth" to "calendar",
     "CalendarToday" to "calendar",
+    "EditCalendar" to "calendar.badge.plus",
     "Today" to "calendar.badge.checkmark",
     "EventAvailable" to "calendar.badge.checkmark",
     "EventBusy" to "calendar.badge.exclamationmark",

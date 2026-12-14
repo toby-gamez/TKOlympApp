@@ -381,9 +381,15 @@ fun AppContent(
                 val route = pendingInitialRoute
                 if (loggedIn == true && navReady && route != null) {
                     pendingInitialRoute = null
-                    navController.navigate(route) {
-                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
+                    // Deep links come from outside the app (widgets, controls, tkolymp:// links):
+                    // a route the graph doesn't know must be ignored, not crash the app.
+                    try {
+                        navController.navigate(route) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                        }
+                    } catch (e: IllegalArgumentException) {
+                        com.tkolymp.shared.Logger.d("DeepLinks", "Ignoring unknown route '$route': ${e.message}")
                     }
                 }
             }

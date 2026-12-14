@@ -103,9 +103,18 @@ actual fun RemoteImage(url: String?, modifier: Modifier, keepAspectRatio: Boolea
     val auth = remember(url) { needsAuth(url) }
     // null = still looking up the token, so the first request isn't fired unauthenticated; "" = no token.
     val token by produceState<String?>(initialValue = if (auth) lastToken else "", url) {
-        value = if (auth) {
-            (try { ServiceLocator.tokenStorage.getToken() ?: "" } catch (_: Exception) { "" }).also { lastToken = it }
-        } else ""
+        if (!auth) { value = ""; return@produceState }
+        // The token may be stored a moment after the first composition (login, cold start):
+        // keep looking for it, otherwise the first request goes out unauthenticated, fails,
+        // and the placeholder stays until the composable is rebuilt.
+        var attempt = 0
+        while (true) {
+            val t = try { ServiceLocator.tokenStorage.getToken() ?: "" } catch (_: Exception) { "" }
+            value = t
+            lastToken = t
+            if (t.isNotEmpty() || ++attempt >= 10) break
+            kotlinx.coroutines.delay(500L)
+        }
     }
     val state = token
     if (state == null) {

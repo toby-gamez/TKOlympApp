@@ -33,8 +33,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.LinearProgressIndicator
+import com.tkolymp.tkolympapp.components.Card
+import com.tkolymp.tkolympapp.components.LinearProgressIndicator
 import com.tkolymp.shared.attendance.TrainerSeasonSummary
 import com.tkolymp.tkolympapp.components.surfaceCardColors
 import com.tkolymp.tkolympapp.components.cardLineBorder
@@ -97,7 +97,13 @@ fun AttendanceFillScreen(
                     CircularProgressIndicator()
                 }
                 state.error != null && state.events.isEmpty() -> ErrorState(message = state.error?.message)
-                state.days.isEmpty() -> AttendanceAllFilled()
+                // Everything filled in: still show the season summary above the "all done" message.
+                state.days.isEmpty() -> Column(Modifier.fillMaxSize()) {
+                    state.summary?.let { summary ->
+                        AttendanceSummaryCard(summary, Modifier.padding(horizontal = Spacing.default, vertical = Spacing.medium))
+                    }
+                    AttendanceAllFilled(Modifier.weight(1f))
+                }
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = Spacing.default, vertical = Spacing.medium),
