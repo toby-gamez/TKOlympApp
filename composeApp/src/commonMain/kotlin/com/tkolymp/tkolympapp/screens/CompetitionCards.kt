@@ -101,7 +101,7 @@ internal fun CompetitionEventCard(competitions: List<Competition>, onOpenWeb: ((
                     modifier = Modifier.weight(1f)
                 )
                 if (onOpenWeb != null) {
-                    IconButton(onClick = onOpenWeb, modifier = Modifier.size(32.dp)) {
+                    IconButton(onClick = onOpenWeb) {
                         Icon(
                             Icons.AutoMirrored.Filled.OpenInNew,
                             contentDescription = AppStrings.current.commonActions.openInWeb,
