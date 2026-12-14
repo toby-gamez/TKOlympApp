@@ -240,6 +240,7 @@ val StringsUa = Strings(
         lastLessonLabel = "Останнє заняття",
         attendedTrainings = "Відвідані тренування",
         showMoreTrainings = "Показати більше",
+        lessonWithPrefix = "Урок",
         descriptionOnly = "Опис",
         trainerFallbackPrefix = "Тренер #",
         lessonCountSuffix = "занять",

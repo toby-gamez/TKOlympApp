@@ -240,6 +240,7 @@ val StringsDe = Strings(
         lastLessonLabel = "Letzte Stunde",
         attendedTrainings = "Absolvierte Trainings",
         showMoreTrainings = "Mehr anzeigen",
+        lessonWithPrefix = "Stunde",
         descriptionOnly = "Beschreibung",
         trainerFallbackPrefix = "Trainer #",
         lessonCountSuffix = "Stunden",

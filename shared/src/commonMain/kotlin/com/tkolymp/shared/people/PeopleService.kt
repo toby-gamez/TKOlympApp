@@ -267,7 +267,7 @@ class PeopleService(private val client: IGraphQlClient = ServiceLocator.graphQlC
         val idVar = personId.toLongOrNull()?.let { JsonPrimitive(it) } ?: JsonPrimitive(personId)
         val el: JsonElement = try { client.post(GraphQlOperations.PersonAttendedEvents, buildJsonObject { put("id", idVar) }) }
             catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { return emptyList() }
-        return parseAttendedEvents(el)
+        return parseAttendedEvents(el, personId)
     }
 
     suspend fun fetchPersonDisplayName(personId: String, markMe: Boolean = false): String? {

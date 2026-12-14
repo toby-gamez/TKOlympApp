@@ -300,7 +300,9 @@ fun PersonScreen(personId: String, onBack: () -> Unit = {}, onOpenCouple: (Strin
                                     time = formatTimes(ev.since, null),
                                     mark = if (ev.type.equals("lesson", ignoreCase = true) || ev.cohortColor == null) MaterialTheme.colorScheme.primary
                                         else try { parseColorOrDefault(ev.cohortColor) } catch (_: Exception) { MaterialTheme.colorScheme.primary },
-                                    title = ev.name?.takeIf { it.isNotBlank() } ?: "-",
+                                    title = ev.name?.takeIf { it.isNotBlank() }
+                                        ?: ev.attendees?.let { "${AppStrings.current.events.lessonWithPrefix}: $it" }
+                                        ?: "-",
                                     subtitle = listOfNotNull(dateText, ev.trainer, ev.place).joinToString(" · ").ifBlank { null },
                                     tag = ScheduleTag.None,
                                     onClick = { onOpenEvent(ev.eventId) }
