@@ -1,0 +1,14 @@
+query PlanTargets($first: Int, $offset: Int) {
+    people(first: $first, offset: $offset) {
+        nodes {
+            id
+            firstName
+            lastName
+            couplesList(condition: { status: ACTIVE }) {
+                id
+                man { id firstName lastName }
+                woman { id firstName lastName }
+            }
+        }
+    }
+}

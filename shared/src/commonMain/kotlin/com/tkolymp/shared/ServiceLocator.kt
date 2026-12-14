@@ -96,4 +96,5 @@ object ServiceLocator {
     val managementService: IManagementService get() = container.managementService
     val paymentQrImageService: com.tkolymp.shared.payments.IPaymentQrImageService get() = container.paymentQrImageService
     val trainerAttendanceService: com.tkolymp.shared.attendance.ITrainerAttendanceService get() = container.trainerAttendanceService
+    val competitionPlanService: com.tkolymp.shared.competitionplan.ICompetitionPlanService get() = container.competitionPlanService
 }

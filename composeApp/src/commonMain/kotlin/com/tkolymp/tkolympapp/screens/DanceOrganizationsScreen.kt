@@ -4,6 +4,8 @@ import com.tkolymp.tkolympapp.components.platform.MenuItem
 import com.tkolymp.tkolympapp.components.platform.PlatformDropdownMenu
 import com.tkolymp.tkolympapp.components.platform.PlatformMenuButton
 import com.tkolymp.tkolympapp.components.PlatformTopBar
+import com.tkolymp.tkolympapp.components.BarAction
+import androidx.compose.material.icons.outlined.EditCalendar
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonList
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonRows
 import com.tkolymp.tkolympapp.components.AppTopBar
@@ -86,6 +88,7 @@ fun DanceOrganizationsScreen(
     onBack: () -> Unit = {},
     onOpenOrganization: (code: String) -> Unit = {},
     onOpenFederationEvent: (id: Long) -> Unit = {},
+    onOpenPlan: () -> Unit = {},
     bottomPadding: Dp = 0.dp
 ) {
     val viewModel = viewModel { DanceOrganizationsViewModel() }
@@ -98,7 +101,13 @@ fun DanceOrganizationsScreen(
 
     Scaffold(
         topBar = {
-            PlatformTopBar(title = AppStrings.current.danceOrg.title, subtitle = AppStrings.current.danceOrg.dataTitle, onBack = onBack)
+            PlatformTopBar(
+                title = AppStrings.current.danceOrg.title,
+                subtitle = AppStrings.current.danceOrg.dataTitle,
+                onBack = onBack,
+                // Low-key entry to the competition planner; it is a side feature.
+                actions = listOf(BarAction(Icons.Outlined.EditCalendar, AppStrings.current.competitionPlan.title, onClick = onOpenPlan))
+            )
         }
     ) { padding ->
         SwipeToReload(

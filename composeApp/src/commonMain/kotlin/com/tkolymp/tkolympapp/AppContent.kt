@@ -864,6 +864,21 @@ fun AppNavHost(
                 onBack = { navController.navigateUp() },
                 onOpenOrganization = { code -> navController.navigate("organization/$code") },
                 onOpenFederationEvent = { id -> navController.navigate("federationEvent/$id") },
+                onOpenPlan = { navController.navigate("competition_plan") },
+                bottomPadding = bottomPadding
+            )
+        }
+
+        composable(
+            route = "competition_plan",
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
+        ) {
+            com.tkolymp.tkolympapp.screens.CompetitionPlanScreen(
+                onBack = { navController.navigateUp() },
+                onOpenFederationEvent = { id -> navController.navigate("federationEvent/$id") },
                 bottomPadding = bottomPadding
             )
         }
