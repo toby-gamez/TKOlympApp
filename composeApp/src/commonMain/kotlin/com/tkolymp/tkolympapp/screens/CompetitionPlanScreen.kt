@@ -249,7 +249,7 @@ private fun PlanRow(c: PlannedCompetition, modifier: Modifier = Modifier) {
         Column(Modifier.weight(1f)) {
             Text(c.categoryName?.let { strings.competition.formatType(it) } ?: "–", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2)
             val sub = listOfNotNull(
-                c.competitorName?.takeIf { it.isNotBlank() },
+                c.competitorName?.takeIf { it.isNotBlank() && c.status == PlanStatus.REGISTERED },
                 c.checkInEnd?.take(5)?.let { "${strings.competition.checkIn} $it" }
             ).joinToString(" · ")
             if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)

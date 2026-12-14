@@ -54,11 +54,11 @@ private fun otherAttendees(ev: JsonObject, personId: String): String? {
 }
 
 /**
- * Parses a PersonAttendedEvents response; newest first, cancelled events and duplicates dropped.
+ * Parses a PersonAttendedEvents (`root = "person"`) or CoupleAttendedEvents (`root = "couple"`) response; newest first, cancelled events and duplicates dropped.
  * When [personId] is one of an event's trainers, [AttendedEvent.attendees] lists who it was with.
  */
-fun parseAttendedEvents(el: JsonElement, personId: String? = null): List<AttendedEvent> {
-    val nodes = (((el as? JsonObject)?.get("data") as? JsonObject)?.get("person") as? JsonObject)
+fun parseAttendedEvents(el: JsonElement, personId: String? = null, root: String = "person"): List<AttendedEvent> {
+    val nodes = (((el as? JsonObject)?.get("data") as? JsonObject)?.get(root) as? JsonObject)
         ?.get("eventRegistrations")?.let { it as? JsonObject }
         ?.get("nodes") as? JsonArray ?: return emptyList()
     return nodes.mapNotNull { n ->
