@@ -1,0 +1,12 @@
+query PlanSuggestedEvents($since: Date!, $until: Date!, $competitor: CompetitionParticipantCondition, $first: Int, $offset: Int) {
+    federationEvents(
+        first: $first
+        offset: $offset
+        orderBy: START_DATE_ASC
+        condition: { date: { since: $since, until: $until }, suggestedFor: { competitor: $competitor, date: { since: $since, until: $until } } }
+    ) {
+        nodes {
+            id
+        }
+    }
+}

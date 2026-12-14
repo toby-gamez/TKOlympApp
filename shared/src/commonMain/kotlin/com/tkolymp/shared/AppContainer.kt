@@ -70,4 +70,11 @@ class AppContainer(
     val paymentQrImageService: com.tkolymp.shared.payments.IPaymentQrImageService,
     val trainerAttendanceService: com.tkolymp.shared.attendance.ITrainerAttendanceService =
         com.tkolymp.shared.attendance.TrainerAttendanceService(graphQlClient, cacheService),
+    val competitionPlanService: com.tkolymp.shared.competitionplan.ICompetitionPlanService =
+        com.tkolymp.shared.competitionplan.CompetitionPlanService(
+            client = graphQlClient,
+            cache = cacheService,
+            clubService = { clubService },
+            activePersonId = { userStorage.getPersonId() }
+        ),
 )

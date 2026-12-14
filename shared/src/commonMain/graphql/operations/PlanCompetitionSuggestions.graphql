@@ -1,0 +1,44 @@
+query PlanCompetitionSuggestions($eventIds: [BigInt]!, $since: Date, $until: Date, $personIds: [BigInt], $coupleId: BigInt, $cohortId: BigInt, $first: Int, $offset: Int) {
+    competitionSuggestionsList(
+        eventIds: $eventIds
+        since: $since
+        until: $until
+        personIds: $personIds
+        coupleId: $coupleId
+        cohortId: $cohortId
+        first: $first
+        offset: $offset
+    ) {
+        status
+        competition {
+            id
+            federation
+            startDate
+            checkInEnd
+            competitionType
+            status
+            category {
+                name
+                series
+                discipline
+            }
+            event {
+                id
+                name
+                city
+                location
+                status
+            }
+        }
+        person {
+            id
+            name
+        }
+        couple {
+            id
+            name
+            man { id name }
+            woman { id name }
+        }
+    }
+}

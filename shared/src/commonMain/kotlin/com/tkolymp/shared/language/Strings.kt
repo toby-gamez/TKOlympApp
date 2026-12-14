@@ -40,6 +40,7 @@ data class Strings(
     val tutorial: TutorialStrings = TutorialStrings(),
     val competition: CompetitionStrings = CompetitionStrings(),
     val danceOrg: DanceOrgStrings = DanceOrgStrings(),
+    val competitionPlan: CompetitionPlanStrings = CompetitionPlanStrings(),
     val widget: WidgetStrings = WidgetStrings(),
     val campSchedule: CampScheduleStrings = CampScheduleStrings(),
     val achievements: AchievementStrings = AchievementStrings(),
