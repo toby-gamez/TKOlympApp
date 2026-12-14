@@ -257,14 +257,11 @@ fun NotificationsSettingsScreen(onBack: () -> Unit = {}, initialTab: Int = 0, on
                                         onCheckedChange = { scope.launch { viewModel.setGlobalEnabled(it) } })
                                 }
                             }
-                            // iOS has no live status yet.
-                            if (!isAppleStyle) {
-                                LiveTrainingCard(
-                                    checked = vmState.liveTrainingEnabled,
-                                    onCheckedChange = { scope.launch { viewModel.setLiveTrainingEnabled(it) } },
-                                    modifier = Modifier.padding(bottom = Spacing.xs)
-                                )
-                            }
+                            LiveTrainingCard(
+                                checked = vmState.liveTrainingEnabled,
+                                onCheckedChange = { scope.launch { viewModel.setLiveTrainingEnabled(it) } },
+                                modifier = Modifier.padding(bottom = Spacing.xs)
+                            )
                         }
 
                         Column(modifier = Modifier.fillMaxSize()) {

@@ -12,7 +12,7 @@ interface INotificationScheduler {
     suspend fun scheduleWeeklyNotification(notificationId: String, title: String?, text: String?, recurrence: WeeklyRecurrence, minutesBefore: Int): Long?
     /**
      * Makes the live training status match [trainings]; anything not listed is removed.
-     * Only Android shows it so far, so the default does nothing.
+     * Android shows a notification, iOS a Live Activity; the default does nothing.
      */
     suspend fun syncLiveTrainings(trainings: List<LiveTraining>) {}
     suspend fun cancelNotification(notificationId: String)

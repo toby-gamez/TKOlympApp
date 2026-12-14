@@ -128,7 +128,11 @@ class NotificationSchedulerIos : INotificationScheduler {
     override suspend fun cancelAllNotifications() {
         center.removeAllPendingNotificationRequests()
         center.removeAllDeliveredNotifications()
+        LiveActivityBridge.send(emptyList())
     }
+
+    /** Live Activities: started, scheduled and ended in Swift, see [LiveActivityBridge]. */
+    override suspend fun syncLiveTrainings(trainings: List<LiveTraining>) = LiveActivityBridge.send(trainings)
 
     /** Authorized (or provisional) → true; not asked yet → asks now; denied → false. */
     private suspend fun ensureAuthorized(): Boolean {

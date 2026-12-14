@@ -58,6 +58,9 @@ actual class NotificationStorage actual constructor(platformContext: Any) : INot
     actual override suspend fun saveScheduledBirthdayNotificationIds(ids: List<String>) = save("scheduled_birthday_ids", ids)
     actual override suspend fun getScheduledBirthdayNotificationIds(): List<String> = load("scheduled_birthday_ids") ?: emptyList()
 
+    override suspend fun saveLiveTrainings(list: List<LiveTraining>) = save("live_trainings", list)
+    override suspend fun getLiveTrainings(): List<LiveTraining> = load("live_trainings") ?: emptyList()
+
     private fun keychainSave(account: String, value: String) {
         val data = (value as NSString).dataUsingEncoding(NSUTF8StringEncoding) ?: return
         keychainDelete(account)

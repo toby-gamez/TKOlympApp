@@ -9,7 +9,11 @@ struct iOSApp: App {
         WidgetSync.shared.reloadTimelines = { WidgetCenter.shared.reloadAllTimelines() }
         // Control Center controls (Shared/OpenRouteIntents.swift) run in this process and navigate here.
         ControlRouteHandler.open = { route in _ = DeepLinks.shared.open(route: route) }
+        // ActivityKit is Swift-only too: the shared code hands over the live training plan as JSON.
+        LiveActivities.shared.sync = { json in Task { @MainActor in LiveTrainingActivities.sync(json: json) } }
     }
+
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
