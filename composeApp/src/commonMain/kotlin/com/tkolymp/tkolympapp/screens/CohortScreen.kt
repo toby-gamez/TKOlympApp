@@ -55,6 +55,25 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tkolymp.shared.club.CohortCompetition
+import com.tkolymp.shared.club.CohortStats
+import com.tkolymp.shared.club.CohortTraining
+import com.tkolymp.shared.club.StatBucket
+import com.tkolymp.shared.utils.formatTimes
+import com.tkolymp.shared.utils.formatFullCalendarDate
+import com.tkolymp.shared.utils.parseToLocal
+import com.tkolymp.tkolympapp.components.RowDivider
+import com.tkolymp.tkolympapp.components.ScheduleCard
+import com.tkolymp.tkolympapp.components.ScheduleRow
+import com.tkolymp.tkolympapp.components.ScheduleTag
+import androidx.compose.ui.graphics.Color
+import com.tkolymp.tkolympapp.components.BarChart
+import com.tkolymp.tkolympapp.components.CountdownCard
+import com.tkolymp.tkolympapp.components.SectionLabel
+import com.tkolymp.tkolympapp.components.TextButton
+import com.tkolymp.tkolympapp.util.cozyContentSize
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.shared.utils.formatShortDate
 import com.tkolymp.tkolympapp.ui.theme.AppTheme
@@ -80,6 +99,7 @@ fun CohortScreen(
     onBack: () -> Unit = {},
     onOpenPerson: ((String) -> Unit)? = null,
     onOpenFederationEvent: ((String) -> Unit)? = null,
+    onOpenEvent: ((String) -> Unit)? = null,
     bottomPadding: Dp = 0.dp,
 ) {
     val vm = viewModel { CohortViewModel() }
@@ -117,8 +137,7 @@ fun CohortScreen(
                     HeaderWithImage(
                         title = cohort.name ?: AppStrings.current.dialogs.noName,
                         imageUrl = withImageWidth(cohort.imageUrl, 480),
-                        shape = HeaderImageShape.RoundedRect,
-                        keepImageRatio = true,
+                        shape = HeaderImageShape.Circle,
                         fallback = { HeaderIconFallback(Icons.Outlined.Groups, square = true) }
                     ) {
                         cohort.groupName?.takeIf { it.isNotBlank() }?.let { SuggestionChip(onClick = {}, label = { Text(it) }) }
@@ -155,23 +174,24 @@ fun CohortScreen(
                         }
                     }
 
+                    if (!state.stats.isEmpty) CohortStatsCard(state.stats)
+                    if (state.trainings.isNotEmpty()) CohortTrainingsCard(state.trainings, accent, onOpenEvent)
                     if (state.competitions.isNotEmpty()) {
                         CohortCompetitionsCard(state.competitions, onOpenFederationEvent)
+                    }
+                    if (state.pastCompetitions.isNotEmpty()) {
+                        CohortCompetitionsCard(state.pastCompetitions, onOpenFederationEvent, title = AppStrings.current.club.cohortPastCompetitions, key = "cohort_past_competitions")
                     }
 
                 }
                 }
 
                 item(key = "membersTitle", contentType = "membersTitle") {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .cardSegment(top = true, bottom = cohort.members.isEmpty())
-                            .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = if (cohort.members.isEmpty()) 12.dp else 0.dp)
-                    ) {
-                        Text("${AppStrings.current.people.cohortMembers} (${cohort.members.size})", style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(6.dp))
-                        if (cohort.members.isEmpty()) {
+                    SectionLabel("${AppStrings.current.people.cohortMembers} (${cohort.members.size})", horizontalPadding = 0.dp)
+                }
+                if (cohort.members.isEmpty()) {
+                    item(key = "membersEmpty", contentType = "membersEmpty") {
+                        Column(Modifier.fillMaxWidth().cardSegment(top = true, bottom = true).padding(12.dp)) {
                             Text(
                                 AppStrings.current.people.noCohortMembers,
                                 style = MaterialTheme.typography.bodySmall,
@@ -185,8 +205,8 @@ fun CohortScreen(
                     Box(
                         Modifier
                             .fillMaxWidth()
-                            .cardSegment(top = false, bottom = last)
-                            .padding(start = 12.dp, end = 12.dp, bottom = if (last) 12.dp else 0.dp)
+                            .cardSegment(top = i == 0, bottom = last)
+                            .padding(start = 12.dp, end = 12.dp, top = if (i == 0) 12.dp else 0.dp, bottom = if (last) 12.dp else 0.dp)
                     ) {
                         Row(
                             modifier = Modifier
@@ -264,40 +284,116 @@ private fun Modifier.cardSegment(top: Boolean, bottom: Boolean): Modifier {
     }
 }
 
-/** Upcoming competitions of the group's members. */
+private const val COLLAPSED_COUNT = 3
+
+/** Age, STT and LAT class distribution of the members, as in the web app. */
 @Composable
-private fun CohortCompetitionsCard(competitions: List<CohortCompetition>, onOpen: ((String) -> Unit)?, modifier: Modifier = Modifier) {
+private fun CohortStatsCard(stats: CohortStats, modifier: Modifier = Modifier) {
+    val c = AppStrings.current.club
     Card(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = surfaceCardColors(), border = cardLineBorder()) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text("${AppStrings.current.club.cohortCompetitions} (${competitions.size})", style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(6.dp))
-            competitions.forEach { c ->
-                val date = try { formatShortDate(LocalDate.parse(c.date)) } catch (_: Exception) { c.date }
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .then(if (onOpen != null) Modifier.clickable { onOpen(c.eventId) } else Modifier)
-                        .padding(vertical = 6.dp),
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(c.name?.takeIf { it.isNotBlank() } ?: AppStrings.current.dialogs.noName, style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        listOfNotNull(date, c.location?.takeIf { it.isNotBlank() }).joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (c.competitors.isNotEmpty()) {
-                        Text(c.competitors.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatChart(c.cohortStatsAge, stats.age)
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                StatChart(c.cohortStatsStt, stats.standard, Modifier.weight(1f))
+                StatChart(c.cohortStatsLat, stats.latin, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatChart(title: String, buckets: List<StatBucket>, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(4.dp))
+        BarChart(data = buckets.map { it.label to it.count }, labelEvery = 1, chartHeight = 56.dp)
+    }
+}
+
+/** Day / month rows in the person screen's design ([CountdownCard] under a [SectionLabel]); collapsed to the first few. */
+@Composable
+private fun CohortCardList(title: String, count: Int, key: String, modifier: Modifier = Modifier, row: @Composable (Int) -> Unit) {
+    val c = AppStrings.current.competition
+    var expanded by rememberSaveable(key) { mutableStateOf(false) }
+    Column(modifier) {
+        SectionLabel("$title ($count)", horizontalPadding = 0.dp)
+        Column(Modifier.cozyContentSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            repeat(if (expanded) count else minOf(count, COLLAPSED_COUNT)) { row(it) }
+            if (count > COLLAPSED_COUNT) {
+                TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (expanded) c.showLess else c.showAll.replace("{n}", count.toString()))
                 }
             }
         }
     }
 }
 
+private fun dateParts(iso: String): Pair<String, String> {
+    val parts = iso.take(10).split("-")
+    val day = parts.getOrNull(2)?.trimStart('0')?.ifEmpty { "0" } ?: "–"
+    val unit = listOfNotNull(parts.getOrNull(1)?.toIntOrNull()?.let { AppStrings.current.danceOrg.monthShort(it) }, parts.getOrNull(0)).joinToString(" ")
+    return day to unit
+}
+
+/** Upcoming competitions of the group's members. */
+@Composable
+private fun CohortCompetitionsCard(competitions: List<CohortCompetition>, onOpen: ((String) -> Unit)?, modifier: Modifier = Modifier, title: String = AppStrings.current.club.cohortCompetitions, key: String = "cohort_competitions") {
+    CohortCardList(title, competitions.size, key, modifier) { i ->
+        val c = competitions[i]
+        val (day, unit) = dateParts(c.date)
+        CountdownCard(
+            days = day,
+            daysUnit = unit,
+            title = c.name?.takeIf { it.isNotBlank() } ?: AppStrings.current.dialogs.noName,
+            meta = c.location?.takeIf { it.isNotBlank() }.orEmpty(),
+            footnote = c.competitors.joinToString(", ").takeIf { it.isNotBlank() },
+            onClick = onOpen?.let { open -> { open(c.eventId) } }
+        )
+    }
+}
+
+/** Upcoming trainings and lessons of the group, in the person screen's schedule-row design. A lesson is titled by who is signed up. */
+@Composable
+private fun CohortTrainingsCard(trainings: List<CohortTraining>, accent: Color, onOpen: ((String) -> Unit)?, modifier: Modifier = Modifier) {
+    var visibleCount by rememberSaveable("cohort_trainings") { mutableStateOf(COLLAPSED_COUNT) }
+    Column(modifier) {
+        SectionLabel("${AppStrings.current.club.cohortTrainings} (${trainings.size})", horizontalPadding = 0.dp)
+        ScheduleCard {
+            trainings.take(visibleCount).forEachIndexed { i, t ->
+                if (i > 0) RowDivider()
+                val isLesson = t.type.equals("lesson", ignoreCase = true)
+                val title = (if (isLesson) t.registered.joinToString(", ").takeIf { it.isNotBlank() } else null)
+                    ?: t.name?.takeIf { it.isNotBlank() } ?: "-"
+                val dateText = parseToLocal(t.since)?.date?.let { formatFullCalendarDate(it, AppStrings.currentLanguage.code, true) }
+                ScheduleRow(
+                    time = formatTimes(t.since, null),
+                    mark = if (isLesson) MaterialTheme.colorScheme.primary else accent,
+                    title = title,
+                    subtitle = listOfNotNull(dateText, t.trainers.joinToString(", ").takeIf { it.isNotBlank() }, t.location?.takeIf { it.isNotBlank() }).joinToString(" · ").ifBlank { null },
+                    tag = if (t.isCancelled) ScheduleTag.Cancelled(AppStrings.current.calendarView.cancelledTag) else ScheduleTag.None,
+                    onClick = { onOpen?.invoke(t.eventId) },
+                    strikeThrough = t.isCancelled
+                )
+            }
+            if (visibleCount < trainings.size) {
+                RowDivider()
+                Text(
+                    AppStrings.current.events.showMoreTrainings,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.fillMaxWidth().clickable { visibleCount += 10 }.padding(horizontal = 14.dp, vertical = 14.dp)
+                )
+            }
+        }
+    }
+}
+
 private val previewCompetitions = listOf(CohortCompetition("1", "Taneční liga", "Olomouc", "2026-12-05", listOf("Jan Novák - Jana Nováková")))
+private val previewStats = CohortStats(
+    age = listOf(StatBucket("?", 0), StatBucket("D2", 1), StatBucket("J1", 4), StatBucket("J2", 7), StatBucket("MI", 16)),
+    standard = listOf(StatBucket("?", 0), StatBucket("D", 3), StatBucket("C", 3), StatBucket("B", 12)),
+    latin = listOf(StatBucket("?", 1), StatBucket("D", 2), StatBucket("C", 3), StatBucket("B", 16)),
+)
 
 @Preview(name = "CohortCompetitionsCard — Light")
 @Composable
@@ -309,4 +405,16 @@ private fun CohortCompetitionsCardPreviewLight() {
 @Composable
 private fun CohortCompetitionsCardPreviewDark() {
     AppTheme(darkTheme = true) { CohortCompetitionsCard(previewCompetitions, {}) }
+}
+
+@Preview(name = "CohortStatsCard — Light")
+@Composable
+private fun CohortStatsCardPreviewLight() {
+    AppTheme(darkTheme = false) { CohortStatsCard(previewStats) }
+}
+
+@Preview(name = "CohortStatsCard — Dark")
+@Composable
+private fun CohortStatsCardPreviewDark() {
+    AppTheme(darkTheme = true) { CohortStatsCard(previewStats) }
 }

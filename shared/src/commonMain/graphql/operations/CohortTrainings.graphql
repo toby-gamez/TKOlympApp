@@ -1,0 +1,14 @@
+query CohortTrainings($condition: EventCondition, $calendarFilter: CalendarFilterInput, $first: Int) {
+  eventsList(condition: $condition, calendarFilter: $calendarFilter, first: $first, orderBy: [SINCE_ASC, ID_ASC]) {
+    id
+    isCancelled
+    since
+    until
+    name
+    type
+    locationText
+    location { name }
+    trainersList: eventTrainersList { person { name } }
+    registrationsList(condition: { registrationStatus: ACTIVE }) { parentRegistrationId person { name } couple { man { name } woman { name } } }
+  }
+}

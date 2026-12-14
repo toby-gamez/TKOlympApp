@@ -115,7 +115,9 @@ fun CoupleScreen(
                             manImageUrl = withImageWidth(couple.man?.imageUrl, 240),
                             womanImageUrl = withImageWidth(couple.woman?.imageUrl, 240),
                             details = listOfNotNull(couple.ageGroup?.takeIf { it.isNotBlank() }?.let { strings.competition.term(it) }, period),
-                            meta = listOf(if (isActive) strings.profile.coupleActive else strings.profile.couplePast)
+                            meta = listOf(if (isActive) strings.profile.coupleActive else strings.profile.couplePast),
+                            onManClick = onOpenPerson?.let { open -> couple.man?.id?.let { id -> { open(id) } } },
+                            onWomanClick = onOpenPerson?.let { open -> couple.woman?.id?.let { id -> { open(id) } } }
                         )
                         Spacer(Modifier.height(Spacing.small))
                         StaggeredItem(index = 0, visible = cardsVisible, baseDelayMs = 50) {

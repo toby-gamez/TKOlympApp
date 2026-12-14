@@ -104,7 +104,7 @@ import com.tkolymp.tkolympapp.util.ISO_DATE_PREFIX_REGEX
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PersonScreen(personId: String, onBack: () -> Unit = {}, onOpenCouple: (String) -> Unit = {}, onOpenAchievements: (String) -> Unit = {}, onOpenCohort: ((String) -> Unit)? = null, onOpenFederationEvent: (String) -> Unit = {}, onOpenEvent: (String) -> Unit = {}) {
+fun PersonScreen(personId: String, onBack: () -> Unit = {}, onOpenCouple: (String) -> Unit = {}, onOpenPerson: (String) -> Unit = {}, onOpenAchievements: (String) -> Unit = {}, onOpenCohort: ((String) -> Unit)? = null, onOpenFederationEvent: (String) -> Unit = {}, onOpenEvent: (String) -> Unit = {}) {
     val viewModel = viewModel { PersonViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -174,7 +174,7 @@ fun PersonScreen(personId: String, onBack: () -> Unit = {}, onOpenCouple: (Strin
                             Column {
                                 couples.forEachIndexed { i, cp ->
                                     if (i > 0) RowDivider()
-                                    CoupleRow(cp, onClick = cp.id?.let { cid -> { onOpenCouple(cid) } })
+                                    CoupleRow(cp, onClick = cp.id?.let { cid -> { onOpenCouple(cid) } }, onOpenPerson = onOpenPerson)
                                 }
                             }
                         }
@@ -326,10 +326,10 @@ fun PersonScreen(personId: String, onBack: () -> Unit = {}, onOpenCouple: (Strin
             // ČSTS Progress
             if (cstsProgressList.isNotEmpty()) {
                 StaggeredItem(index = 4, visible = cardsVisible, baseDelayMs = 50) {
+                    Column {
+                    SectionLabel(AppStrings.current.competition.cstsProgress, horizontalPadding = 0.dp)
                     Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), shape = RoundedCornerShape(16.dp), colors = surfaceCardColors(), border = cardLineBorder()) {
                         Column(modifier = Modifier.padding(12.dp)) {
-                            Text(AppStrings.current.competition.cstsProgress, style = MaterialTheme.typography.labelLarge)
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                             val byCompetitor = cstsProgressList.groupBy { it.competitorName?.takeIf { n -> n.isNotBlank() } ?: "" }
                             byCompetitor.entries.forEachIndexed { idx, (competitorName, entries) ->
                                 if (idx > 0) {
@@ -338,16 +338,7 @@ fun PersonScreen(personId: String, onBack: () -> Unit = {}, onOpenCouple: (Strin
                                     Spacer(modifier = Modifier.height(8.dp))
                                 }
                                 if (competitorName.isNotBlank()) {
-                                    val coupleNames = competitorName.split(" - ", limit = 2).map { it.trim() }.takeIf { it.size == 2 }
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        if (coupleNames != null) {
-                                            CoupleAvatar(womanName = coupleNames[0], manName = coupleNames[1], size = 24.dp)
-                                        } else {
-                                            InitialsAvatar(name = competitorName, size = 24.dp)
-                                        }
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(competitorName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                    }
+                                    CompetitorHeader(competitorName, p.allCouplesList, onOpenCouple, onOpenPerson)
                                     Spacer(modifier = Modifier.height(6.dp))
                                 }
                                 entries.forEach { entry ->
@@ -408,6 +399,7 @@ fun PersonScreen(personId: String, onBack: () -> Unit = {}, onOpenCouple: (Strin
                                 }
                             }
                         }
+                    }
                     }
                 }
             }
@@ -470,7 +462,7 @@ internal fun formatDateStringSmall(raw: String?): String? {
 
 /** One couple of a person: pair avatar, names, period and an active/past pill; opens the couple screen. */
 @Composable
-private fun CoupleRow(couple: CouplePeriod, onClick: (() -> Unit)?) {
+private fun CoupleRow(couple: CouplePeriod, onClick: (() -> Unit)?, onOpenPerson: ((String) -> Unit)? = null) {
     val strings = AppStrings.current.profile
     fun name(m: CoupleMember?) = listOfNotNull(m?.firstName, m?.lastName).joinToString(" ").takeIf { it.isNotBlank() }
     val manName = name(couple.man)
@@ -493,7 +485,9 @@ private fun CoupleRow(couple: CouplePeriod, onClick: (() -> Unit)?) {
     ) {
         CoupleAvatar(
             womanName = womanName, manName = manName, size = 36.dp, fontSize = 13.sp,
-            womanImageUrl = withImageWidth(couple.woman?.imageUrl, 96), manImageUrl = withImageWidth(couple.man?.imageUrl, 96)
+            womanImageUrl = withImageWidth(couple.woman?.imageUrl, 96), manImageUrl = withImageWidth(couple.man?.imageUrl, 96),
+            onWomanClick = couple.womanId?.let { id -> onOpenPerson?.let { open -> { open(id) } } },
+            onManClick = couple.manId?.let { id -> onOpenPerson?.let { open -> { open(id) } } }
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)

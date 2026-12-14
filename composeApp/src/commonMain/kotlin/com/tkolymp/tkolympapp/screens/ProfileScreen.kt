@@ -85,6 +85,7 @@ import com.tkolymp.shared.utils.withImageWidth
 import com.tkolymp.shared.viewmodels.ProfileViewModel
 import com.tkolymp.tkolympapp.SwipeToReload
 import com.tkolymp.tkolympapp.components.CoupleAvatar
+import com.tkolymp.tkolympapp.platform.FullscreenImageViewer
 import com.tkolymp.tkolympapp.components.ErrorBanner
 import com.tkolymp.tkolympapp.components.ErrorState
 import com.tkolymp.shared.competitions.deriveDanceClasses
@@ -127,7 +128,11 @@ fun ProfileScreen(
     onBack: (() -> Unit)? = null,
     onEditProfile: () -> Unit = {},
     onChangePassword: () -> Unit = {},
+    onOpenCouple: ((String) -> Unit)? = null,
+    onOpenPerson: ((String) -> Unit)? = null,
 ) {
+    var fullScreenImageUrl by remember { mutableStateOf<String?>(null) }
+    fullScreenImageUrl?.let { url -> FullscreenImageViewer(imageUrl = url) { fullScreenImageUrl = null } }
     val scope = rememberCoroutineScope()
     val refreshTriggerState = remember { mutableStateOf(0) }
 
@@ -185,6 +190,7 @@ fun ProfileScreen(
                 PersonHeader(
                     rawName = headerName,
                     imageUrl = withImageWidth(person?.imageUrl, 256),
+                    onImageClick = { fullScreenImageUrl = person?.imageUrl },
                     subtitle = profileState.currentUser?.uLogin?.takeIf { it != displayName },
                     details = listOfNotNull(
                         AppStrings.current.profile.trainer.takeIf { person?.isTrainer == true },
@@ -219,7 +225,7 @@ fun ProfileScreen(
                                             val manName = listOfNotNull(c.man?.firstName, c.man?.lastName).joinToString(" ").trim().takeIf { it.isNotBlank() }
                                             val womanName = listOfNotNull(c.woman?.firstName, c.woman?.lastName).joinToString(" ").trim().takeIf { it.isNotBlank() }
                                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                                CoupleAvatar(womanName = womanName, manName = manName, size = 40.dp, womanImageUrl = c.woman?.imageUrl, manImageUrl = c.man?.imageUrl)
+                                                CoupleAvatar(womanName = womanName, manName = manName, size = 40.dp, womanImageUrl = withImageWidth(c.woman?.imageUrl, 96), manImageUrl = withImageWidth(c.man?.imageUrl, 96))
                                                 Spacer(Modifier.width(18.dp))
                                                 Text(listOfNotNull(manName, womanName).joinToString(" - "), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                                             }
@@ -378,10 +384,10 @@ fun ProfileScreen(
 
                 // ČSTS Progress
                 StaggeredItem(index = 7, visible = sectionsVisible, baseDelayMs = 50) {
+                    Column {
+                    SectionLabel(AppStrings.current.competition.cstsProgress, horizontalPadding = 0.dp)
                     Card(modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.xs), shape = RoundedCornerShape(16.dp), colors = surfaceCardColors(), border = cardLineBorder()) {
                         Column(modifier = Modifier.padding(Spacing.medium)) {
-                            Text(AppStrings.current.competition.cstsProgress, style = MaterialTheme.typography.labelLarge)
-                            HorizontalDivider(modifier = Modifier.padding(vertical = Spacing.small))
                             if (cstsProgressList.isNotEmpty()) {
                                 val byCompetitor = cstsProgressList.groupBy { it.competitorName?.takeIf { n -> n.isNotBlank() } ?: "" }
                                 byCompetitor.entries.forEachIndexed { idx, (competitorName, entries) ->
@@ -391,16 +397,7 @@ fun ProfileScreen(
                                         Spacer(modifier = Modifier.height(8.dp))
                                     }
                                     if (competitorName.isNotBlank()) {
-                                        val coupleNames = competitorName.split(" - ", limit = 2).map { it.trim() }.takeIf { it.size == 2 }
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            if (coupleNames != null) {
-                                                CoupleAvatar(womanName = coupleNames[0], manName = coupleNames[1], size = 24.dp)
-                                            } else {
-                                                InitialsAvatar(name = competitorName, size = 24.dp)
-                                            }
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(competitorName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                        }
+                                        CompetitorHeader(competitorName, (person?.allCouplesList ?: emptyList()), onOpenCouple, onOpenPerson)
                                         Spacer(modifier = Modifier.height(6.dp))
                                     }
                                     entries.forEach { entry ->
@@ -464,6 +461,7 @@ fun ProfileScreen(
                                 Text(AppStrings.current.competition.noCstsProgress, style = MaterialTheme.typography.bodySmall)
                             }
                         }
+                    }
                     }
                 }
 

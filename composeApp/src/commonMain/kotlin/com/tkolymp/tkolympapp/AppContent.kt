@@ -865,6 +865,20 @@ fun AppNavHost(
                 onOpenOrganization = { code -> navController.navigate("organization/$code") },
                 onOpenFederationEvent = { id -> navController.navigate("federationEvent/$id") },
                 onOpenPlan = { navController.navigate("competition_plan") },
+                onOpenDanceInfo = { navController.navigate("dance_info") },
+                bottomPadding = bottomPadding
+            )
+        }
+
+        composable(
+            route = "dance_info",
+            enterTransition = { pushEnter() },
+            exitTransition = { pushExit() },
+            popEnterTransition = { popEnter() },
+            popExitTransition = { popExit() }
+        ) {
+            com.tkolymp.tkolympapp.screens.DanceInfoScreen(
+                onBack = { navController.navigateUp() },
                 bottomPadding = bottomPadding
             )
         }
@@ -952,6 +966,7 @@ fun AppNavHost(
                 CohortScreen(
                     cohortId = cid,
                     onOpenFederationEvent = { id -> navController.navigate("federationEvent/$id") },
+                    onOpenEvent = { id -> navController.navigate("event/$id") },
                     onBack = { navController.navigateUp() },
                     onOpenPerson = { id -> navController.navigate("person/$id") },
                     bottomPadding = bottomPadding
@@ -1054,6 +1069,7 @@ fun AppNavHost(
                     personId = pid,
                     onBack = { navController.navigateUp() },
                     onOpenCouple = { id -> navController.navigate("couple/$id") },
+                    onOpenPerson = { id -> navController.navigate("person/$id") },
                     onOpenCohort = { id -> navController.navigate("cohort/$id") },
                     onOpenAchievements = { id -> navController.navigate("person/$id/achievements") },
                     onOpenFederationEvent = { id -> navController.navigate("federationEvent/$id") },
@@ -1198,7 +1214,9 @@ fun AppNavHost(
                 onLogout = onLogout,
                 onBack = { navController.navigateUp() },
                 onEditProfile = { navController.navigate("profile/edit") },
-                onChangePassword = { navController.navigate("profile/password") }
+                onChangePassword = { navController.navigate("profile/password") },
+                onOpenCouple = { id -> navController.navigate("couple/$id") },
+                onOpenPerson = { id -> navController.navigate("person/$id") }
             )
         }
 

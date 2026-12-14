@@ -2,8 +2,17 @@ package com.tkolymp.shared.viewmodels
 
 import com.tkolymp.shared.utils.fileUrl
 import androidx.lifecycle.ViewModel
+import com.tkolymp.shared.Logger
 import com.tkolymp.shared.ServiceLocator
 import com.tkolymp.shared.club.Cohort
+import com.tkolymp.shared.club.CohortMember
+import com.tkolymp.shared.club.CohortStats
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
+import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,9 +27,15 @@ import com.tkolymp.shared.language.AppStrings
 import androidx.compose.runtime.Immutable
 import com.tkolymp.shared.sync.OfflineKeys
 
+/** One row of the comparison tab; [cohort] is null for the whole-club row. */
+@Immutable
+data class GroupComparison(val cohort: Cohort?, val stats: CohortStats)
+
 @Immutable
 data class GroupsState(
     val cohorts: List<Cohort> = emptyList(),
+    val comparison: List<GroupComparison> = emptyList(),
+    val comparisonLoading: Boolean = false,
     override val isLoading: Boolean = false,
     override val error: AppError? = null
 ) : ViewModelState
@@ -68,6 +83,33 @@ class GroupsViewModel(
             }
         } catch (e: CancellationException) { throw e } catch (ex: Exception) {
             _state.value = _state.value.copy(isLoading = false, error = AppError.generic(ex.message ?: AppStrings.current.errorMessages.errorLoading, ex))
+        }
+    }
+
+    /** Age / STT / LAT distribution of every group plus the whole club, on shared axes so the rows compare. */
+    suspend fun loadComparison() {
+        val cohorts = _state.value.cohorts.filter { it.id != null }
+        if (cohorts.isEmpty()) return
+        _state.value = _state.value.copy(comparisonLoading = true)
+        try {
+            val year = Clock.System.todayIn(TimeZone.currentSystemDefault()).year
+            val members: List<Pair<Cohort, List<CohortMember>>> = withContext(Dispatchers.Default) {
+                coroutineScope {
+                    cohorts.map { c -> async { c to (try { clubService.fetchCohort(c.id!!)?.members } catch (e: CancellationException) { throw e } catch (_: Exception) { null }) } }
+                        .awaitAll()
+                        .mapNotNull { (c, m) -> m?.let { c to it } }
+                }
+            }
+            val rows = members.map { (c, m) -> GroupComparison(c, CohortStats.compute(m, year, fullAxes = true)) }
+            val club = GroupComparison(null, CohortStats.compute(members.flatMap { it.second }.distinctBy { it.id }, year, fullAxes = true))
+            // Keep what we already show when nothing could be loaded.
+            _state.value = _state.value.copy(
+                comparison = if (rows.isEmpty()) _state.value.comparison else listOf(club) + rows,
+                comparisonLoading = false
+            )
+        } catch (e: CancellationException) { throw e } catch (ex: Exception) {
+            Logger.d("GroupsViewModel", "comparison failed: ${ex.message}")
+            _state.value = _state.value.copy(comparisonLoading = false)
         }
     }
 }
