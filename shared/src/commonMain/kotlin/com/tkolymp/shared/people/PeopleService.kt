@@ -270,6 +270,13 @@ class PeopleService(private val client: IGraphQlClient = ServiceLocator.graphQlC
         return parseAttendedEvents(el)
     }
 
+    suspend fun fetchCoupleAttendedEvents(coupleId: String): List<AttendedEvent> {
+        val idVar = coupleId.toLongOrNull()?.let { JsonPrimitive(it) } ?: JsonPrimitive(coupleId)
+        val el: JsonElement = try { client.post(GraphQlOperations.CoupleAttendedEvents, buildJsonObject { put("id", idVar) }) }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { return emptyList() }
+        return parseAttendedEvents(el, root = "couple")
+    }
+
     suspend fun fetchPersonDisplayName(personId: String, markMe: Boolean = false): String? {
         val p = fetchPersonName(personId) ?: return null
         val name = listOfNotNull(p.firstName, p.lastName).joinToString(" ")

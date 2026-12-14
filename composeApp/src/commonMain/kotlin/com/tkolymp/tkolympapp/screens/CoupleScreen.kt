@@ -50,6 +50,7 @@ import com.tkolymp.tkolympapp.components.skeleton.SkeletonProfile
 import com.tkolymp.tkolympapp.components.CoupleHeader
 import com.tkolymp.tkolympapp.components.InitialsAvatar
 import com.tkolymp.tkolympapp.components.ScheduleCard
+import com.tkolymp.tkolympapp.components.AttendedTrainingsSection
 import com.tkolymp.tkolympapp.components.SectionLabel
 import com.tkolymp.tkolympapp.components.RowDivider
 import com.tkolymp.tkolympapp.components.TopAppBar
@@ -65,6 +66,7 @@ fun CoupleScreen(
     onBack: () -> Unit = {},
     onOpenPerson: ((String) -> Unit)? = null,
     onOpenFederationEvent: (String) -> Unit = {},
+    onOpenEvent: (String) -> Unit = {},
     bottomPadding: Dp = 0.dp,
 ) {
     val vm = viewModel { CoupleViewModel() }
@@ -157,6 +159,9 @@ fun CoupleScreen(
                             }
                         }
                         if (couple.rankings.isNotEmpty()) StaggeredItem(index = index++, visible = cardsVisible, baseDelayMs = 50) { FederationRankingsCard(couple.rankings) }
+                        if (state.attendedEvents.isNotEmpty()) StaggeredItem(index = index++, visible = cardsVisible, baseDelayMs = 50) {
+                            AttendedTrainingsSection(state.attendedEvents, ownerKey = coupleId, onOpenEvent = onOpenEvent)
+                        }
                         if (couple.results.isNotEmpty()) StaggeredItem(index = index, visible = cardsVisible, baseDelayMs = 50) { CoupleResultsCard(couple.results, onOpenFederationEvent) }
                         Spacer(Modifier.height(Spacing.default))
                     }

@@ -959,6 +959,7 @@ fun AppNavHost(
                     onBack = { navController.navigateUp() },
                     onOpenPerson = { id -> navController.navigate("person/$id") },
                     onOpenFederationEvent = { id -> navController.navigate("federationEvent/$id") },
+                    onOpenEvent = { id -> navController.navigate("event/$id") },
                     bottomPadding = bottomPadding
                 )
             }

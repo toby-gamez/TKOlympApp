@@ -7,6 +7,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.tkolymp.tkolympapp.components.skeleton.SkeletonProfile
 import com.tkolymp.tkolympapp.components.RowDivider
 import com.tkolymp.tkolympapp.components.ScheduleCard
+import com.tkolymp.tkolympapp.components.AttendedTrainingsSection
 import com.tkolymp.tkolympapp.components.ScheduleRow
 import com.tkolymp.tkolympapp.components.ScheduleTag
 import com.tkolymp.shared.utils.formatTimes
@@ -288,35 +289,7 @@ fun PersonScreen(personId: String, onBack: () -> Unit = {}, onOpenCouple: (Strin
             // Attended trainings (3 shown, more on demand)
             if (state.attendedEvents.isNotEmpty()) {
                 StaggeredItem(index = 6, visible = cardsVisible, baseDelayMs = 50) {
-                    var visibleCount by remember(state.personId) { mutableStateOf(3) }
-                    val shown = state.attendedEvents.take(visibleCount)
-                    Column {
-                        SectionLabel(AppStrings.current.events.attendedTrainings, horizontalPadding = 0.dp)
-                        ScheduleCard {
-                            shown.forEachIndexed { i, ev ->
-                                if (i > 0) RowDivider()
-                                val dateText = parseToLocal(ev.since)?.date?.let { formatFullCalendarDate(it, AppStrings.currentLanguage.code, true) }
-                                ScheduleRow(
-                                    time = formatTimes(ev.since, null),
-                                    mark = if (ev.type.equals("lesson", ignoreCase = true) || ev.cohortColor == null) MaterialTheme.colorScheme.primary
-                                        else try { parseColorOrDefault(ev.cohortColor) } catch (_: Exception) { MaterialTheme.colorScheme.primary },
-                                    title = ev.name?.takeIf { it.isNotBlank() } ?: "-",
-                                    subtitle = listOfNotNull(dateText, ev.trainer, ev.place).joinToString(" · ").ifBlank { null },
-                                    tag = ScheduleTag.None,
-                                    onClick = { onOpenEvent(ev.eventId) }
-                                )
-                            }
-                            if (visibleCount < state.attendedEvents.size) {
-                                RowDivider()
-                                Text(
-                                    AppStrings.current.events.showMoreTrainings,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.fillMaxWidth().clickable { visibleCount += 10 }.padding(horizontal = 14.dp, vertical = 14.dp)
-                                )
-                            }
-                        }
-                    }
+                    AttendedTrainingsSection(state.attendedEvents, ownerKey = state.personId, onOpenEvent = onOpenEvent)
                 }
             }
 

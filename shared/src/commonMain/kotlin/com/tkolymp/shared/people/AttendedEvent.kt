@@ -7,7 +7,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
-/** A training/event the person attended (registration with ATTENDED status). */
+/** A training/event the person or couple attended (registration with ATTENDED status). */
 @Immutable
 data class AttendedEvent(
     val eventId: String,
@@ -21,9 +21,12 @@ data class AttendedEvent(
     val cohortColor: String? = null
 )
 
-/** Parses a PersonAttendedEvents response; newest first, cancelled events and duplicates dropped. */
-fun parseAttendedEvents(el: JsonElement): List<AttendedEvent> {
-    val nodes = (((el as? JsonObject)?.get("data") as? JsonObject)?.get("person") as? JsonObject)
+/**
+ * Parses a PersonAttendedEvents (`root = "person"`) or CoupleAttendedEvents (`root = "couple"`) response;
+ * newest first, cancelled events and duplicates dropped.
+ */
+fun parseAttendedEvents(el: JsonElement, root: String = "person"): List<AttendedEvent> {
+    val nodes = (((el as? JsonObject)?.get("data") as? JsonObject)?.get(root) as? JsonObject)
         ?.get("eventRegistrations")?.let { it as? JsonObject }
         ?.get("nodes") as? JsonArray ?: return emptyList()
     return nodes.mapNotNull { n ->
