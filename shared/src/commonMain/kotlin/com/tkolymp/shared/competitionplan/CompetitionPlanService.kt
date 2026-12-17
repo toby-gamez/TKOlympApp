@@ -50,7 +50,8 @@ class CompetitionPlanService(
 ) : ICompetitionPlanService {
 
     override suspend fun getPlan(target: PlanTarget, since: String, until: String): List<PlannedCompetition> {
-        val myId = if (target is PlanTarget.Mine) activePersonId()?.toLongOrNull() ?: error("no active person") else null
+        // No linked person (e.g. profile not fetched yet): nothing to plan, which is not an error.
+        val myId = if (target is PlanTarget.Mine) activePersonId()?.toLongOrNull() ?: return emptyList() else null
         val key = "competition_plan_${targetKey(target, myId)}_${since}_$until"
         cache.get<List<PlannedCompetition>>(key)?.let { return it }
 

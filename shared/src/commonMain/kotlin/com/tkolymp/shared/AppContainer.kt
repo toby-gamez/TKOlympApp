@@ -75,6 +75,6 @@ class AppContainer(
             client = graphQlClient,
             cache = cacheService,
             clubService = { clubService },
-            activePersonId = { userStorage.getPersonId() }
+            activePersonId = { userStorage.getPersonId() ?: userService.fetchAndStorePersonId() }
         ),
 )

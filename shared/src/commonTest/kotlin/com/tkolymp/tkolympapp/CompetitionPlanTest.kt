@@ -141,4 +141,12 @@ class CompetitionPlanTest {
         assertEquals("csts", plan.first().federation)
         assertEquals(PlanStatus.REGISTERED, plan.last().status)
     }
+
+    @Test
+    fun `mine plan is empty without an active person`() = runTest {
+        val client = FakeClient { _, _ -> error("must not query") }
+        val service = CompetitionPlanService(client, CacheService(), activePersonId = { null })
+
+        assertEquals(emptyList(), service.getPlan(PlanTarget.Mine, "2027-01-01", "2027-04-01"))
+    }
 }
