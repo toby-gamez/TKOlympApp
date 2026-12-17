@@ -71,7 +71,7 @@ class CompetitionPlanTest {
         SztsCategory("Open", discipline, cls, type, age, gender)
 
     @Test
-    fun `szts matches class, class range, open and allowed age groups`() {
+    fun `szts matches class and class range and open and allowed age groups`() {
         assertTrue(sztsMatches(couple, cat()))
         assertTrue(sztsMatches(couple, cat(cls = "Open")))
         assertTrue(sztsMatches(couple, cat(cls = "D-B")))
@@ -114,7 +114,7 @@ class CompetitionPlanTest {
     """
 
     @Test
-    fun `wdsf suggestions without a valid license are dropped, entries are kept`() = runTest {
+    fun `wdsf suggestions without a valid license are dropped but entries are kept`() = runTest {
         val client = FakeClient { q, vars ->
             when (q) {
                 GraphQlOperations.PlanSuggestedEvents -> """{"data":{"federationEvents":{"nodes":[{"id":"7"}]}}}"""
