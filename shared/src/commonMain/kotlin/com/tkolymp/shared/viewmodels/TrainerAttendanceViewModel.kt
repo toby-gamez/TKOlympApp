@@ -22,6 +22,7 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
+import com.tkolymp.shared.utils.systemTimeZone
 
 /** The events of one day that still need attendance, newest day first. */
 @Immutable
@@ -108,7 +109,7 @@ class TrainerAttendanceViewModel(
     private val attendanceService: ITrainerAttendanceService = ServiceLocator.trainerAttendanceService,
     private val managementService: IManagementService = ServiceLocator.managementService,
     private val clock: Clock = Clock.System,
-    private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    private val timeZone: TimeZone = systemTimeZone(),
 ) : ViewModel() {
     private val _state = MutableStateFlow(TrainerAttendanceState())
     val state: StateFlow<TrainerAttendanceState> = _state.asStateFlow()

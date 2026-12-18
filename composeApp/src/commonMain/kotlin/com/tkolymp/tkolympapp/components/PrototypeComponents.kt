@@ -72,25 +72,9 @@ import com.tkolymp.tkolympapp.ui.theme.Spacing
 fun Modifier.pressClickable(pressedScale: Float = 0.98f, onClick: () -> Unit): Modifier =
     pressClickable(pressedScale, RoundedCornerShape(16.dp), onClick)
 
-fun Modifier.pressClickable(pressedScale: Float, shape: Shape, onClick: () -> Unit): Modifier = composed {
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    // Keep the animated values as State and read them in the graphicsLayer/draw blocks so each frame only redraws.
-    val reduceMotion = rememberReduceMotion()
-    val scale = animateFloatAsState(if (pressed && !reduceMotion) pressedScale else 1f, Motion.pressSpring(), label = "pressScale")
-    val tint = animateFloatAsState(if (pressed) 1f else 0f, label = "pressTint")
-    val tintColor = MaterialTheme.colorScheme.onSurface
-    this.graphicsLayer {
-        scaleX = scale.value
-        scaleY = scale.value
-    }.clickable(interactionSource = source, indication = null, onClick = onClick)
-        .drawWithContent {
-            drawContent()
-            if (tint.value > 0f) {
-                drawOutline(shape.createOutline(size, layoutDirection, this), tintColor.copy(alpha = 0.10f * tint.value))
-            }
-        }
-}
+fun Modifier.pressClickable(pressedScale: Float, shape: Shape, onClick: () -> Unit): Modifier =
+    // No interaction source: clickable creates one only on the first press, for the indication node.
+    clickable(interactionSource = null, indication = PressIndication(pressedScale, shape), onClick = onClick)
 
 /** Green used for "free"/"ok" states in the prototype (`--ok`); lighter in dark theme. */
 @Composable

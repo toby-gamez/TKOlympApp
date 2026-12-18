@@ -30,11 +30,12 @@ import com.tkolymp.tkolympapp.ui.theme.Spacing
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import com.tkolymp.shared.utils.systemTimeZone
 
 /** Static reference: dance tempos, dances per class and age categories (birth years follow the current year). */
 @Composable
 fun DanceInfoScreen(onBack: () -> Unit = {}, bottomPadding: Dp = 0.dp) {
-    val year = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).year }
+    val year = remember { Clock.System.now().toLocalDateTime(systemTimeZone()).year }
     DanceInfoContent(year = year, onBack = onBack, bottomPadding = bottomPadding)
 }
 

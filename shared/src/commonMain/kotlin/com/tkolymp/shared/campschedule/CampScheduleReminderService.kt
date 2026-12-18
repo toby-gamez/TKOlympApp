@@ -14,6 +14,7 @@ import kotlinx.datetime.atTime
 import kotlinx.datetime.toInstant
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
+import com.tkolymp.shared.utils.systemTimeZone
 
 /**
  * Schedules one notification per "my" lesson for a camp day, kept separate from
@@ -49,7 +50,7 @@ class CampScheduleReminderService(
         cancelForDay(eventId, dayIndex)
         if (minutesBefore <= 0) return
 
-        val tz = TimeZone.currentSystemDefault()
+        val tz = systemTimeZone()
         val newIds = mutableListOf<String>()
         val newRows = mutableListOf<EventReminder>()
         myEntries.forEachIndexed { idx, entry ->

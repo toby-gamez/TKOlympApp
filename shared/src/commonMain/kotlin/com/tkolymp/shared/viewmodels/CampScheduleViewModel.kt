@@ -28,6 +28,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import kotlinx.serialization.json.JsonObject
+import com.tkolymp.shared.utils.systemTimeZone
 
 @Immutable
 data class CampScheduleState(
@@ -62,7 +63,7 @@ class CampScheduleViewModel(
         try {
             val dates = campDates(instances)
             val stored = campScheduleService.listStoredDayIndexes(eventId)
-            val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
+            val today = kotlin.time.Clock.System.todayIn(systemTimeZone())
             val initialDate = dates.firstOrNull { it == today } ?: dates.firstOrNull()
             val person = cachedPersonDetails()
             val myGender = accountGender(person?.gender)

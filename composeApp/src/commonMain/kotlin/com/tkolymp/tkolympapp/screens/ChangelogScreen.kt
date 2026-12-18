@@ -92,7 +92,7 @@ fun ChangelogScreen(onBack: () -> Unit = {}) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item { Spacer(modifier = Modifier.height(4.dp)) }
-                itemsIndexed(state.releases) { index, release ->
+                itemsIndexed(state.releases, key = { _, release -> release.tagName }) { index, release ->
                     StaggeredItem(index = index, visible = contentVisible, baseDelayMs = 40) {
                         ReleaseCard(release = release)
                     }

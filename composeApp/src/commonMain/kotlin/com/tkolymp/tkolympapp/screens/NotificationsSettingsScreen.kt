@@ -110,10 +110,11 @@ import com.tkolymp.tkolympapp.components.EmptyState
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Rule
+import com.tkolymp.shared.utils.systemTimeZone
 
 /** (date "27. 7.", time "17:15") in the device's local time zone, or ("", "") if unparseable. */
 private fun formatReminderDateTime(iso: String): Pair<String, String> = try {
-    val local = Instant.parse(iso).toLocalDateTime(TimeZone.currentSystemDefault())
+    val local = Instant.parse(iso).toLocalDateTime(systemTimeZone())
     val date = "${local.day}. ${local.monthNumber}."
     val time = "${local.hour.toString().padStart(2, '0')}:${local.minute.toString().padStart(2, '0')}"
     date to time

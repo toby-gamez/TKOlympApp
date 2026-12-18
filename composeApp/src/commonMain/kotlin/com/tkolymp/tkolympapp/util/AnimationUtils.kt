@@ -57,6 +57,9 @@ object Motion {
 
     fun <T> settleSpring() = spring<T>(dampingRatio = DampingSettle, stiffness = Spring.StiffnessLow)
 
+    /** Entrance settle: same gentle feel as [settleSpring] but done in about 350 ms instead of 700. */
+    fun <T> entranceSpring() = spring<T>(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
+
     fun <T> pressSpring() = spring<T>(dampingRatio = DampingPress, stiffness = Spring.StiffnessMedium)
 
     /** Placement spec for `Modifier.animateItem`, so inserts, removals and reorders glide instead of jump. */
@@ -96,7 +99,7 @@ fun rememberFadeSwitch(): FadeSwitch {
 fun Modifier.fadeSwitch(switch: FadeSwitch): Modifier = graphicsLayer { alpha = switch.alpha.value }
 
 /**
- * Gentle squish while pressed. Watches touches on the initial pass without consuming them, so the wrapped
+ * Gentle squish while pressed. Watches touches on the final pass without consuming them, so the wrapped
  * component's own click, ripple and scrolling keep working. Does nothing when [enabled] is false or with reduced motion.
  */
 @Composable
@@ -111,9 +114,11 @@ fun Modifier.cozyPress(pressedScale: Float = Motion.PressedScale, enabled: Boole
     return this
         .pointerInput(Unit) {
             awaitEachGesture {
-                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                // Final pass: a scroll that starts on the button has consumed the move by then, which cancels the
+                // squish instead of keeping the button pressed for the whole scroll.
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
                 pressed = true
-                waitForUpOrCancellation(PointerEventPass.Initial)
+                waitForUpOrCancellation(PointerEventPass.Final)
                 pressed = false
             }
         }
@@ -196,7 +201,9 @@ fun StaggeredItem(
     index: Int,
     visible: Boolean,
     baseDelayMs: Int = 40,
-    maxDelayMs: Int = 280,
+    // Kept short: the entrance usually runs right after a 350 ms push, and a long cascade on top of it made
+    // screens feel like they arrived late.
+    maxDelayMs: Int = 120,
     durationMs: Int = Motion.FadeMs,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
@@ -213,7 +220,7 @@ fun StaggeredItem(
     }
     val progress by animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
-        animationSpec = if (reduceMotion) tween(durationMs) else Motion.settleSpring(),
+        animationSpec = if (reduceMotion) tween(durationMs) else Motion.entranceSpring(),
         label = "staggerProgress"
     )
     Box(

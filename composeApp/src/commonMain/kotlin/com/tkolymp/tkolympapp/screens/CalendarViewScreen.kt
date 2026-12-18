@@ -130,6 +130,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
+import com.tkolymp.shared.utils.systemTimeZone
 
 /**
  * Main CalendarView screen with timeline visualization
@@ -488,8 +489,8 @@ internal fun SingleDayTimelineView(
     val hourHeight = 60.dp // 60 minutes
     val totalHeight = hourHeight * 24 // 24 hours
 
-    val today = remember { kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault()) }
-    val now = remember { kotlin.time.Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) }
+    val today = remember { kotlin.time.Clock.System.todayIn(systemTimeZone()) }
+    val now = remember { kotlin.time.Clock.System.now().toLocalDateTime(systemTimeZone()) }
     val density = LocalDensity.current
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -586,8 +587,8 @@ internal fun MultiDayTimelineView(
     val hourColumnWidth = 50.dp
     val dayHeaderHeight = 40.dp // Fixed height for day headers
 
-    val today = remember { kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault()) }
-    val now = remember { kotlin.time.Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) }
+    val today = remember { kotlin.time.Clock.System.todayIn(systemTimeZone()) }
+    val now = remember { kotlin.time.Clock.System.now().toLocalDateTime(systemTimeZone()) }
     val density = LocalDensity.current
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -734,10 +735,10 @@ internal fun HourMarkersColumn(
     showNow: Boolean = false
 ) {
     val hourHeight = if (compact) 48.dp else 60.dp
-    var now by remember { mutableStateOf(kotlin.time.Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())) }
+    var now by remember { mutableStateOf(kotlin.time.Clock.System.now().toLocalDateTime(systemTimeZone())) }
     LaunchedEffect(showNow) {
         while (showNow) {
-            now = kotlin.time.Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+            now = kotlin.time.Clock.System.now().toLocalDateTime(systemTimeZone())
             kotlinx.coroutines.delay(60_000)
         }
     }
@@ -780,10 +781,10 @@ internal fun NowLine(
     modifier: Modifier = Modifier,
     minuteHeight: Dp
 ) {
-    var now by remember { mutableStateOf(kotlin.time.Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())) }
+    var now by remember { mutableStateOf(kotlin.time.Clock.System.now().toLocalDateTime(systemTimeZone())) }
     LaunchedEffect(Unit) {
         while (true) {
-            now = kotlin.time.Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+            now = kotlin.time.Clock.System.now().toLocalDateTime(systemTimeZone())
             kotlinx.coroutines.delay(60_000)
         }
     }

@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.*
 import com.tkolymp.shared.json.AppJson
+import com.tkolymp.shared.utils.safeLong
+import com.tkolymp.shared.utils.safeInt
 
 @Serializable
 data class LinkedPerson(val id: String, val name: String, val birthDate: String? = null, val cstsId: String? = null, val imageUrl: String? = null)
@@ -223,7 +225,7 @@ class UserService(private val client: com.tkolymp.shared.network.IGraphQlClient 
             val catObj = pObj["category"] as? JsonObject
             val cat = catObj?.let { cat ->
                 com.tkolymp.shared.competitions.CompetitionCategory(
-                    id = cat["id"]?.jsonPrimitive?.longOrNull ?: cat["id"]?.jsonPrimitive?.contentOrNull?.toLongOrNull(),
+                    id = cat["id"]?.jsonPrimitive?.safeLong ?: cat["id"]?.jsonPrimitive?.contentOrNull?.toLongOrNull(),
                     name = cat["name"]?.jsonPrimitive?.contentOrNull,
                     series = cat["series"]?.jsonPrimitive?.contentOrNull,
                     discipline = cat["discipline"]?.jsonPrimitive?.contentOrNull,
@@ -231,12 +233,12 @@ class UserService(private val client: com.tkolymp.shared.network.IGraphQlClient 
                     genderGroup = cat["genderGroup"]?.jsonPrimitive?.contentOrNull,
                     competitorClass = cat["class"]?.jsonPrimitive?.contentOrNull,
                     competitorType = cat["competitorType"]?.jsonPrimitive?.contentOrNull,
-                    baseDanceProgramId = cat["baseDanceProgramId"]?.jsonPrimitive?.longOrNull ?: cat["baseDanceProgramId"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
+                    baseDanceProgramId = cat["baseDanceProgramId"]?.jsonPrimitive?.safeLong ?: cat["baseDanceProgramId"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
                 )
             }
             com.tkolymp.shared.competitions.CstsProgress(
                 points = pObj["points"]?.jsonPrimitive?.contentOrNull,
-                finals = pObj["finals"]?.jsonPrimitive?.intOrNull,
+                finals = pObj["finals"]?.jsonPrimitive?.safeInt,
                 competitorName = pObj.progressCompetitorName(),
                 category = cat
             )

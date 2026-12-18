@@ -47,6 +47,7 @@ import com.tkolymp.shared.utils.translateEventType
 import com.tkolymp.shared.language.AppStrings
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
+import com.tkolymp.shared.utils.systemTimeZone
 
 private val TIME_REGEX = Regex("""\d{2}:\d{2}""")
 
@@ -256,7 +257,7 @@ internal fun RenderSingleEventCard(
             // Approximates campStartIso with this instance's own date — precise enough
             // to decide whether *this* card should offer the shortcut; EventScreen does
             // the authoritative check once it has fetched every instance.
-            val today = remember { kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+            val today = remember { kotlin.time.Clock.System.todayIn(systemTimeZone()) }
             val showButton = remember(item.event?.type, item.since, today) {
                 supportsCampScheduleCapture && isRozpisTabVisible(item.event?.type.orEmpty(), item.since, today)
             }

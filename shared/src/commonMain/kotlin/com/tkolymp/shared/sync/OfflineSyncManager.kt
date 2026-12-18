@@ -41,6 +41,7 @@ import com.tkolymp.shared.sync.OfflineKeys
 import com.tkolymp.shared.utils.AppConstants
 import com.tkolymp.shared.event.EventType
 import com.tkolymp.shared.viewmodels.DataResult
+import com.tkolymp.shared.utils.systemTimeZone
 
 enum class CalendarBucket { MINE, ALL, CAMPS }
 
@@ -192,7 +193,7 @@ class OfflineSyncManager(
     }
 
     private suspend fun syncCalendarBuckets() {
-        val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val today = kotlin.time.Clock.System.todayIn(systemTimeZone())
         val buckets = listOf(CalendarBucket.MINE, CalendarBucket.ALL, CalendarBucket.CAMPS)
 
         for (bucket in buckets) {
@@ -550,7 +551,7 @@ class OfflineSyncManager(
         if (!networkMonitor.isConnected()) throw Exception("Network unavailable")
         Logger.d("OfflineSyncManager", "downloadAll: starting")
 
-        val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val today = kotlin.time.Clock.System.todayIn(systemTimeZone())
         val buckets = listOf(CalendarBucket.MINE, CalendarBucket.ALL, CalendarBucket.CAMPS)
         val weekOffsets = (-4..4).toList()
         val totalCalendar = buckets.size * weekOffsets.size
@@ -803,7 +804,7 @@ class OfflineSyncManager(
     }
 
     private suspend fun syncCompetitions() {
-        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val today = Clock.System.todayIn(systemTimeZone())
         val list = competitionService.getUpcomingCompetitions(
             pSince = today.toString(),
             pUntil = today.plus(21, DateTimeUnit.DAY).toString()
@@ -827,12 +828,12 @@ class OfflineSyncManager(
     // competition" card reads (this year and the next, as findNearestUpcomingEvent does).
     private suspend fun syncFederationEvents() {
         val service = competitiveDataService ?: return
-        val year = Clock.System.todayIn(TimeZone.currentSystemDefault()).year
+        val year = Clock.System.todayIn(systemTimeZone()).year
         for (y in year..year + 1) service.getEvents("csts", y, forceRefresh = true)
     }
 
     private suspend fun syncPastCompetitions() {
-        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val today = Clock.System.todayIn(systemTimeZone())
         val list = competitionService.getPastCompetitions(
             pSince = today.minus(90, DateTimeUnit.DAY).toString(),
             pUntil = today.toString()

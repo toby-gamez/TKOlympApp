@@ -97,6 +97,7 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.History
+import com.tkolymp.shared.utils.systemTimeZone
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -122,7 +123,7 @@ fun EventsScreen(bottomPadding: Dp = 0.dp, onOpenEvent: (Long) -> Unit = {}, onO
     val viewModel = viewModel { EventsViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
+    val today = kotlin.time.Clock.System.todayIn(systemTimeZone())
 
     val scope = rememberCoroutineScope()
     var showSearch by remember { mutableStateOf(false) }

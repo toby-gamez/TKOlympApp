@@ -18,6 +18,7 @@ import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import com.tkolymp.shared.utils.systemTimeZone
 
 class NotificationService(
     private val storage: INotificationStorage,
@@ -110,7 +111,7 @@ class NotificationService(
             resolvedSettings.selectedPersonIds.toSet() + fromCohorts
         }
 
-        val tz = TimeZone.currentSystemDefault()
+        val tz = systemTimeZone()
         val today = kotlin.time.Clock.System.todayIn(tz)
         val scheduledIds = mutableListOf<String>()
 

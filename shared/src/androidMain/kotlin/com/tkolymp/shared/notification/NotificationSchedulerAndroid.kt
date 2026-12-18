@@ -11,6 +11,7 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 import kotlin.time.Instant
+import com.tkolymp.shared.utils.systemTimeZone
 
 class NotificationSchedulerAndroid(private val platformContext: Any) : INotificationScheduler {
     private val context = platformContext as Context
@@ -154,7 +155,7 @@ class NotificationSchedulerAndroid(private val platformContext: Any) : INotifica
 
     /** AlarmManager has no exact repeating alarm: arm the next date only, [onAlarmFired] arms the following one. */
     private fun scheduleNextWeekly(notificationId: String, title: String?, text: String?, recurrence: WeeklyRecurrence, minutesBefore: Int): Long? {
-        val next = recurrence.upcoming(minutesBefore, Clock.System.now(), TimeZone.currentSystemDefault()).firstOrNull()
+        val next = recurrence.upcoming(minutesBefore, Clock.System.now(), systemTimeZone()).firstOrNull()
         if (next == null) {
             weeklyIds.edit().remove(notificationId).apply()
             return null

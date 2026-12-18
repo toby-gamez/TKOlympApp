@@ -18,10 +18,10 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlin.time.Duration.Companion.minutes
+import com.tkolymp.shared.utils.safeInt
 
 /**
  * Trainer / administrator content management: creating, editing and deleting club events
@@ -272,7 +272,7 @@ internal object ManagementGraphQl {
         untilIso = inst.str("until").orEmpty(),
         locationId = inst.str("locationId"),
         locationText = inst.str("locationText").orEmpty(),
-        capacity = (inst["capacity"] as? JsonPrimitive)?.intOrNull,
+        capacity = (inst["capacity"] as? JsonPrimitive)?.safeInt,
         isVisible = inst.bool("isVisible") ?: true,
         isPublic = inst.bool("isPublic") ?: false,
         isLocked = inst.obj("registrationInfo")?.bool("registrationOpen")?.not() ?: inst.bool("isLocked") ?: false,

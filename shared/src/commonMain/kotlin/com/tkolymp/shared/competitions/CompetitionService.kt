@@ -30,6 +30,8 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import com.tkolymp.shared.utils.systemTimeZone
+import com.tkolymp.shared.utils.safeInt
 
 // Competitions are read with one date-filtered `competitions` query per chunk of club people:
 // `condition.date` limits the rows to the requested range and `condition.competitor.personIds`
@@ -102,7 +104,7 @@ class CompetitionService(
     ): List<Competition> {
         val personKey = pPersonIds?.joinToString(",") ?: "all"
         val cacheKey = "competitions_upcoming_${pSince}_${pUntil}_${first}_$personKey"
-        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val today = Clock.System.todayIn(systemTimeZone())
         val since = pSince ?: today.toString()
         val until = pUntil ?: today.plus(1, DateTimeUnit.YEAR).toString()
         return cachedOrFetch(cacheKey, 5.minutes) {
@@ -132,7 +134,7 @@ class CompetitionService(
     ): List<Competition> {
         val personKey = pPersonIds?.joinToString(",") ?: "all"
         val cacheKey = "competitions_past_${pSince}_${pUntil}_${first}_$personKey"
-        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val today = Clock.System.todayIn(systemTimeZone())
         val since = pSince ?: today.minus(1, DateTimeUnit.YEAR).toString()
         val until = pUntil ?: today.toString()
         return cachedOrFetch(cacheKey, 10.minutes) {
@@ -155,7 +157,7 @@ class CompetitionService(
     }
 
     override suspend fun getNearestUpcoming(pPersonIds: List<Long>?): Competition? {
-        val today = Clock.System.todayIn(TimeZone.currentSystemDefault()).toString()
+        val today = Clock.System.todayIn(systemTimeZone()).toString()
         return try {
             getUpcomingCompetitions(pSince = today, first = 10, pPersonIds = pPersonIds).firstOrNull()
         } catch (e: CancellationException) { throw e } catch (e: Exception) {
@@ -236,7 +238,7 @@ class CompetitionService(
         val ids = nodes.mapNotNull { n ->
             val obj = n.jsonObject
             val hasCompetitor = (obj["federationPeople"]?.jsonObject?.get("nodes") as? JsonArray)?.any { fp ->
-                (fp.jsonObject["competitorComponents"]?.jsonObject?.get("totalCount")?.jsonPrimitive?.intOrNull ?: 0) > 0
+                (fp.jsonObject["competitorComponents"]?.jsonObject?.get("totalCount")?.jsonPrimitive?.safeInt ?: 0) > 0
             } ?: false
             if (hasCompetitor) obj["id"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() else null
         }
@@ -339,9 +341,9 @@ class CompetitionService(
                     competitorType = info?.type,
                     // Not exposed on Competition; only reachable via rounds, not worth the extra load.
                     dances = emptyList(),
-                    participants = obj["participantsTotal"]?.jsonPrimitive?.intOrNull,
-                    ranking = r?.get("ranking")?.jsonPrimitive?.intOrNull,
-                    rankingTo = r?.get("rankingTo")?.jsonPrimitive?.intOrNull,
+                    participants = obj["participantsTotal"]?.jsonPrimitive?.safeInt,
+                    ranking = r?.get("ranking")?.jsonPrimitive?.safeInt,
+                    rankingTo = r?.get("rankingTo")?.jsonPrimitive?.safeInt,
                     pointGain = r?.get("pointGain")?.jsonPrimitive?.contentOrNull,
                     officials = officials,
                     category = cat?.let {

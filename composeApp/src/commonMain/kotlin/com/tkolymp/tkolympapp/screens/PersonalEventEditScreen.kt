@@ -74,6 +74,7 @@ import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
 import kotlin.time.Duration.Companion.hours
+import com.tkolymp.shared.utils.systemTimeZone
 
 private fun formatLocalDate(d: kotlinx.datetime.LocalDate?): String {
     return d?.let { "${it.day}. ${it.month.number}. ${it.year}" } ?: ""
@@ -107,7 +108,7 @@ fun PersonalEventEditScreen(eventId: String? = null, onSaved: () -> Unit = {}, o
                 startIso.value = ev.startIso
                 endIso.value = ev.endIso
                 weekday.value = ev.recurrenceDayOfWeek
-                    ?: try { Instant.parse(ev.startIso).toLocalDateTime(TimeZone.currentSystemDefault()).date.dayOfWeek.isoDayNumber.takeIf { it in 1..5 } } catch (_: Exception) { null }
+                    ?: try { Instant.parse(ev.startIso).toLocalDateTime(systemTimeZone()).date.dayOfWeek.isoDayNumber.takeIf { it in 1..5 } } catch (_: Exception) { null }
                 recurrenceStartIso.value = ev.recurrenceStartIso ?: ""
                 recurrenceEndIso.value = ev.recurrenceEndIso ?: ""
                 isRecurring.value = ev.recurrenceDayOfWeek != null
@@ -166,7 +167,7 @@ fun PersonalEventEditScreen(eventId: String? = null, onSaved: () -> Unit = {}, o
 
                     OutlinedTextField(
                         value = try {
-                            val tm = Instant.parse(startIso.value).toLocalDateTime(TimeZone.currentSystemDefault()).time
+                            val tm = Instant.parse(startIso.value).toLocalDateTime(systemTimeZone()).time
                             "${tm.hour.toString().padStart(2,'0')}:${tm.minute.toString().padStart(2,'0')}"
                         } catch (_: Exception) { "" },
                         onValueChange = {},
@@ -177,24 +178,24 @@ fun PersonalEventEditScreen(eventId: String? = null, onSaved: () -> Unit = {}, o
                     )
                     if (showStartTimePicker) {
                         PlatformTimePickerDialog(
-                        initialHour = (try { kotlin.time.Instant.parse(startIso.value).toLocalDateTime(TimeZone.currentSystemDefault()).time } catch (_: Exception) { LocalTime(0,0) }).hour,
-                        initialMinute = (try { kotlin.time.Instant.parse(startIso.value).toLocalDateTime(TimeZone.currentSystemDefault()).time } catch (_: Exception) { LocalTime(0,0) }).minute,
+                        initialHour = (try { kotlin.time.Instant.parse(startIso.value).toLocalDateTime(systemTimeZone()).time } catch (_: Exception) { LocalTime(0,0) }).hour,
+                        initialMinute = (try { kotlin.time.Instant.parse(startIso.value).toLocalDateTime(systemTimeZone()).time } catch (_: Exception) { LocalTime(0,0) }).minute,
                         onConfirm = { h, m ->
-                            val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
-                            startIso.value = LocalDateTime(today, LocalTime(h, m)).toInstant(TimeZone.currentSystemDefault()).toString()
+                            val today = kotlin.time.Clock.System.todayIn(systemTimeZone())
+                            startIso.value = LocalDateTime(today, LocalTime(h, m)).toInstant(systemTimeZone()).toString()
                             showStartTimePicker = false
                         },
                         onDismiss = { showStartTimePicker = false },
                     ) {
-                            val t = try { kotlin.time.Instant.parse(startIso.value).toLocalDateTime(TimeZone.currentSystemDefault()).time } catch (_: Exception) { LocalTime(0,0) }
+                            val t = try { kotlin.time.Instant.parse(startIso.value).toLocalDateTime(systemTimeZone()).time } catch (_: Exception) { LocalTime(0,0) }
                             val timeState = rememberTimePickerState(initialHour = t.hour, initialMinute = t.minute)
                             androidx.compose.material3.AlertDialog(
                                 onDismissRequest = { showStartTimePicker = false },
                                 confirmButton = {
                                     Button(onClick = {
                                         val h = timeState.hour; val m = timeState.minute
-                                        val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
-                                        val iso = LocalDateTime(today, LocalTime(h,m)).toInstant(TimeZone.currentSystemDefault()).toString()
+                                        val today = kotlin.time.Clock.System.todayIn(systemTimeZone())
+                                        val iso = LocalDateTime(today, LocalTime(h,m)).toInstant(systemTimeZone()).toString()
                                         startIso.value = iso
                                         showStartTimePicker = false
                                     }) { Text(AppStrings.current.ok) }
@@ -206,7 +207,7 @@ fun PersonalEventEditScreen(eventId: String? = null, onSaved: () -> Unit = {}, o
 
                     OutlinedTextField(
                         value = try {
-                            val tm2 = Instant.parse(endIso.value).toLocalDateTime(TimeZone.currentSystemDefault()).time
+                            val tm2 = Instant.parse(endIso.value).toLocalDateTime(systemTimeZone()).time
                             "${tm2.hour.toString().padStart(2,'0')}:${tm2.minute.toString().padStart(2,'0')}"
                         } catch (_: Exception) { "" },
                         onValueChange = {},
@@ -217,24 +218,24 @@ fun PersonalEventEditScreen(eventId: String? = null, onSaved: () -> Unit = {}, o
                     )
                     if (showEndTimePicker) {
                         PlatformTimePickerDialog(
-                        initialHour = (try { Instant.parse(endIso.value).toLocalDateTime(TimeZone.currentSystemDefault()).time } catch (_: Exception) { LocalTime(0,0) }).hour,
-                        initialMinute = (try { Instant.parse(endIso.value).toLocalDateTime(TimeZone.currentSystemDefault()).time } catch (_: Exception) { LocalTime(0,0) }).minute,
+                        initialHour = (try { Instant.parse(endIso.value).toLocalDateTime(systemTimeZone()).time } catch (_: Exception) { LocalTime(0,0) }).hour,
+                        initialMinute = (try { Instant.parse(endIso.value).toLocalDateTime(systemTimeZone()).time } catch (_: Exception) { LocalTime(0,0) }).minute,
                         onConfirm = { h, m ->
-                            val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
-                            endIso.value = LocalDateTime(today, LocalTime(h, m)).toInstant(TimeZone.currentSystemDefault()).toString()
+                            val today = kotlin.time.Clock.System.todayIn(systemTimeZone())
+                            endIso.value = LocalDateTime(today, LocalTime(h, m)).toInstant(systemTimeZone()).toString()
                             showEndTimePicker = false
                         },
                         onDismiss = { showEndTimePicker = false },
                     ) {
-                            val t2 = try { Instant.parse(endIso.value).toLocalDateTime(TimeZone.currentSystemDefault()).time } catch (_: Exception) { LocalTime(0,0) }
+                            val t2 = try { Instant.parse(endIso.value).toLocalDateTime(systemTimeZone()).time } catch (_: Exception) { LocalTime(0,0) }
                             val timeState2 = rememberTimePickerState(initialHour = t2.hour, initialMinute = t2.minute)
                             androidx.compose.material3.AlertDialog(
                                 onDismissRequest = { showEndTimePicker = false },
                                 confirmButton = {
                                     Button(onClick = {
                                         val h = timeState2.hour; val m = timeState2.minute
-                                        val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
-                                        val iso = LocalDateTime(today, LocalTime(h,m)).toInstant(TimeZone.currentSystemDefault()).toString()
+                                        val today = kotlin.time.Clock.System.todayIn(systemTimeZone())
+                                        val iso = LocalDateTime(today, LocalTime(h,m)).toInstant(systemTimeZone()).toString()
                                         endIso.value = iso
                                         showEndTimePicker = false
                                     }) { Text(AppStrings.current.ok) }
@@ -255,11 +256,11 @@ fun PersonalEventEditScreen(eventId: String? = null, onSaved: () -> Unit = {}, o
                                 onClick = {
                                     weekday.value = sel
                                     if (recurrenceStartIso.value.isBlank()) {
-                                        val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
-                                        recurrenceStartIso.value = LocalDateTime(today, LocalTime(0,0)).toInstant(TimeZone.currentSystemDefault()).toString()
+                                        val today = kotlin.time.Clock.System.todayIn(systemTimeZone())
+                                        recurrenceStartIso.value = LocalDateTime(today, LocalTime(0,0)).toInstant(systemTimeZone()).toString()
                                     }
                                     if (recurrenceEndIso.value.isBlank()) {
-                                        val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
+                                        val today = kotlin.time.Clock.System.todayIn(systemTimeZone())
                                         var juneYear = today.year
                                         var juneLast = LocalDate(juneYear, 6, 30)
                                         if (juneLast < today) juneYear += 1
@@ -272,14 +273,14 @@ fun PersonalEventEditScreen(eventId: String? = null, onSaved: () -> Unit = {}, o
                                             5 -> DayOfWeek.FRIDAY
                                             else -> DayOfWeek.MONDAY
                                         }
-                                        var dEpoch = LocalDateTime(juneLast, LocalTime(0,0)).toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds()
+                                        var dEpoch = LocalDateTime(juneLast, LocalTime(0,0)).toInstant(systemTimeZone()).toEpochMilliseconds()
                                         val dayMillis = 24L * 60L * 60L * 1000L
-                                        var candidate = Instant.fromEpochMilliseconds(dEpoch).toLocalDateTime(TimeZone.currentSystemDefault()).date
+                                        var candidate = Instant.fromEpochMilliseconds(dEpoch).toLocalDateTime(systemTimeZone()).date
                                         while (candidate.dayOfWeek != targetDow) {
                                             dEpoch -= dayMillis
-                                            candidate = Instant.fromEpochMilliseconds(dEpoch).toLocalDateTime(TimeZone.currentSystemDefault()).date
+                                            candidate = Instant.fromEpochMilliseconds(dEpoch).toLocalDateTime(systemTimeZone()).date
                                         }
-                                        recurrenceEndIso.value = LocalDateTime(candidate, LocalTime(0,0)).toInstant(TimeZone.currentSystemDefault()).toString()
+                                        recurrenceEndIso.value = LocalDateTime(candidate, LocalTime(0,0)).toInstant(systemTimeZone()).toString()
                                     }
                                 },
                                 modifier = Modifier.padding(6.dp),
@@ -299,20 +300,20 @@ fun PersonalEventEditScreen(eventId: String? = null, onSaved: () -> Unit = {}, o
             if (isRecurring.value) {
                 Card(modifier = Modifier.fillMaxWidth(), colors = surfaceCardColors(), border = cardLineBorder()) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val recStartDate = try { if (recurrenceStartIso.value.isBlank()) null else Instant.parse(recurrenceStartIso.value).toLocalDateTime(TimeZone.currentSystemDefault()).date } catch (_: Exception) { null }
-                        val recStartMillis = recStartDate?.let { LocalDateTime(it, LocalTime(0,0)).toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds() }
+                        val recStartDate = try { if (recurrenceStartIso.value.isBlank()) null else Instant.parse(recurrenceStartIso.value).toLocalDateTime(systemTimeZone()).date } catch (_: Exception) { null }
+                        val recStartMillis = recStartDate?.let { LocalDateTime(it, LocalTime(0,0)).toInstant(systemTimeZone()).toEpochMilliseconds() }
                         val recStartState = rememberDatePickerState(initialSelectedDateMillis = recStartMillis)
                         LaunchedEffect(recStartState.selectedDateMillis) {
                             val selMillis = recStartState.selectedDateMillis
                             if (selMillis != null) {
-                                val sel = Instant.fromEpochMilliseconds(selMillis).toLocalDateTime(TimeZone.currentSystemDefault()).date
-                                recurrenceStartIso.value = LocalDateTime(sel, LocalTime(0,0)).toInstant(TimeZone.currentSystemDefault()).toString()
+                                val sel = Instant.fromEpochMilliseconds(selMillis).toLocalDateTime(systemTimeZone()).date
+                                recurrenceStartIso.value = LocalDateTime(sel, LocalTime(0,0)).toInstant(systemTimeZone()).toString()
                             }
                         }
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             OutlinedTextField(
                                 value = try {
-                                    if (recurrenceStartIso.value.isBlank()) "" else formatLocalDate(Instant.parse(recurrenceStartIso.value).toLocalDateTime(TimeZone.currentSystemDefault()).date)
+                                    if (recurrenceStartIso.value.isBlank()) "" else formatLocalDate(Instant.parse(recurrenceStartIso.value).toLocalDateTime(systemTimeZone()).date)
                                 } catch (_: Exception) { "" },
                                 onValueChange = {},
                                 label = { Text(AppStrings.current.personalEvents.recurrenceStart) },
@@ -325,7 +326,7 @@ fun PersonalEventEditScreen(eventId: String? = null, onSaved: () -> Unit = {}, o
                             PlatformDatePickerDialog(
                             initialDate = recStartDate,
                             onConfirm = { sel ->
-                                recurrenceStartIso.value = LocalDateTime(sel, LocalTime(0,0)).toInstant(TimeZone.currentSystemDefault()).toString()
+                                recurrenceStartIso.value = LocalDateTime(sel, LocalTime(0,0)).toInstant(systemTimeZone()).toString()
                                 showRecurrenceStartDatePicker = false
                             },
                             onDismiss = { showRecurrenceStartDatePicker = false },
@@ -334,8 +335,8 @@ fun PersonalEventEditScreen(eventId: String? = null, onSaved: () -> Unit = {}, o
                                     Button(onClick = {
                                         val selMillis = recStartState.selectedDateMillis
                                         if (selMillis != null) {
-                                            val sel = Instant.fromEpochMilliseconds(selMillis).toLocalDateTime(TimeZone.currentSystemDefault()).date
-                                            recurrenceStartIso.value = LocalDateTime(sel, LocalTime(0,0)).toInstant(TimeZone.currentSystemDefault()).toString()
+                                            val sel = Instant.fromEpochMilliseconds(selMillis).toLocalDateTime(systemTimeZone()).date
+                                            recurrenceStartIso.value = LocalDateTime(sel, LocalTime(0,0)).toInstant(systemTimeZone()).toString()
                                         }
                                         showRecurrenceStartDatePicker = false
                                     }) { Text(AppStrings.current.ok) }
@@ -343,20 +344,20 @@ fun PersonalEventEditScreen(eventId: String? = null, onSaved: () -> Unit = {}, o
                             }
                         }
 
-                        val recEndDate = try { if (recurrenceEndIso.value.isBlank()) null else Instant.parse(recurrenceEndIso.value).toLocalDateTime(TimeZone.currentSystemDefault()).date } catch (_: Exception) { null }
-                        val recEndMillis = recEndDate?.let { LocalDateTime(it, LocalTime(0,0)).toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds() }
+                        val recEndDate = try { if (recurrenceEndIso.value.isBlank()) null else Instant.parse(recurrenceEndIso.value).toLocalDateTime(systemTimeZone()).date } catch (_: Exception) { null }
+                        val recEndMillis = recEndDate?.let { LocalDateTime(it, LocalTime(0,0)).toInstant(systemTimeZone()).toEpochMilliseconds() }
                         val recEndState = rememberDatePickerState(initialSelectedDateMillis = recEndMillis)
                         LaunchedEffect(recEndState.selectedDateMillis) {
                             val selMillis = recEndState.selectedDateMillis
                             if (selMillis != null) {
-                                val sel = Instant.fromEpochMilliseconds(selMillis).toLocalDateTime(TimeZone.currentSystemDefault()).date
-                                recurrenceEndIso.value = LocalDateTime(sel, LocalTime(0,0)).toInstant(TimeZone.currentSystemDefault()).toString()
+                                val sel = Instant.fromEpochMilliseconds(selMillis).toLocalDateTime(systemTimeZone()).date
+                                recurrenceEndIso.value = LocalDateTime(sel, LocalTime(0,0)).toInstant(systemTimeZone()).toString()
                             }
                         }
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             OutlinedTextField(
                                 value = try {
-                                    if (recurrenceEndIso.value.isBlank()) "" else formatLocalDate(Instant.parse(recurrenceEndIso.value).toLocalDateTime(TimeZone.currentSystemDefault()).date)
+                                    if (recurrenceEndIso.value.isBlank()) "" else formatLocalDate(Instant.parse(recurrenceEndIso.value).toLocalDateTime(systemTimeZone()).date)
                                 } catch (_: Exception) { "" },
                                 onValueChange = {},
                                 label = { Text(AppStrings.current.personalEvents.recurrenceEnd) },
@@ -369,7 +370,7 @@ fun PersonalEventEditScreen(eventId: String? = null, onSaved: () -> Unit = {}, o
                             PlatformDatePickerDialog(
                             initialDate = recEndDate,
                             onConfirm = { sel ->
-                                recurrenceEndIso.value = LocalDateTime(sel, LocalTime(0,0)).toInstant(TimeZone.currentSystemDefault()).toString()
+                                recurrenceEndIso.value = LocalDateTime(sel, LocalTime(0,0)).toInstant(systemTimeZone()).toString()
                                 showRecurrenceEndDatePicker = false
                             },
                             onDismiss = { showRecurrenceEndDatePicker = false },
@@ -378,8 +379,8 @@ fun PersonalEventEditScreen(eventId: String? = null, onSaved: () -> Unit = {}, o
                                     Button(onClick = {
                                         val selMillis = recEndState.selectedDateMillis
                                         if (selMillis != null) {
-                                            val sel = Instant.fromEpochMilliseconds(selMillis).toLocalDateTime(TimeZone.currentSystemDefault()).date
-                                            recurrenceEndIso.value = LocalDateTime(sel, LocalTime(0,0)).toInstant(TimeZone.currentSystemDefault()).toString()
+                                            val sel = Instant.fromEpochMilliseconds(selMillis).toLocalDateTime(systemTimeZone()).date
+                                            recurrenceEndIso.value = LocalDateTime(sel, LocalTime(0,0)).toInstant(systemTimeZone()).toString()
                                         }
                                         showRecurrenceEndDatePicker = false
                                     }) { Text(AppStrings.current.ok) }
@@ -394,7 +395,7 @@ fun PersonalEventEditScreen(eventId: String? = null, onSaved: () -> Unit = {}, o
                 val id = eventId ?: (kotlin.time.Clock.System.now().toEpochMilliseconds().toString() + "_${(0..Int.MAX_VALUE).random()}")
                 // For non-recurring events with a selected weekday, shift the date to the
                 // nearest occurrence of that weekday in the current week (Mon=1..Fri=5).
-                val tz = TimeZone.currentSystemDefault()
+                val tz = systemTimeZone()
                 val resolvedStart: String
                 val resolvedEnd: String
                 val resolvedWeekday = weekday.value

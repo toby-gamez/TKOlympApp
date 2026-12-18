@@ -62,7 +62,7 @@ private fun date(raw: String?): String? = formatDateStringSmall(raw) ?: raw
 private fun validUntilText(raw: String?): String? {
     val formatted = date(raw) ?: return null
     val c = AppStrings.current.competition
-    val today = remember { kotlin.time.Clock.System.todayIn(kotlinx.datetime.TimeZone.currentSystemDefault()) }
+    val today = remember { kotlin.time.Clock.System.todayIn(com.tkolymp.shared.utils.systemTimeZone()) }
     val parsed = raw?.trim()?.take(10)?.let { try { kotlinx.datetime.LocalDate.parse(it) } catch (_: Exception) { null } }
     val label = if (parsed != null && parsed < today) c.validUntilPast else c.validUntil
     return "$label $formatted"

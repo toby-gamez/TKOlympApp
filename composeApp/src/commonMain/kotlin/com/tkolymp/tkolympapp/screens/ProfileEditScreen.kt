@@ -108,6 +108,7 @@ import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 import com.tkolymp.tkolympapp.util.ISO_DATE_PREFIX_REGEX
+import com.tkolymp.shared.utils.systemTimeZone
 
 private fun parseBirthDate(s: String?): LocalDate? {
     if (s.isNullOrBlank()) return null
@@ -347,7 +348,7 @@ fun ProfileEditScreen(onSaved: () -> Unit, onBack: () -> Unit) {
             ) {
                     val pickerState = rememberDatePickerState(
                         initialSelectedDateMillis = parseBirthDate(birthIso)?.let {
-                            LocalDateTime(it, LocalTime(0, 0)).toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds()
+                            LocalDateTime(it, LocalTime(0, 0)).toInstant(systemTimeZone()).toEpochMilliseconds()
                         }
                     )
                     DatePickerDialog(
@@ -355,7 +356,7 @@ fun ProfileEditScreen(onSaved: () -> Unit, onBack: () -> Unit) {
                         confirmButton = {
                             Button(onClick = {
                                 pickerState.selectedDateMillis?.let {
-                                    birthIso = Instant.fromEpochMilliseconds(it).toLocalDateTime(TimeZone.currentSystemDefault()).date.toString()
+                                    birthIso = Instant.fromEpochMilliseconds(it).toLocalDateTime(systemTimeZone()).date.toString()
                                 }
                                 showDatePicker = false
                             }) { Text(strings.ok) }

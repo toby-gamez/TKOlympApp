@@ -227,7 +227,7 @@ fun BoardScreen(bottomPadding: Dp = 0.dp, onOpenNotice: (Long) -> Unit = {}, onC
                     } else if (filtered.isEmpty()) {
                         EmptyState(title = AppStrings.current.announcements.noAnnouncementsToShow, icon = Icons.Outlined.Campaign, fullPage = true)
                     } else {
-                        val today = remember { kotlin.time.Clock.System.todayIn(kotlinx.datetime.TimeZone.currentSystemDefault()) }
+                        val today = remember { kotlin.time.Clock.System.todayIn(com.tkolymp.shared.utils.systemTimeZone()) }
                         val strings = AppStrings.current
                         BoxWithConstraints(Modifier.fillMaxSize()) {
                         val columns = cardColumnsFor(maxWidth)

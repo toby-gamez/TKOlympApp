@@ -15,6 +15,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import com.tkolymp.shared.Logger
+import com.tkolymp.shared.utils.systemTimeZone
 
 class PersonalEventService(
     private val offlineDataStorage: OfflineDataStorage,
@@ -94,7 +95,7 @@ class PersonalEventService(
         val offsets = (event.reminderMinutesBefore + fromRules).distinct()
         if (offsets.isEmpty()) return
 
-        val recurrence = event.weeklyRecurrence(TimeZone.currentSystemDefault())
+        val recurrence = event.weeklyRecurrence(systemTimeZone())
         val scheduled = mutableListOf<String>()
         offsets.forEach { m ->
             val nid = notificationIdFor(event.id, m)

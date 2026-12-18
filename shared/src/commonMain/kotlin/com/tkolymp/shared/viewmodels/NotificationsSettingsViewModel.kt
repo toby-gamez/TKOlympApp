@@ -23,6 +23,7 @@ import com.tkolymp.shared.notification.NotificationSettings
 import com.tkolymp.shared.notification.ReceivedMessage
 import androidx.compose.runtime.Immutable
 import com.tkolymp.shared.language.AppStrings
+import com.tkolymp.shared.utils.systemTimeZone
 
 @Immutable
 data class NotificationsSettingsState(
@@ -151,7 +152,7 @@ class NotificationsSettingsViewModel(
         try {
             val settings = _state.value.settings ?: return
             val instances = if (settings.liveTrainingEnabled) {
-                val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+                val today = Clock.System.todayIn(systemTimeZone())
                 val end = today.plus(LiveTraining.HORIZON.inWholeDays.toInt(), DateTimeUnit.DAY)
                 withContext(Dispatchers.Default) {
                     ServiceLocator.eventService.fetchEventsGroupedByDay(

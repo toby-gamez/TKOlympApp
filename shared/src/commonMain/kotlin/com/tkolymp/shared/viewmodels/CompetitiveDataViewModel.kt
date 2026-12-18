@@ -19,10 +19,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
+import com.tkolymp.shared.utils.systemTimeZone
 
 /** All non-cancelled events of [federationCode] starting on the nearest day that has any and not ended yet, looking at this year and the next. */
 internal suspend fun ICompetitiveDataService.findNearestUpcomingEvents(federationCode: String): List<FederationEventSummary> {
-    val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+    val today = Clock.System.todayIn(systemTimeZone())
     val todayIso = today.toString()
     for (year in today.year..today.year + 1) {
         val upcoming = getEvents(federationCode, year).data
@@ -94,7 +95,7 @@ data class ClubResultsState(
 class ClubResultsViewModel(
     private val service: ICompetitiveDataService = ServiceLocator.competitiveDataService
 ) : ViewModel() {
-    private val _state = MutableStateFlow(ClubResultsState(year = Clock.System.todayIn(TimeZone.currentSystemDefault()).year))
+    private val _state = MutableStateFlow(ClubResultsState(year = Clock.System.todayIn(systemTimeZone()).year))
     val state: StateFlow<ClubResultsState> = _state.asStateFlow()
     private var job: Job? = null
 
@@ -109,7 +110,7 @@ class ClubResultsViewModel(
 
     fun selectKind(kind: HighlightKind) {
         if (kind == _state.value.kind) return
-        val thisYear = Clock.System.todayIn(TimeZone.currentSystemDefault()).year
+        val thisYear = Clock.System.todayIn(systemTimeZone()).year
         _state.update {
             it.copy(kind = kind, year = if (kind == HighlightKind.HALL_OF_CHAMPIONS) null else thisYear, results = null, hiddenTypes = emptySet(), error = null)
         }
@@ -204,7 +205,7 @@ class FederationEventsViewModel(
     private val _state = MutableStateFlow(FederationEventsState())
     val state: StateFlow<FederationEventsState> = _state.asStateFlow()
 
-    private fun today() = Clock.System.todayIn(TimeZone.currentSystemDefault())
+    private fun today() = Clock.System.todayIn(systemTimeZone())
 
     suspend fun load(code: String, forceRefresh: Boolean = false) {
         if (!forceRefresh && _state.value.federationCode == code && _state.value.allEvents.isNotEmpty()) return

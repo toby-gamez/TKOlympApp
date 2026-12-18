@@ -26,6 +26,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import com.tkolymp.shared.utils.systemTimeZone
 
 @Immutable
 data class EventEditState(
@@ -51,7 +52,7 @@ data class EventEditState(
 
 class EventEditViewModel(
     private val service: IManagementService = ServiceLocator.managementService,
-    private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    private val timeZone: TimeZone = systemTimeZone(),
     private val clock: Clock = Clock.System,
 ) : ViewModel() {
     private val _state = MutableStateFlow(EventEditState())

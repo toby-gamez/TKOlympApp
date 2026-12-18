@@ -49,7 +49,7 @@ class BoardViewModel : ViewModel() {
                 val lastSeen = try { badgeStorage.getLastSeenTimestamp() } catch (_: Exception) { null }
                 val raw = try { ServiceLocator.offlineSyncManager.loadAnnouncements(sticky = false) } catch (_: Exception) { null }
                 if (raw != null) {
-                    val parsed = AppJson.decodeFromString(ListSerializer(Announcement.serializer()), raw)
+                    val parsed = withContext(Dispatchers.Default) { AppJson.decodeFromString(ListSerializer(Announcement.serializer()), raw) }
                     val latestTs = parsed.mapNotNull { it.updatedAt ?: it.createdAt }.maxOrNull()
                     val unread = latestTs != null && (lastSeen == null || latestTs > lastSeen)
                     if (unread) {
@@ -96,7 +96,7 @@ class BoardViewModel : ViewModel() {
                 try {
                     val raw = ServiceLocator.offlineSyncManager.loadAnnouncements(sticky)
                     if (raw != null) {
-                        val parsed = AppJson.decodeFromString(ListSerializer(Announcement.serializer()), raw)
+                        val parsed = withContext(Dispatchers.Default) { AppJson.decodeFromString(ListSerializer(Announcement.serializer()), raw) }
                         val parsedSorted = parsed.sortedNewestFirst()
                         if (sticky) {
                             _state.value = _state.value.copy(permanentAnnouncements = parsedSorted, isOffline = true, isLoading = false)
@@ -146,7 +146,7 @@ class BoardViewModel : ViewModel() {
                         try {
                             val raw = ServiceLocator.offlineSyncManager.loadAnnouncements(sticky)
                             if (raw != null) {
-                                val parsed = AppJson.decodeFromString(ListSerializer(Announcement.serializer()), raw)
+                                val parsed = withContext(Dispatchers.Default) { AppJson.decodeFromString(ListSerializer(Announcement.serializer()), raw) }
                                 val parsedSorted = parsed.sortedNewestFirst()
                                 if (sticky) {
                                     _state.value = _state.value.copy(permanentAnnouncements = parsedSorted, isOffline = true, isLoading = false)

@@ -28,6 +28,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.time.Clock
 import kotlin.time.Instant
+import com.tkolymp.shared.utils.systemTimeZone
 
 data class BirthdayEntry(val person: Person, val daysUntil: Int, val age: Int)
 
@@ -74,7 +75,7 @@ object WidgetDataProvider {
     suspend fun fetchMyUpcomingEvents(context: Context, limit: Int = 10): List<GroupedWidgetEvent> {
         return try {
             ensureInitialized(context)
-            val tz = TimeZone.currentSystemDefault()
+            val tz = systemTimeZone()
             val today = Clock.System.todayIn(tz)
             val todayIso = "${today}T00:00:00Z"
             val endDate = today.plus(14, DateTimeUnit.DAY)
@@ -191,7 +192,7 @@ object WidgetDataProvider {
     suspend fun fetchNearestTrainingDay(context: Context): NearestDayResult? {
         return try {
             ensureInitialized(context)
-            val tz = TimeZone.currentSystemDefault()
+            val tz = systemTimeZone()
             val today = Clock.System.todayIn(tz)
             val todayString = today.toString()
             val todayIso = "${today}T00:00:00Z"

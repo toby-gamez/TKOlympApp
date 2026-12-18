@@ -29,8 +29,13 @@ fun AppTheme(
         typography = AppTypography,
         content = {
             PlatformThemeLayer {
-                Surface(color = colors.background) {
-                    content()
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.tkolymp.tkolympapp.components.LocalReduceMotion provides com.tkolymp.tkolympapp.platform.rememberReduceMotion(),
+                    com.tkolymp.tkolympapp.components.LocalPressTint provides colors.onSurface,
+                ) {
+                    Surface(color = colors.background) {
+                        content()
+                    }
                 }
             }
         }

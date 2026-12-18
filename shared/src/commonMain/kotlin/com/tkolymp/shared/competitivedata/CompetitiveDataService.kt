@@ -25,6 +25,8 @@ import kotlinx.serialization.json.*
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TimeSource
+import com.tkolymp.shared.utils.systemTimeZone
+import com.tkolymp.shared.utils.safeInt
 
 /** Reads the public "Soutěžní data" (federation events and competitions of CSTS, WDSF, SZTS). */
 class CompetitiveDataService(
@@ -124,7 +126,7 @@ class CompetitiveDataService(
     }
 
     override suspend fun getClubResults(kind: HighlightKind, year: Int?): ClubResults {
-        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val today = Clock.System.todayIn(systemTimeZone())
         val effectiveYear = if (kind == HighlightKind.YEAR_ACHIEVEMENTS) year ?: today.year else year
         val key = "cdata_club_results_${kind}_${effectiveYear}_$today"
         cache.get<ClubResults>(key)?.let { return it }
@@ -434,6 +436,6 @@ class CompetitiveDataService(
     private fun JsonElement.asObj(): JsonObject? = this as? JsonObject
     private fun JsonElement.data(): JsonObject? = (this as? JsonObject)?.get("data") as? JsonObject
     private fun JsonObject.str(k: String): String? = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull
-    private fun JsonObject.int(k: String): Int? = (this[k] as? JsonPrimitive)?.intOrNull
+    private fun JsonObject.int(k: String): Int? = (this[k] as? JsonPrimitive)?.safeInt
     private fun JsonObject.dbl(k: String): Double? = (this[k] as? JsonPrimitive)?.doubleOrNull
 }

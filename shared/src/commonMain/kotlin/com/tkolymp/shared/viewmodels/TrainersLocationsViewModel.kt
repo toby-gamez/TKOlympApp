@@ -26,6 +26,7 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import androidx.compose.runtime.Immutable
 import kotlinx.datetime.todayIn
+import com.tkolymp.shared.utils.systemTimeZone
 
 @Immutable
 data class TrainersLocationsState(
@@ -44,7 +45,7 @@ class TrainersLocationsViewModel(
     private suspend fun computeTrainerLessonCounts(): Map<String, IntArray> =
         withContext(Dispatchers.Default) {
             val counts = mutableMapOf<String, IntArray>()
-            val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+            val today = Clock.System.todayIn(systemTimeZone())
             for (weekOffset in -1..2) {
                 // Offline week caches are keyed by the Monday of the week (see OfflineSyncManager).
                 val rawWeekStart = today.plus(weekOffset * 7, DateTimeUnit.DAY)

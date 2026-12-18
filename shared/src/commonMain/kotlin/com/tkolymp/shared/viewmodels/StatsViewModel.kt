@@ -34,6 +34,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import androidx.compose.runtime.Immutable
 import kotlin.time.Instant
 import com.tkolymp.shared.utils.AppConstants
+import com.tkolymp.shared.utils.systemTimeZone
 
 // ─── Data models ──────────────────────────────────────────────────────────────
 
@@ -48,13 +49,13 @@ data class SeasonSelection(val start: LocalDate, val end: LocalDate, val label: 
             return SeasonSelection(s, e, label)
         }
 
-        fun current(today: LocalDate = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())): SeasonSelection {
+        fun current(today: LocalDate = kotlin.time.Clock.System.todayIn(systemTimeZone())): SeasonSelection {
             val year = if (today.month.number >= 9) today.year else today.year - 1
             return forYear(year)
         }
 
         /** Returns recent seasons, newest first (default 4 seasons). */
-        fun recent(count: Int = 4, today: LocalDate = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())): List<SeasonSelection> {
+        fun recent(count: Int = 4, today: LocalDate = kotlin.time.Clock.System.todayIn(systemTimeZone())): List<SeasonSelection> {
             val currentYear = if (today.month.number >= 9) today.year else today.year - 1
             return (0 until count).map { offset -> forYear(currentYear - offset) }
         }
@@ -186,7 +187,7 @@ class StatsViewModel(
         }
 
         try {
-            val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
+            val today = kotlin.time.Clock.System.todayIn(systemTimeZone())
             val seasonStart = season.start
             val seasonEnd = season.end
 
@@ -311,7 +312,7 @@ class StatsViewModel(
         if (_state.value.isLoadingComparison) return
         _state.value = _state.value.copy(isLoadingComparison = true)
         try {
-            val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
+            val today = kotlin.time.Clock.System.todayIn(systemTimeZone())
             val seasons = SeasonSelection.recent(count, today)
             val summaries = coroutineScope {
                 seasons.map { season ->
@@ -367,7 +368,7 @@ class StatsViewModel(
         val newLoading = _state.value.isLoadingCompare.toMutableList().also { it[slotIndex] = true }
         _state.value = _state.value.copy(compareSeasons = newSeasons, isLoadingCompare = newLoading)
         try {
-            val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
+            val today = kotlin.time.Clock.System.todayIn(systemTimeZone())
             val startIso = season.start.toString() + "T00:00:00Z"
             val endIso = season.end.toString() + "T23:59:59Z"
             val instances = try {

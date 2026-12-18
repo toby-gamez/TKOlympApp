@@ -17,7 +17,6 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
 import com.tkolymp.shared.json.AppJson
 import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.shared.sync.OfflineKeys
@@ -25,6 +24,7 @@ import com.tkolymp.shared.event.EventType
 import com.tkolymp.shared.event.toEventType
 import androidx.compose.runtime.Immutable
 import com.tkolymp.shared.utils.AppConstants
+import com.tkolymp.shared.utils.safeLong
 
 @Immutable
 data class EventsState(
@@ -101,11 +101,11 @@ class EventsViewModel(
                         val obj = item.jsonObject
                         val eventType = obj["eventType"]?.jsonPrimitive?.contentOrNull
                         if (eventType == null || eventType.toEventType() != EventType.CAMP) return@forEach
-                        val id = obj["id"]?.jsonPrimitive?.longOrNull ?: obj["id"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
+                        val id = obj["id"]?.jsonPrimitive?.safeLong ?: obj["id"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
                         val isCancelled = obj["isCancelled"]?.jsonPrimitive?.booleanOrNull ?: false
                         val since = obj["since"]?.jsonPrimitive?.contentOrNull
                         val until = obj["until"]?.jsonPrimitive?.contentOrNull
-                        val eventId = obj["eventId"]?.jsonPrimitive?.longOrNull
+                        val eventId = obj["eventId"]?.jsonPrimitive?.safeLong
                         val eventName = obj["eventName"]?.jsonPrimitive?.contentOrNull
                         val locationText = obj["locationText"]?.jsonPrimitive?.contentOrNull
                         val updatedAt = obj["updatedAt"]?.jsonPrimitive?.contentOrNull

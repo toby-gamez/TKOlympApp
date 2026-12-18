@@ -19,9 +19,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
+import com.tkolymp.shared.utils.systemTimeZone
+import com.tkolymp.shared.utils.safeLong
+import com.tkolymp.shared.utils.safeInt
 
 /** The server exposes progress as a connection (`{ nodes: [...] }`); older payloads/offline caches hold a bare array. */
 fun JsonElement?.progressNodes(): kotlinx.serialization.json.JsonArray? = when (this) {
@@ -35,7 +36,7 @@ fun JsonObject.progressCompetitorName(): String? =
     this["competitorName"]?.jsonPrimitive?.contentOrNull
         ?: (this["competitor"] as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull
 
-private fun todayIsoDate(): String = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault()).toString()
+private fun todayIsoDate(): String = kotlin.time.Clock.System.todayIn(systemTimeZone()).toString()
 
 /** Memberships that have started and have no end date, in cohorts that are not hidden. */
 fun List<CohortMembership>.activeMemberships(today: String = todayIsoDate()): List<CohortMembership> =
@@ -332,7 +333,7 @@ class PeopleService(private val client: IGraphQlClient = ServiceLocator.graphQlC
         fun JsonObject.s(k: String): String? = (this[k] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
         fun JsonObject.o(k: String): JsonObject? = this[k] as? JsonObject
         fun JsonObject.list(k: String): List<JsonObject> = (this[k].progressNodes()).orEmpty().mapNotNull { it as? JsonObject }
-        fun JsonObject.int(k: String): Int? = (this[k] as? JsonPrimitive)?.intOrNull
+        fun JsonObject.int(k: String): Int? = (this[k] as? JsonPrimitive)?.safeInt
 
         val competitors = obj.list("federationCompetitors")
         val federations = competitors.mapNotNull { c ->
@@ -347,9 +348,9 @@ class PeopleService(private val client: IGraphQlClient = ServiceLocator.graphQlC
                     points = p.s("points"), finals = p.int("domesticFinals"), competitorName = name, federation = fed, foreignFinals = p.int("foreignFinals"),
                     category = cat?.let {
                         com.tkolymp.shared.competitions.CompetitionCategory(
-                            id = (it["id"] as? JsonPrimitive)?.longOrNull, name = it.s("name"), series = it.s("series"), discipline = it.s("discipline"),
+                            id = (it["id"] as? JsonPrimitive)?.safeLong, name = it.s("name"), series = it.s("series"), discipline = it.s("discipline"),
                             ageGroup = it.s("ageGroup"), genderGroup = it.s("genderGroup"), competitorClass = it.s("class"), competitorType = it.s("competitorType"),
-                            baseDanceProgramId = (it["baseDanceProgramId"] as? JsonPrimitive)?.longOrNull
+                            baseDanceProgramId = (it["baseDanceProgramId"] as? JsonPrimitive)?.safeLong
                         )
                     }
                 )
@@ -523,7 +524,7 @@ class PeopleService(private val client: IGraphQlClient = ServiceLocator.graphQlC
                 val catObj = pObj["category"] as? kotlinx.serialization.json.JsonObject
                 val cat = catObj?.let { cat ->
                     com.tkolymp.shared.competitions.CompetitionCategory(
-                        id = cat["id"]?.jsonPrimitive?.longOrNull ?: cat["id"]?.jsonPrimitive?.contentOrNull?.toLongOrNull(),
+                        id = cat["id"]?.jsonPrimitive?.safeLong ?: cat["id"]?.jsonPrimitive?.contentOrNull?.toLongOrNull(),
                         name = cat["name"]?.jsonPrimitive?.contentOrNull,
                         series = cat["series"]?.jsonPrimitive?.contentOrNull,
                         discipline = cat["discipline"]?.jsonPrimitive?.contentOrNull,
@@ -531,16 +532,16 @@ class PeopleService(private val client: IGraphQlClient = ServiceLocator.graphQlC
                         genderGroup = cat["genderGroup"]?.jsonPrimitive?.contentOrNull,
                         competitorClass = cat["class"]?.jsonPrimitive?.contentOrNull,
                         competitorType = cat["competitorType"]?.jsonPrimitive?.contentOrNull,
-                        baseDanceProgramId = cat["baseDanceProgramId"]?.jsonPrimitive?.longOrNull ?: cat["baseDanceProgramId"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
+                        baseDanceProgramId = cat["baseDanceProgramId"]?.jsonPrimitive?.safeLong ?: cat["baseDanceProgramId"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
                     )
                 }
                 com.tkolymp.shared.competitions.CstsProgress(
                     points = pObj["points"]?.jsonPrimitive?.contentOrNull,
-                    finals = pObj["finals"]?.jsonPrimitive?.intOrNull,
+                    finals = pObj["finals"]?.jsonPrimitive?.safeInt,
                     competitorName = pObj.progressCompetitorName(),
                     category = cat,
                     federation = ((pObj["competitor"] as? JsonObject)?.get("federation") as? JsonPrimitive)?.contentOrNull,
-                    foreignFinals = pObj["foreignFinals"]?.jsonPrimitive?.intOrNull
+                    foreignFinals = pObj["foreignFinals"]?.jsonPrimitive?.safeInt
                 )
             } ?: emptyList()
 
@@ -561,14 +562,14 @@ class PeopleService(private val client: IGraphQlClient = ServiceLocator.graphQlC
                 )
             }
             val fedRankings = personObj.nodes("federationRanklistEntries").mapNotNull { n ->
-                val rank = (n["ranking"] as? JsonPrimitive)?.intOrNull ?: return@mapNotNull null
+                val rank = (n["ranking"] as? JsonPrimitive)?.safeInt ?: return@mapNotNull null
                 val snap = n.o("snapshot")
                 val list = snap?.o("ranklist")
                 FederationRanking(
                     federation = list?.s("federation") ?: n.o("competitor")?.s("federation"),
                     ranklistName = list?.s("name"), categoryName = list?.o("category")?.s("name"),
                     competitorName = n.o("competitor")?.s("name"),
-                    ranking = rank, rankingTo = (n["rankingTo"] as? JsonPrimitive)?.intOrNull,
+                    ranking = rank, rankingTo = (n["rankingTo"] as? JsonPrimitive)?.safeInt,
                     points = n.s("points"), asOfDate = snap?.s("asOfDate")
                 )
             }
@@ -577,7 +578,7 @@ class PeopleService(private val client: IGraphQlClient = ServiceLocator.graphQlC
                 FederationCompetitionEntry(
                     id = n.s("id"), federation = n.s("federation"), startDate = n.s("startDate"),
                     competitionType = n.s("competitionType"), status = n.s("status"),
-                    participants = (n["participantsTotal"] as? JsonPrimitive)?.intOrNull,
+                    participants = (n["participantsTotal"] as? JsonPrimitive)?.safeInt,
                     categoryName = n.o("category")?.s("name"),
                     eventName = ev?.s("name"), eventId = ev?.s("id"), city = ev?.s("city"), country = ev?.s("country")
                 )

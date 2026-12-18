@@ -40,6 +40,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
+import com.tkolymp.shared.utils.systemTimeZone
 
 class MyNearestEventWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -200,7 +201,7 @@ class MyNearestEventWidget : GlanceAppWidget() {
 
     private fun daysUntil(dateString: String): Int {
         return try {
-            val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+            val today = Clock.System.todayIn(systemTimeZone())
             val target = LocalDate.parse(dateString)
             (target.toEpochDays() - today.toEpochDays()).toInt().coerceAtLeast(0)
         } catch (_: Exception) { 0 }

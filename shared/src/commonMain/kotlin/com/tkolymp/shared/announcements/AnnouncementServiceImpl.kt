@@ -53,7 +53,9 @@ private fun attachmentUrls(obj: JsonObject): Map<String, String> {
  * announcement has a matching attachment – using the attachment's exact file path (the HTML often
  * differs from the stored filename by Unicode normalization or `&nbsp;`).
  */
-internal fun normalizeBody(html: String, attachments: Map<String, String> = emptyMap()): String = imgSrcRegex.replace(html) { m ->
+internal fun normalizeBody(html: String, attachments: Map<String, String> = emptyMap()): String =
+    // The lazy img regex is slow on Kotlin/Native over long bodies; most notices have no inline image.
+    if (!html.contains("<img", ignoreCase = true)) html else imgSrcRegex.replace(html) { m ->
     var url = m.groupValues[3].replace("&nbsp;", "\u00A0").replace("&amp;", "&")
     if (url.contains('%')) url = percentDecode(url)
     if (url.startsWith("/") && !url.startsWith("//")) {

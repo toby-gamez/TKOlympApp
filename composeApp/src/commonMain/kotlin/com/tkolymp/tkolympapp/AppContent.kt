@@ -19,8 +19,6 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -120,6 +118,15 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import com.tkolymp.tkolympapp.ui.theme.AppTheme
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 
 /** Downloads everything for offline use in the background; does nothing while offline. */
 private fun startOfflineSync() {
@@ -395,46 +402,26 @@ fun AppContent(
             }
 
             Box(modifier = Modifier.fillMaxSize()) {
+                // The tab bar lives outside the Scaffold slot: a bar in the slot changed the content padding each time it
+                // hid or showed, which re-laid out the whole NavHost at the start and end of every push and pop, and
+                // AnimatedVisibility disposed the bar, so iOS rebuilt its UITabBar on every return to a tab. Now it stays
+                // composed and only slides (layout-phase offset), and each destination gets a padding that never changes.
+                val showBottomBar = showOnboarding != true && showRoleSelection != true && loggedIn == true
+                val onTabRoot = currentRoute in TabRoutes
+                // The tab the bar keeps highlighted while it slides away under a pushed screen.
+                val lastTab = remember { arrayOf("overview") }
+                if (onTabRoot) lastTab[0] = currentRoute!!
+                val density = LocalDensity.current
+                var barHeightPx by remember { mutableIntStateOf(0) }
+                val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                val tabBottomPadding = with(density) { barHeightPx.toDp() }.coerceAtLeast(navBarInset)
+                val barHidden by animateFloatAsState(if (onTabRoot) 0f else 1f, tween(300), label = "bottomBar")
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     containerColor = MaterialTheme.colorScheme.surface,
-                    bottomBar = {
-                        AnimatedVisibility(
-                            visible = showOnboarding != true && showRoleSelection != true && loggedIn == true && currentRoute in listOf("overview", "calendar", "board", "events", "other"),
-                            enter = slideInVertically(initialOffsetY = { it }, animationSpec = tween(300)),
-                            exit = slideOutVertically(targetOffsetY = { it }, animationSpec = tween(300))
-                        ) {
-                            PlatformBottomBar(current = currentRoute ?: "overview", boardHasUnread = boardHasUnread, profileName = navProfile?.first, profileImageUrl = navProfile?.second, onSelect = { route ->
-                                val startId = navController.graph.findStartDestination().id
-                                // "overview" is both a bottom-bar tab and the graph's start
-                                // destination, so popUpTo(startId){saveState=true} never actually
-                                // pops it (it's the boundary, not something above it) and it never
-                                // gets its own entry in the saveState/restoreState map. Routing it
-                                // through navigate()+restoreState like the other tabs is unreliable:
-                                // the first tap can be a no-op, and later taps can restore whichever
-                                // other tab's state was saved most recently instead of overview's.
-                                // Popping directly to the start destination sidesteps that entirely.
-                                if (route == "overview") {
-                                    if (!navController.popBackStack(startId, inclusive = false)) {
-                                        navController.navigate(route) {
-                                            popUpTo(startId) { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    }
-                                } else {
-                                    navController.navigate(route) {
-                                        popUpTo(startId) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                }
-                            })
-                        }
-                    }
                 ) { padding ->
                     CompositionLocalProvider(
-                        LocalBottomBarPadding provides padding.calculateBottomPadding(),
+                        LocalBottomBarPadding provides tabBottomPadding,
                         LocalTopBarPadding provides padding.calculateTopPadding()
                     ) {
                         Box(
@@ -532,10 +519,47 @@ fun AppContent(
                                             popUpTo(0) { inclusive = true }
                                         }
                                     },
-                                    bottomPadding = padding.calculateBottomPadding()
+                                    bottomPadding = padding.calculateBottomPadding(),
+                                    tabBottomPadding = tabBottomPadding
                                 )
                             }
                         }
+                    }
+                }
+
+                if (showBottomBar) {
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .onSizeChanged { barHeightPx = it.height }
+                            .offset { IntOffset(0, (barHidden * barHeightPx).roundToInt()) }
+                    ) {
+                        PlatformBottomBar(current = currentRoute?.takeIf { it in TabRoutes } ?: lastTab[0], boardHasUnread = boardHasUnread, profileName = navProfile?.first, profileImageUrl = navProfile?.second, onSelect = { route ->
+                            val startId = navController.graph.findStartDestination().id
+                            // "overview" is both a bottom-bar tab and the graph's start
+                            // destination, so popUpTo(startId){saveState=true} never actually
+                            // pops it (it's the boundary, not something above it) and it never
+                            // gets its own entry in the saveState/restoreState map. Routing it
+                            // through navigate()+restoreState like the other tabs is unreliable:
+                            // the first tap can be a no-op, and later taps can restore whichever
+                            // other tab's state was saved most recently instead of overview's.
+                            // Popping directly to the start destination sidesteps that entirely.
+                            if (route == "overview") {
+                                if (!navController.popBackStack(startId, inclusive = false)) {
+                                    navController.navigate(route) {
+                                        popUpTo(startId) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                }
+                            } else {
+                                navController.navigate(route) {
+                                    popUpTo(startId) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            }
+                        })
                     }
                 }
 
@@ -553,6 +577,9 @@ fun AppContent(
     }
 }
 
+/** Routes of the bottom-bar tabs; the bar is visible only on these. */
+private val TabRoutes = setOf("overview", "calendar", "board", "events", "other")
+
 /** Shown when platform integrity check fails (Android-only in practice; defined here for type-safety). */
 @Composable
 expect fun IntegrityBlockedScreen()
@@ -564,7 +591,10 @@ fun AppNavHost(
     onWeekOffsetChange: (Int) -> Unit,
     onLogout: () -> Unit,
     preferTimeline: Boolean = false,
-    bottomPadding: Dp
+    /** Bottom inset of pushed screens (system navigation area). */
+    bottomPadding: Dp,
+    /** Bottom inset of the tab roots, which the tab bar overlays. */
+    tabBottomPadding: Dp
 ) {
     NavHost(
         navController = navController,
@@ -580,7 +610,7 @@ fun AppNavHost(
             popExitTransition = { tabExit() }
         ) {
             OverviewScreen(
-                bottomPadding = bottomPadding,
+                bottomPadding = tabBottomPadding,
                 onOpenEvent = { id, instId -> navController.navigate("event/$id" + if (instId != null) "?instanceId=$instId" else "") },
                 onOpenRozpis = { id, instId -> navController.navigate("event/$id?" + (if (instId != null) "instanceId=$instId&" else "") + "tab=1") },
                 onOpenNotice = { id -> navController.navigate("notice/$id") },
@@ -629,7 +659,7 @@ fun AppNavHost(
                 CalendarViewScreen(
                     onEventClick = { id, instId -> navController.navigate("event/$id" + if (instId != null) "?instanceId=$instId" else "") },
                     onSwitchToBlocks = { isTimelineView = false },
-                    bottomPadding = bottomPadding,
+                    bottomPadding = tabBottomPadding,
                 )
             } else {
                 CalendarScreen(
@@ -641,7 +671,7 @@ fun AppNavHost(
                     onNavigateTimeline = { isTimelineView = true },
                     onCreateEvent = { navController.navigate("event_edit") },
                     onOpenConflicts = { navController.navigate("event_conflicts") },
-                    bottomPadding = bottomPadding
+                    bottomPadding = tabBottomPadding
                 )
             }
         }
@@ -654,7 +684,7 @@ fun AppNavHost(
             popExitTransition = { tabExit() }
         ) {
             BoardScreen(
-                bottomPadding = bottomPadding,
+                bottomPadding = tabBottomPadding,
                 onOpenNotice = { id -> navController.navigate("notice/$id") },
                 onCreateNotice = { sticky -> navController.navigate("notice_edit?sticky=$sticky") }
             )
@@ -668,7 +698,7 @@ fun AppNavHost(
             popExitTransition = { tabExit() }
         ) {
             EventsScreen(
-                bottomPadding = bottomPadding,
+                bottomPadding = tabBottomPadding,
                 onOpenEvent = { id -> navController.navigate("event/$id") },
                 onOpenRozpis = { id -> navController.navigate("event/$id?tab=1") },
                 onCreateEvent = { navController.navigate("event_edit") }
@@ -696,7 +726,7 @@ fun AppNavHost(
                 onCompetitionsClick = { navController.navigate("organizations") },
                 onAchievementsClick = { navController.navigate("achievements") },
                 onConflictsClick = { navController.navigate("event_conflicts") },
-                bottomPadding = bottomPadding
+                bottomPadding = tabBottomPadding
             )
         }
 

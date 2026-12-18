@@ -24,6 +24,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
+import com.tkolymp.shared.utils.systemTimeZone
 
 /** Look-ahead choices of the planner, in months. */
 val PLAN_MONTH_OPTIONS = listOf(1, 3, 6, 12)
@@ -53,7 +54,7 @@ fun planRange(today: LocalDate, months: Int): Pair<String, String> =
 
 class CompetitionPlanViewModel(
     private val service: ICompetitionPlanService = ServiceLocator.competitionPlanService,
-    private val today: () -> LocalDate = { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+    private val today: () -> LocalDate = { Clock.System.todayIn(systemTimeZone()) }
 ) : ViewModel() {
     private val _state = MutableStateFlow(CompetitionPlanState())
     val state: StateFlow<CompetitionPlanState> = _state.asStateFlow()

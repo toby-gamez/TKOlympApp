@@ -97,6 +97,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
+import com.tkolymp.shared.utils.systemTimeZone
 
 /**
  * Category names the way the competition screens show them (DanceForAll -> TPV, Standard -> STT, ...).
@@ -326,7 +327,7 @@ private fun EventContent(
 private fun signUpUrl(event: FederationEventDetail): String? {
     if (event.status == "COMPLETED" || event.status == "CANCELLED") return null
     val first = try { LocalDate.parse(event.startDate.substringBefore('T')) } catch (_: Exception) { null }
-    if (first != null && first <= kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())) return null
+    if (first != null && first <= kotlin.time.Clock.System.todayIn(systemTimeZone())) return null
     return when (event.federation.lowercase()) {
         "csts" -> if (event.externalId != null && event.extraId != null) {
             "https://www.csts.cz/dancesport/kalendar_akci/event/${event.externalId}/competition/${event.extraId}/prihlaseni"

@@ -34,7 +34,6 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
 import kotlin.time.Clock
 import kotlin.time.Instant
 import com.tkolymp.shared.json.AppJson
@@ -43,6 +42,8 @@ import com.tkolymp.shared.event.EventType
 import com.tkolymp.shared.utils.AppConstants
 import com.tkolymp.shared.calendar.parseCalendarJson
 import com.tkolymp.shared.sync.OfflineKeys
+import com.tkolymp.shared.utils.systemTimeZone
+import com.tkolymp.shared.utils.safeLong
 
 /**
  * ViewModel for CalendarView screen
@@ -55,7 +56,7 @@ class CalendarViewViewModel(
 ) : ViewModel() {
     private val _state = MutableStateFlow(
         CalendarViewState(
-            selectedDate = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault()),
+            selectedDate = kotlin.time.Clock.System.todayIn(systemTimeZone()),
             viewMode = ViewMode.DAY
         )
     )
@@ -115,8 +116,8 @@ class CalendarViewViewModel(
             )
 
             // Convert to ISO strings for API
-            val startIso = timeRange.start.toInstant(TimeZone.currentSystemDefault()).toString()
-            val endIso = timeRange.end.toInstant(TimeZone.currentSystemDefault()).toString()
+            val startIso = timeRange.start.toInstant(systemTimeZone()).toString()
+            val endIso = timeRange.end.toInstant(systemTimeZone()).toString()
 
             // Decide whether filter changed or visible range changed since last load
             val onlyMineChanged = currentState.showOnlyMine != lastShowOnlyMine
@@ -375,10 +376,10 @@ class CalendarViewViewModel(
 
                             val targetCohorts = (obj["eventTargetCohortsList"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { item ->
                                 val o = item as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
-                                val cohortId = o["cohortId"]?.jsonPrimitive?.longOrNull ?: o["cohortId"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
+                                val cohortId = o["cohortId"]?.jsonPrimitive?.safeLong ?: o["cohortId"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
                                 val cohortObj = o["cohort"] as? kotlinx.serialization.json.JsonObject
                                 val cohort = cohortObj?.let { c ->
-                                    val cid = c["id"]?.jsonPrimitive?.longOrNull ?: c["id"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
+                                    val cid = c["id"]?.jsonPrimitive?.safeLong ?: c["id"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
                                     com.tkolymp.shared.event.Cohort(cid, c["name"]?.jsonPrimitive?.contentOrNull, c["colorRgb"]?.jsonPrimitive?.contentOrNull)
                                 }
                                 com.tkolymp.shared.event.TargetCohort(cohortId, cohort)
@@ -391,17 +392,17 @@ class CalendarViewViewModel(
                             }
                             val registrations = regArr?.mapNotNull { item ->
                                 val o = item as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
-                                val rid = o["id"]?.jsonPrimitive?.longOrNull ?: o["id"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
+                                val rid = o["id"]?.jsonPrimitive?.safeLong ?: o["id"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
                                 val parentRegIdPrim = o["parentRegistrationId"]?.jsonPrimitive
-                                val parentRegistrationId = parentRegIdPrim?.longOrNull ?: parentRegIdPrim?.contentOrNull?.toLongOrNull()
+                                val parentRegistrationId = parentRegIdPrim?.safeLong ?: parentRegIdPrim?.contentOrNull?.toLongOrNull()
                                 val personObj = o["person"] as? kotlinx.serialization.json.JsonObject
                                 val person = personObj?.let { p ->
-                                    val pid = p["id"]?.jsonPrimitive?.longOrNull ?: p["id"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
+                                    val pid = p["id"]?.jsonPrimitive?.safeLong ?: p["id"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
                                     com.tkolymp.shared.event.Person(pid, p["name"]?.jsonPrimitive?.contentOrNull, p["firstName"]?.jsonPrimitive?.contentOrNull, p["lastName"]?.jsonPrimitive?.contentOrNull)
                                 }
                                 val coupleObj = o["couple"] as? kotlinx.serialization.json.JsonObject
                                 val couple = coupleObj?.let { c ->
-                                    val cid = c["id"]?.jsonPrimitive?.longOrNull ?: c["id"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
+                                    val cid = c["id"]?.jsonPrimitive?.safeLong ?: c["id"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
                                     val manObj = c["man"] as? kotlinx.serialization.json.JsonObject
                                     val womanObj = c["woman"] as? kotlinx.serialization.json.JsonObject
                                     val man = manObj?.let { m -> com.tkolymp.shared.event.SimpleName(m["firstName"]?.jsonPrimitive?.contentOrNull, m["lastName"]?.jsonPrimitive?.contentOrNull) }
@@ -413,7 +414,7 @@ class CalendarViewViewModel(
 
                             val locationObj = obj["location"] as? kotlinx.serialization.json.JsonObject
                             val location = locationObj?.let { l ->
-                                val lid = l["id"]?.jsonPrimitive?.longOrNull ?: l["id"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
+                                val lid = l["id"]?.jsonPrimitive?.safeLong ?: l["id"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
                                 com.tkolymp.shared.event.Location(lid, l["name"]?.jsonPrimitive?.contentOrNull)
                             }
 
@@ -467,7 +468,7 @@ class CalendarViewViewModel(
         return try {
             val result = mutableListOf<com.tkolymp.shared.calendar.TimelineEvent>()
             val personal = try { ServiceLocator.personalEventService.getAll() } catch (_: Exception) { emptyList() }
-            val tz = TimeZone.currentSystemDefault()
+            val tz = systemTimeZone()
             val rangeStartDate = try { Instant.parse(startIso).toLocalDateTime(tz).date } catch (_: Exception) { null }
             val rangeEndDate = try { Instant.parse(endIso).toLocalDateTime(tz).date } catch (_: Exception) { null }
 
@@ -595,7 +596,7 @@ class CalendarViewViewModel(
      * Navigate to today
      */
     suspend fun navigateToday() {
-        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val today = Clock.System.todayIn(systemTimeZone())
         setSelectedDate(today)
     }
     

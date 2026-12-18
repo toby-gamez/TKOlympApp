@@ -17,7 +17,6 @@ import kotlin.time.Instant
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
 import kotlin.time.Duration.Companion.days
 import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.shared.payments.PaymentLoader
@@ -44,6 +43,8 @@ import androidx.compose.runtime.Immutable
 import com.tkolymp.shared.event.toEventType
 import com.tkolymp.shared.registration.computeCanEditRegistration
 import com.tkolymp.shared.registration.filterOwnedRegistrations
+import com.tkolymp.shared.utils.systemTimeZone
+import com.tkolymp.shared.utils.safeLong
 
 @Immutable
 data class EventState(
@@ -251,7 +252,7 @@ class EventViewModel(
             val isCancelled = if (instanceId != null) {
                 instances.any { inst ->
                     val obj = inst.asJsonObjectOrNull() ?: return@any false
-                    obj["id"]?.jsonPrimitive?.longOrNull == instanceId && obj.bool("isCancelled") == true
+                    obj["id"]?.jsonPrimitive?.safeLong == instanceId && obj.bool("isCancelled") == true
                 }
             } else if (childInstances.isEmpty()) {
                 eventObj.bool("isCancelled") ?: false
@@ -261,7 +262,7 @@ class EventViewModel(
 
             val selectedInstance = if (instanceId != null) {
                 instances.firstOrNull { inst ->
-                    inst.asJsonObjectOrNull()?.get("id")?.jsonPrimitive?.longOrNull == instanceId
+                    inst.asJsonObjectOrNull()?.get("id")?.jsonPrimitive?.safeLong == instanceId
                 }?.asJsonObjectOrNull()
             } else null
 
@@ -388,7 +389,7 @@ class EventViewModel(
     private var textPaymentDraft: Pair<ParsedPayment, PaymentProfile>? = null
     private var textPrice: ParsedPayment? = null
 
-    private fun today() = Clock.System.todayIn(TimeZone.currentSystemDefault())
+    private fun today() = Clock.System.todayIn(systemTimeZone())
 
     /**
      * Downloads the event's images from other hosts and reads payment QRs from them. Called only on

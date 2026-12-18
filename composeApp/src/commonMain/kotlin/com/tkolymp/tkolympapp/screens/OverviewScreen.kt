@@ -766,7 +766,7 @@ private fun dateHeader(date: String, todayString: String, tomorrowString: String
 internal fun NearestCompetitionCard(event: FederationEventSummary, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val strings = AppStrings.current
     val start = try { LocalDate.parse(event.startDate.take(10)) } catch (_: Exception) { null }
-    val today = kotlin.time.Clock.System.todayIn(kotlinx.datetime.TimeZone.currentSystemDefault())
+    val today = kotlin.time.Clock.System.todayIn(com.tkolymp.shared.utils.systemTimeZone())
     val days = start?.let { (it.toEpochDays() - today.toEpochDays()).coerceAtLeast(0) }?.toString().orEmpty()
     val date = start?.let { "${it.day}. ${it.month.number}." }.orEmpty()
     val where = listOfNotNull(event.place, event.country).distinct().joinToString(", ")
@@ -783,6 +783,6 @@ internal fun NearestCompetitionCard(event: FederationEventSummary, onOpen: () ->
 }
 
 private fun overviewSubtitle(): String {
-    val today = kotlin.time.Clock.System.todayIn(kotlinx.datetime.TimeZone.currentSystemDefault())
+    val today = kotlin.time.Clock.System.todayIn(com.tkolymp.shared.utils.systemTimeZone())
     return formatFullCalendarDate(today, AppStrings.currentLanguage.code, false)
 }

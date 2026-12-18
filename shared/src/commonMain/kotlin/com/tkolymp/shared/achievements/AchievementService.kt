@@ -28,6 +28,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.number
 import kotlinx.datetime.todayIn
+import com.tkolymp.shared.utils.systemTimeZone
 
 /**
  * Fetches and derives the raw signals [AchievementEngine] evaluates badges against.
@@ -52,7 +53,7 @@ class AchievementService(
     }
 
     suspend fun loadContext(): AchievementContext {
-        val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val today = kotlin.time.Clock.System.todayIn(systemTimeZone())
         val personId = try { userService.getCachedPersonId() } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
         Logger.d("AchievementService", "loadContext: personId=$personId today=$today")
         // Set when any source fetch fails (e.g. offline), so empty results aren't mistaken for "nothing earned".
@@ -220,7 +221,7 @@ class AchievementService(
      * silently-truncated data.
      */
     suspend fun loadContextForPerson(personId: String): AchievementContext {
-        val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val today = kotlin.time.Clock.System.todayIn(systemTimeZone())
 
         val attendance = try {
             attendanceRepository.fetchAttendanceStatuses(personId)
@@ -286,7 +287,7 @@ class AchievementService(
     private suspend fun fetchPastCompetitions(personId: String?): List<Competition>? {
         if (personId.isNullOrBlank()) return emptyList()
         return try {
-            val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
+            val today = kotlin.time.Clock.System.todayIn(systemTimeZone())
             competitionService.getPastCompetitions(
                 pSince = today.minus(DatePeriod(years = COMPETITION_HISTORY_YEARS)).toString(),
                 pUntil = today.toString(),

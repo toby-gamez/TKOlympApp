@@ -6,6 +6,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.time.Instant
+import com.tkolymp.shared.utils.systemTimeZone
 
 /**
  * ActivityKit is Swift-only, so the plan crosses to Swift as JSON (iosApp/iosApp/LiveTrainingActivities.swift,
@@ -34,7 +35,7 @@ object LiveActivityBridge {
 
     internal fun payload(trainings: List<LiveTraining>): String {
         val template = AppStrings.current.notifications.liveTrainingStartsAt
-        val zone = TimeZone.currentSystemDefault()
+        val zone = systemTimeZone()
         return json.encodeToString(Plan.serializer(), Plan(trainings.map { t ->
             val local = Instant.fromEpochMilliseconds(t.startEpochMs).toLocalDateTime(zone)
             val time = "${local.hour}:${local.minute.toString().padStart(2, '0')}"

@@ -119,6 +119,7 @@ import kotlinx.datetime.todayIn
 import com.tkolymp.tkolympapp.components.EmptyState
 import androidx.compose.material.icons.outlined.PersonSearch
 import com.tkolymp.tkolympapp.util.ISO_DATE_PREFIX_REGEX
+import com.tkolymp.shared.utils.systemTimeZone
 
 private enum class SortMode { SURNAME, FIRST_NAME, BIRTHDAY }
 
@@ -483,7 +484,7 @@ internal fun daysUntilNextBirthday(raw: String?): Int {
         parseToLocal(s)?.date
     } ?: return Int.MAX_VALUE
 
-    val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
+    val today = kotlin.time.Clock.System.todayIn(systemTimeZone())
     val month = ld.month.number
     val day = ld.day
     val candidate = try {

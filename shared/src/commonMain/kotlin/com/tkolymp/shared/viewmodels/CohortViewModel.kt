@@ -22,6 +22,7 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
+import com.tkolymp.shared.utils.systemTimeZone
 
 @Immutable
 data class CohortState(
@@ -44,7 +45,7 @@ class CohortViewModel(
         _state.value = _state.value.copy(isLoading = true, error = null)
         try {
             val detail = withContext(Dispatchers.Default) { clubService.fetchCohort(cohortId) }
-            _state.value = if (detail != null) _state.value.copy(cohort = detail, stats = CohortStats.compute(detail.members, Clock.System.todayIn(TimeZone.currentSystemDefault()).year), isLoading = false)
+            _state.value = if (detail != null) _state.value.copy(cohort = detail, stats = CohortStats.compute(detail.members, Clock.System.todayIn(systemTimeZone()).year), isLoading = false)
             // keep what we already show when a refresh fails
             else _state.value.copy(isLoading = false, error = AppError.generic(AppStrings.current.errorMessages.errorLoadingData))
         } catch (e: CancellationException) { throw e } catch (ex: Exception) {
@@ -52,7 +53,7 @@ class CohortViewModel(
         }
         // Extra section: without it the group detail is still complete.
         try {
-            val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+            val today = Clock.System.todayIn(systemTimeZone())
             val list = withContext(Dispatchers.Default) {
                 clubService.fetchCohortCompetitions(cohortId, today.toString(), today.plus(6, DateTimeUnit.MONTH).toString())
             }
@@ -61,7 +62,7 @@ class CohortViewModel(
             Logger.d("CohortViewModel", "competitions failed: ${ex.message}")
         }
         try {
-            val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+            val today = Clock.System.todayIn(systemTimeZone())
             val list = withContext(Dispatchers.Default) {
                 clubService.fetchCohortCompetitions(cohortId, today.minus(6, DateTimeUnit.MONTH).toString(), today.toString())
             }
@@ -70,7 +71,7 @@ class CohortViewModel(
             Logger.d("CohortViewModel", "past competitions failed: ${ex.message}")
         }
         try {
-            val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+            val today = Clock.System.todayIn(systemTimeZone())
             val list = withContext(Dispatchers.Default) {
                 clubService.fetchCohortTrainings(cohortId, "${today}T00:00:00", "${today.plus(30, DateTimeUnit.DAY)}T00:00:00")
             }

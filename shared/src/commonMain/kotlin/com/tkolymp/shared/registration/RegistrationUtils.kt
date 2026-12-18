@@ -6,8 +6,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import com.tkolymp.shared.utils.safeInt
 
 /**
  * Return a JsonArray containing only registrations that belong to `myPersonId` or any of `myCoupleIds`.
@@ -89,17 +89,17 @@ fun computeInitCountsFor(ownedRegistrations: JsonArray, trainers: JsonArray, reg
     } as? JsonObject
     val demands = reg?.get("eventLessonDemandsByRegistrationIdList").asJsonArrayOrNull()
     return trainers.map { t ->
-        val tId = (t as? JsonObject)?.get("id")?.jsonPrimitive?.intOrNull
+        val tId = (t as? JsonObject)?.get("id")?.jsonPrimitive?.safeInt
         val found = demands?.firstOrNull {
-            (it as? JsonObject)?.get("trainerId")?.jsonPrimitive?.intOrNull == tId
+            (it as? JsonObject)?.get("trainerId")?.jsonPrimitive?.safeInt == tId
         } as? JsonObject
-        found?.get("lessonCount")?.jsonPrimitive?.intOrNull ?: 0
+        found?.get("lessonCount")?.jsonPrimitive?.safeInt ?: 0
     }
 }
 
 /** A trainer with a lesson limit of 0 has nothing to pick, so it is hidden from the lesson selection. */
 fun isTrainerUnavailable(trainer: JsonElement): Boolean =
-    (trainer as? JsonObject)?.get("lessonsRemaining")?.jsonPrimitive?.intOrNull == 0
+    (trainer as? JsonObject)?.get("lessonsRemaining")?.jsonPrimitive?.safeInt == 0
 
 /** Only camps and reservations let the registrant pick trainers and lesson counts. */
 fun supportsLessonSelection(eventType: String?): Boolean =

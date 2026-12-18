@@ -86,8 +86,8 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import com.tkolymp.shared.utils.safeInt
 
 private fun kotlinx.serialization.json.JsonElement?.asJsonObjectOrNull(): JsonObject? = try {
     when {
@@ -353,7 +353,7 @@ fun RegistrationScreen(
                                         Text("${counts[idx]}", modifier = Modifier.padding(8.dp))
                                         IconButton(onClick = {
                                             val old = counts.getOrNull(idx) ?: 0
-                                            val maxForTrainer = (tObj?.get("lessonsRemaining")?.jsonPrimitive?.intOrNull
+                                            val maxForTrainer = (tObj?.get("lessonsRemaining")?.jsonPrimitive?.safeInt
                                                 ?.let { if (it < 0) Int.MAX_VALUE else it } ?: Int.MAX_VALUE)
                                             val newVal = (old + 1).coerceAtMost(maxForTrainer)
                                             if (idx < counts.size) counts[idx] = newVal else counts.add(newVal)
@@ -394,7 +394,7 @@ fun RegistrationScreen(
                             val lessons = trainers.mapIndexedNotNull { i, tEl ->
                                 val cnt = counts[i]
                                 if (cnt > 0) {
-                                    val trainerId = (tEl as? JsonObject)?.get("id")?.jsonPrimitive?.intOrNull ?: i
+                                    val trainerId = (tEl as? JsonObject)?.get("id")?.jsonPrimitive?.safeInt ?: i
                                     LessonInput(trainerId, cnt)
                                 } else null
                             }
@@ -523,7 +523,7 @@ fun RegistrationScreen(
                                             Text("${countsState.getOrNull(idx) ?: 0}", modifier = Modifier.padding(8.dp))
                                             IconButton(onClick = {
                                                 val old = countsState.getOrNull(idx) ?: 0
-                                                val maxForTrainer = (tObj?.get("lessonsRemaining")?.jsonPrimitive?.intOrNull
+                                                val maxForTrainer = (tObj?.get("lessonsRemaining")?.jsonPrimitive?.safeInt
                                                     ?.let { if (it < 0) Int.MAX_VALUE else it } ?: Int.MAX_VALUE)
                                                 // never lower the count by "adding" when already at/over the limit
                                                 val newVal = if (old >= maxForTrainer) old else old + 1
@@ -553,7 +553,7 @@ fun RegistrationScreen(
                                     // call onSetLessonDemand for each trainer using countsState (only for camp/rezervation)
                                     val regId = selectedId
                                     if (showLessonSelection) countsState.forEachIndexed { i, cnt ->
-                                        val trainerId = (trainers[i] as? JsonObject)?.get("id")?.jsonPrimitive?.intOrNull ?: i
+                                        val trainerId = (trainers[i] as? JsonObject)?.get("id")?.jsonPrimitive?.safeInt ?: i
                                         onSetLessonDemand(regId, trainerId, cnt)
                                     }
                                     if (enableNotes) onSetNote?.invoke(selectedId, editNoteState.value)

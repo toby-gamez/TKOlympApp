@@ -68,6 +68,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonObject
+import com.tkolymp.shared.utils.systemTimeZone
 
 private val entryTimeRegex = Regex("""(\d{1,2}):(\d{2})""")
 
@@ -103,7 +104,7 @@ fun RozpisTabContent(
     val scope = rememberCoroutineScope()
     var showReminderDialog by remember { mutableStateOf(false) }
     val languageCode = AppStrings.currentLanguage.code
-    val tz = remember { TimeZone.currentSystemDefault() }
+    val tz = remember { systemTimeZone() }
     val now = remember { kotlin.time.Clock.System.now().toLocalDateTime(tz) }
     val today = now.date
 

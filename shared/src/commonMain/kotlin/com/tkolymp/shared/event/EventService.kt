@@ -11,6 +11,7 @@ import kotlin.time.Duration.Companion.minutes
 import com.tkolymp.shared.network.IGraphQlClient
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
+import com.tkolymp.shared.utils.safeLong
 
 interface IEventService {
     /**
@@ -182,7 +183,7 @@ class EventService(
             if (el !is JsonObject) return@forEach
             val obj = el
             val idPrim = obj["id"]?.jsonPrimitive ?: return@forEach
-            val id = idPrim.longOrNull ?: idPrim.contentOrNull?.toLongOrNull() ?: return@forEach
+            val id = idPrim.safeLong ?: idPrim.contentOrNull?.toLongOrNull() ?: return@forEach
             val isCancelled = obj["isCancelled"]?.jsonPrimitive?.booleanOrNull ?: false
             val since = obj["since"]?.jsonPrimitive?.contentOrNull
             val until = obj["until"]?.jsonPrimitive?.contentOrNull
@@ -197,11 +198,11 @@ class EventService(
             val targetCohorts = (obj["targetCohortsList"] as? JsonArray)?.mapNotNull { item ->
                 val o = item as? JsonObject ?: return@mapNotNull null
                 val cohortIdPrim = o["cohortId"]?.jsonPrimitive
-                val cohortId = cohortIdPrim?.longOrNull ?: cohortIdPrim?.contentOrNull?.toLongOrNull()
+                val cohortId = cohortIdPrim?.safeLong ?: cohortIdPrim?.contentOrNull?.toLongOrNull()
                 val cohortObj = o["cohort"] as? JsonObject
                 val cohort = cohortObj?.let { c ->
                     val cidPrim = c["id"]?.jsonPrimitive
-                    val cid = cidPrim?.longOrNull ?: cidPrim?.contentOrNull?.toLongOrNull()
+                    val cid = cidPrim?.safeLong ?: cidPrim?.contentOrNull?.toLongOrNull()
                     Cohort(cid, c["name"]?.jsonPrimitive?.contentOrNull, c["colorRgb"]?.jsonPrimitive?.contentOrNull)
                 }
                 TargetCohort(cohortId, cohort)
@@ -213,7 +214,7 @@ class EventService(
             val locationObj = obj["location"] as? JsonObject
             val location = locationObj?.let { l ->
                 val lidPrim = l["id"]?.jsonPrimitive
-                val lid = lidPrim?.longOrNull ?: lidPrim?.contentOrNull?.toLongOrNull()
+                val lid = lidPrim?.safeLong ?: lidPrim?.contentOrNull?.toLongOrNull()
                 Location(lid, l["name"]?.jsonPrimitive?.contentOrNull)
             }
 

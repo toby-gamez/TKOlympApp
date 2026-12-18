@@ -83,7 +83,7 @@ fun parseToLocal(s: String?): LocalDateTime? {
     if (s.isNullOrBlank()) return null
     return try {
         val instant = Instant.parse(s)
-        instant.toLocalDateTime(TimeZone.currentSystemDefault())
+        instant.toLocalDateTime(systemTimeZone())
     } catch (_: Exception) {
         try {
             LocalDateTime.parse(s)
@@ -166,7 +166,7 @@ fun describeSchedule(instances: kotlinx.serialization.json.JsonArray, languageCo
         val s = el.asJsonObjectOrNull()?.str("since") ?: return@mapNotNull null
         try { Instant.parse(s).toEpochMilliseconds() }
         catch (_: Exception) {
-            try { LocalDateTime.parse(s).toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds() }
+            try { LocalDateTime.parse(s).toInstant(systemTimeZone()).toEpochMilliseconds() }
             catch (_: Exception) { null }
         }
     }
@@ -206,8 +206,8 @@ fun durationMinutes(since: String?, until: String?): String? {
             val aLocal = try { LocalDateTime.parse(since) } catch (_: Exception) { null }
             val bLocal = try { LocalDateTime.parse(until) } catch (_: Exception) { null }
             if (aLocal != null && bLocal != null) {
-                val aZ = aLocal.toInstant(TimeZone.currentSystemDefault())
-                val bZ = bLocal.toInstant(TimeZone.currentSystemDefault())
+                val aZ = aLocal.toInstant(systemTimeZone())
+                val bZ = bLocal.toInstant(systemTimeZone())
                 val secs = bZ.epochSeconds - aZ.epochSeconds
                 val mins = secs / 60
                 "${mins}'"
@@ -233,24 +233,47 @@ fun daysSince(iso: String?, today: LocalDate): Int? {
     return (today.toEpochDays() - date.toEpochDays()).coerceAtLeast(0).toInt()
 }
 
+/** Compiled once: Kotlin/Native compiles a Regex on construction, which cost frames per announcement. */
+private object HtmlRegex {
+    val br = Regex("<br\\s*/?>", RegexOption.IGNORE_CASE)
+    val pOpen = Regex("<p[^>]*>", RegexOption.IGNORE_CASE)
+    val pClose = Regex("</p>", RegexOption.IGNORE_CASE)
+    val hOpen = Regex("<h[1-6][^>]*>", RegexOption.IGNORE_CASE)
+    val hClose = Regex("</h[1-6]>", RegexOption.IGNORE_CASE)
+    val liOpen = Regex("<li[^>]*>", RegexOption.IGNORE_CASE)
+    val liClose = Regex("</li>", RegexOption.IGNORE_CASE)
+    val listTag = Regex("</?[ou]l[^>]*>", RegexOption.IGNORE_CASE)
+    val strong = Regex("</?strong>", RegexOption.IGNORE_CASE)
+    val bold = Regex("</?b>", RegexOption.IGNORE_CASE)
+    val em = Regex("</?em>", RegexOption.IGNORE_CASE)
+    val italic = Regex("</?i>", RegexOption.IGNORE_CASE)
+    val link = Regex("<a[^>]+href=[\"']([^\"']+)[\"'][^>]*>([^<]*)</a>", RegexOption.IGNORE_CASE)
+    val anyTag = Regex("<[^>]+>")
+    val hexEntity = Regex("&#x([0-9a-fA-F]+);")
+    val decEntity = Regex("&#([0-9]+);")
+    val blankLines = Regex("\n{3,}")
+}
+
+private val IsoDatePrefix = Regex("\\d{4}-\\d{2}-\\d{2}")
+
 fun formatHtmlContent(html: String?): String {
     if (html.isNullOrBlank()) return ""
     
     var text = html
-        .replace(Regex("<br\\s*/?>", RegexOption.IGNORE_CASE), "\n")
-        .replace(Regex("<p[^>]*>", RegexOption.IGNORE_CASE), "")
-        .replace(Regex("</p>", RegexOption.IGNORE_CASE), "\n\n")
-        .replace(Regex("<h[1-6][^>]*>", RegexOption.IGNORE_CASE), "\n")
-        .replace(Regex("</h[1-6]>", RegexOption.IGNORE_CASE), "\n\n")
-        .replace(Regex("<li[^>]*>", RegexOption.IGNORE_CASE), "\n• ")
-        .replace(Regex("</li>", RegexOption.IGNORE_CASE), "")
-        .replace(Regex("</?[ou]l[^>]*>", RegexOption.IGNORE_CASE), "\n")
-        .replace(Regex("</?strong>", RegexOption.IGNORE_CASE), "")
-        .replace(Regex("</?b>", RegexOption.IGNORE_CASE), "")
-        .replace(Regex("</?em>", RegexOption.IGNORE_CASE), "")
-        .replace(Regex("</?i>", RegexOption.IGNORE_CASE), "")
+        .replace(HtmlRegex.br, "\n")
+        .replace(HtmlRegex.pOpen, "")
+        .replace(HtmlRegex.pClose, "\n\n")
+        .replace(HtmlRegex.hOpen, "\n")
+        .replace(HtmlRegex.hClose, "\n\n")
+        .replace(HtmlRegex.liOpen, "\n• ")
+        .replace(HtmlRegex.liClose, "")
+        .replace(HtmlRegex.listTag, "\n")
+        .replace(HtmlRegex.strong, "")
+        .replace(HtmlRegex.bold, "")
+        .replace(HtmlRegex.em, "")
+        .replace(HtmlRegex.italic, "")
     
-    text = text.replace(Regex("<a[^>]+href=[\"']([^\"']+)[\"'][^>]*>([^<]*)</a>", RegexOption.IGNORE_CASE)) { matchResult ->
+    text = text.replace(HtmlRegex.link) { matchResult ->
         val url = matchResult.groupValues[1]
         val linkText = matchResult.groupValues[2]
         if (linkText.isNotBlank()) {
@@ -261,16 +284,16 @@ fun formatHtmlContent(html: String?): String {
     }
     
     text = text
-        .replace(Regex("<[^>]+>"), "")
-        .replace(Regex("&#x([0-9a-fA-F]+);")) { it.groupValues[1].toInt(16).toChar().toString() }
-        .replace(Regex("&#([0-9]+);")) { it.groupValues[1].toInt().toChar().toString() }
+        .replace(HtmlRegex.anyTag, "")
+        .replace(HtmlRegex.hexEntity) { it.groupValues[1].toInt(16).toChar().toString() }
+        .replace(HtmlRegex.decEntity) { it.groupValues[1].toInt().toChar().toString() }
 
     for ((entity, char) in HTML_NAMED_ENTITIES) {
         text = text.replace(entity, char)
     }
 
     text = text
-        .replace(Regex("\n{3,}"), "\n\n")
+        .replace(HtmlRegex.blankLines, "\n\n")
         .trim()
 
     return text
@@ -332,14 +355,14 @@ fun participantsForEvent(event: Event?): List<String> {
 fun daysUntilNextBirthday(raw: String?): Int {
     if (raw.isNullOrBlank()) return Int.MAX_VALUE
     val s = raw.trim()
-    val datePrefix = Regex("\\d{4}-\\d{2}-\\d{2}").find(s)?.value
+    val datePrefix = IsoDatePrefix.find(s)?.value
     val ld = if (datePrefix != null) {
         try { LocalDate.parse(datePrefix) } catch (_: Exception) { null }
     } else {
         parseToLocal(s)?.date
     } ?: return Int.MAX_VALUE
 
-    val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+    val today = Clock.System.todayIn(systemTimeZone())
     val month = ld.month.number
     val day = ld.day
     val candidate = try {
@@ -360,13 +383,13 @@ fun daysUntilNextBirthday(raw: String?): Int {
 fun turningAgeOnNextBirthday(raw: String?): Int? {
     if (raw.isNullOrBlank()) return null
     val s = raw.trim()
-    val datePrefix = Regex("\\d{4}-\\d{2}-\\d{2}").find(s)?.value
+    val datePrefix = IsoDatePrefix.find(s)?.value
     val ld = if (datePrefix != null) {
         try { LocalDate.parse(datePrefix) } catch (_: Exception) { null }
     } else {
         parseToLocal(s)?.date
     } ?: return null
-    val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+    val today = Clock.System.todayIn(systemTimeZone())
     val thisYearBd = try { LocalDate(today.year, ld.month.number, ld.day) }
         catch (_: Exception) { if (ld.month.number == 2 && ld.day == 29) LocalDate(today.year, 2, 28) else return null }
     val nextYear = if (thisYearBd >= today) today.year else today.year + 1
@@ -376,13 +399,13 @@ fun turningAgeOnNextBirthday(raw: String?): Int? {
 fun currentAge(raw: String?): Int? {
     if (raw.isNullOrBlank()) return null
     val s = raw.trim()
-    val datePrefix = Regex("\\d{4}-\\d{2}-\\d{2}").find(s)?.value
+    val datePrefix = IsoDatePrefix.find(s)?.value
     val ld = if (datePrefix != null) {
         try { LocalDate.parse(datePrefix) } catch (_: Exception) { null }
     } else {
         parseToLocal(s)?.date
     } ?: return null
-    val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+    val today = Clock.System.todayIn(systemTimeZone())
     val age = today.year - ld.year
     val thisYearBd = try { LocalDate(today.year, ld.month.number, ld.day) }
         catch (_: Exception) { if (ld.month.number == 2 && ld.day == 29) LocalDate(today.year, 2, 28) else return age }
@@ -392,7 +415,7 @@ fun currentAge(raw: String?): Int? {
 fun formatBirthDateString(raw: String?): String? {
     if (raw.isNullOrBlank()) return null
     val s = raw.trim()
-    val datePrefix = Regex("\\d{4}-\\d{2}-\\d{2}").find(s)?.value
+    val datePrefix = IsoDatePrefix.find(s)?.value
     val ld = if (datePrefix != null) {
         try { LocalDate.parse(datePrefix) } catch (_: Exception) { null }
     } else {
@@ -405,7 +428,7 @@ fun formatBirthDateString(raw: String?): String? {
 fun birthdayMonthDay(raw: String?): Pair<Int, Int>? {
     if (raw.isNullOrBlank()) return null
     val s = raw.trim()
-    val datePrefix = Regex("\\d{4}-\\d{2}-\\d{2}").find(s)?.value
+    val datePrefix = IsoDatePrefix.find(s)?.value
     val ld = if (datePrefix != null) {
         try { LocalDate.parse(datePrefix) } catch (_: Exception) { null }
     } else {

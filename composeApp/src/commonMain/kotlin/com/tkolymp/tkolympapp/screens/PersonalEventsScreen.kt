@@ -69,11 +69,12 @@ import kotlinx.coroutines.launch
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import com.tkolymp.shared.utils.systemTimeZone
 
 /** "čt 19. 11. · 19:00–20:00" style line; falls back to the raw start when it can't be parsed. */
 private fun formatEventWhen(ev: PersonalEvent): String {
     val date = try {
-        Instant.parse(ev.startIso).toLocalDateTime(TimeZone.currentSystemDefault()).date
+        Instant.parse(ev.startIso).toLocalDateTime(systemTimeZone()).date
     } catch (_: Exception) { null }
     val time = formatEventTime(ev)
     return if (date == null) time else "${formatFullCalendarDate(date, AppStrings.currentLanguage.code, false)} · $time"
@@ -81,8 +82,8 @@ private fun formatEventWhen(ev: PersonalEvent): String {
 
 private fun formatEventTime(ev: PersonalEvent): String {
     return try {
-        val s = Instant.parse(ev.startIso).toLocalDateTime(TimeZone.currentSystemDefault())
-        val e = Instant.parse(ev.endIso).toLocalDateTime(TimeZone.currentSystemDefault())
+        val s = Instant.parse(ev.startIso).toLocalDateTime(systemTimeZone())
+        val e = Instant.parse(ev.endIso).toLocalDateTime(systemTimeZone())
         val startTime = "${s.time.hour.toString().padStart(2,'0')}:${s.time.minute.toString().padStart(2,'0')}"
         val endTime = "${e.time.hour.toString().padStart(2,'0')}:${e.time.minute.toString().padStart(2,'0')}"
         "$startTime–$endTime"

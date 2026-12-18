@@ -165,6 +165,7 @@ import kotlinx.datetime.todayIn
 import kotlinx.serialization.json.JsonArray
 import com.tkolymp.tkolympapp.platform.FullscreenImageViewer
 import com.tkolymp.tkolympapp.components.ErrorState
+import com.tkolymp.shared.utils.systemTimeZone
 
 private val TIME_REGEX = Regex("""\d{2}:\d{2}""")
 
@@ -195,7 +196,7 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
     var selectedTab by remember { mutableStateOf(initialTab) }
     val tabSwitch = rememberFadeSwitch()
     val onTabSelect: (Int) -> Unit = { i -> if (i != selectedTab) scope.launch { tabSwitch.switchTo { selectedTab = i } } }
-    val showRozpisTab = supportsCampScheduleCapture && isRozpisTabVisible(state.eventType, state.firstInstanceIso, kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault()))
+    val showRozpisTab = supportsCampScheduleCapture && isRozpisTabVisible(state.eventType, state.firstInstanceIso, kotlin.time.Clock.System.todayIn(systemTimeZone()))
 
     LaunchedEffect(eventId) {
         viewModel.loadEvent(eventId, instanceId = instanceId, forceRefresh = true)
@@ -228,7 +229,7 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
     LaunchedEffect(ev) { if (ev != null) contentVisible = true }
     // registration navigation handled by App NavHost via `onOpenRegistration`
 
-    val today = remember { kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+    val today = remember { kotlin.time.Clock.System.todayIn(systemTimeZone()) }
     val participants = remember(state.registrations, state.trainers, state.myPersonId, state.myCoupleIds) { buildParticipants(state) }
     val myRegistrationName = participants.firstOrNull { it.isMe }?.name
     val showRegistrationBar = (state.registerButtonVisible || state.registrationActionsRowVisible) && onOpenRegistration != null
@@ -395,7 +396,7 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
 
                                 // Záložní platba: účet z volného textu trenéra, když chybí hotový QR
                                 state.paymentDraft?.let { draft ->
-                                    val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+                                    val today = remember { Clock.System.todayIn(systemTimeZone()) }
                                     PaymentDraftCard(
                                         draft = draft,
                                         profile = state.paymentProfile,

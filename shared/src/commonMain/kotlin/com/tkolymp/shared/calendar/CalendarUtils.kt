@@ -17,6 +17,7 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
+import com.tkolymp.shared.utils.systemTimeZone
 
 /**
  * Utilities for converting EventInstance to TimelineEvent and working with time ranges
@@ -72,7 +73,7 @@ object CalendarUtils {
     fun parseUtcToLocal(utcString: String): LocalDateTime {
         return try {
             val instant = Instant.parse(utcString)
-            instant.toLocalDateTime(TimeZone.currentSystemDefault())
+            instant.toLocalDateTime(systemTimeZone())
         } catch (e: Exception) {
             // Fallback: try parsing as ISO local datetime
             LocalDateTime.parse(utcString.substringBefore('Z'))
@@ -199,7 +200,7 @@ object CalendarUtils {
      * Format date for display
      */
     fun formatDate(date: LocalDate, includeYear: Boolean = false): String {
-        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val today = Clock.System.todayIn(systemTimeZone())
         val tomorrow = today.plus(1, DateTimeUnit.DAY)
         
         return when (date) {

@@ -27,6 +27,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.time.Clock
 import kotlin.time.Instant
+import com.tkolymp.shared.utils.systemTimeZone
 
 /**
  * Everything the iOS home-screen widgets show, written by the app into the shared App Group container
@@ -204,7 +205,7 @@ object WidgetSnapshotBuilder {
         if (eventId == null) "calendar" else "event/$eventId" + if (instanceId != null) "?instanceId=$instanceId" else ""
 
     private suspend fun upcomingEvents(limit: Int = 10): List<WidgetSnapshotEvent> {
-        val tz = TimeZone.currentSystemDefault()
+        val tz = systemTimeZone()
         val today = Clock.System.todayIn(tz)
         val personId = ServiceLocator.userService.getCachedPersonId()
         val coupleIds = ServiceLocator.userService.getCachedCoupleIds()
@@ -250,7 +251,7 @@ object WidgetSnapshotBuilder {
     }
 
     private suspend fun nearestDay(): WidgetSnapshotNearest? {
-        val tz = TimeZone.currentSystemDefault()
+        val tz = systemTimeZone()
         val today = Clock.System.todayIn(tz)
         val todayString = today.toString()
         val personId = ServiceLocator.userService.getCachedPersonId()
@@ -307,7 +308,7 @@ object WidgetSnapshotBuilder {
     }
 
     private suspend fun birthdays(limit: Int = 10): List<WidgetSnapshotBirthday> {
-        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val today = Clock.System.todayIn(systemTimeZone())
         val people = ServiceLocator.peopleService.fetchPeople().ifEmpty { offlinePeople() }
         return people.mapNotNull { person ->
             val days = daysUntilNextBirthday(person.birthDate)

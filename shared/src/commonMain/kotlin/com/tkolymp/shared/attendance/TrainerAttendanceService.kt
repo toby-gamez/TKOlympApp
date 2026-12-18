@@ -12,9 +12,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.time.Instant
+import com.tkolymp.shared.utils.safeInt
 
 /** Attendance value of one registration, mirrors the API's `AttendanceType`. */
 enum class AttendanceStatus { UNKNOWN, ATTENDED, NOT_EXCUSED;
@@ -148,7 +148,7 @@ class TrainerAttendanceService(
             ?.get("eventTrainerSummaryList") as? JsonArray)?.mapNotNull { it as? JsonObject } ?: return null
         // Only the rows of the trainer's own ids: the list may hold more trainers when the filter matches co-trainers.
         val mine = rows.filter { r -> (r["personId"] as? JsonPrimitive)?.contentOrNull in ids }
-        fun JsonObject.int(key: String) = (this[key] as? JsonPrimitive)?.intOrNull ?: 0
+        fun JsonObject.int(key: String) = (this[key] as? JsonPrimitive)?.safeInt ?: 0
         val result = TrainerSeasonSummary(
             lessonCount = mine.sumOf { it.int("lessonCount") },
             groupCount = mine.sumOf { it.int("groupCount") },
@@ -228,7 +228,7 @@ object TrainerAttendanceParser {
         // Open from the start: many trainers fill attendance during the training.
         val started = (e.str("since") ?: until)?.let { runCatching { Instant.parse(it) }.getOrNull() }?.let { it <= now } ?: false
         if (!started) return@mapNotNull null
-        val unknownStat = (e.obj("stats")?.get("unknown") as? JsonPrimitive)?.intOrNull
+        val unknownStat = (e.obj("stats")?.get("unknown") as? JsonPrimitive)?.safeInt
         if (unknownStat == 0) return@mapNotNull null
         val rows = rowsOf(e)
         if (rows.none { it.status == AttendanceStatus.UNKNOWN }) return@mapNotNull null

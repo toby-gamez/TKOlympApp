@@ -34,7 +34,6 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
 import kotlin.time.Clock
 import kotlin.time.Instant
 import com.tkolymp.shared.event.firstTrainerOrEmpty
@@ -50,6 +49,8 @@ import com.tkolymp.shared.payments.PaymentService
 import com.tkolymp.shared.competitivedata.FederationEventSummary
 import com.tkolymp.shared.competitivedata.ICompetitiveDataService
 import androidx.compose.runtime.Immutable
+import com.tkolymp.shared.utils.systemTimeZone
+import com.tkolymp.shared.utils.safeLong
 
 @Immutable
 data class BirthdayEntry(
@@ -107,7 +108,7 @@ class OverviewViewModel(
     val state: StateFlow<OverviewState> = _state.asStateFlow()
 
     suspend fun loadOverview(forceRefresh: Boolean = false) {
-        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val today = Clock.System.todayIn(systemTimeZone())
         val isoDay = when (today.dayOfWeek) {
             kotlinx.datetime.DayOfWeek.MONDAY -> 1
             kotlinx.datetime.DayOfWeek.TUESDAY -> 2
@@ -310,7 +311,8 @@ class OverviewViewModel(
                 val birthdaysDef = async {
                     try {
                         val people = withContext(Dispatchers.Default) { peopleService.fetchPeople() }
-                        if (people.isNotEmpty()) {
+                        // Date maths for every club member: off the main thread, the result is only three entries.
+                        if (people.isNotEmpty()) withContext(Dispatchers.Default) {
                             people
                                 .mapNotNull { p ->
                                     val days = daysUntilNextBirthday(p.birthDate)

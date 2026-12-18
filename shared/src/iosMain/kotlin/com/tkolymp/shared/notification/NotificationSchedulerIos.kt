@@ -23,6 +23,7 @@ import platform.UserNotifications.UNNotificationRequest
 import platform.UserNotifications.UNTimeIntervalNotificationTrigger
 import platform.UserNotifications.UNUserNotificationCenter
 import kotlin.coroutines.resume
+import com.tkolymp.shared.utils.systemTimeZone
 
 @OptIn(ExperimentalForeignApi::class)
 class NotificationSchedulerIos : INotificationScheduler {
@@ -91,7 +92,7 @@ class NotificationSchedulerIos : INotificationScheduler {
         recurrence: WeeklyRecurrence,
         minutesBefore: Int
     ): Long? {
-        val timeZone = TimeZone.currentSystemDefault()
+        val timeZone = systemTimeZone()
         return when (val plan = planWeekly(recurrence, minutesBefore, Clock.System.now(), timeZone)) {
             is WeeklyPlan.Repeating -> {
                 if (!ensureAuthorized()) return null

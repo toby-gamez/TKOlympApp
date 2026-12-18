@@ -183,6 +183,7 @@ import com.tkolymp.tkolympapp.util.StaggeredItem
 import com.tkolymp.tkolympapp.util.tabContentTransitionSpec
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.CalendarMonth
+import com.tkolymp.shared.utils.systemTimeZone
 
 /** A `Set<String>` that survives navigation and recreation (sets are not natively saveable). */
 // Competitions of one day grouped into the per-event cards shown in the list.
@@ -236,7 +237,7 @@ fun CalendarScreen(
     val calendarViewModel = viewModel { com.tkolymp.shared.viewmodels.CalendarViewModel() }
     val calState by calendarViewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    val today = remember { kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+    val today = remember { kotlin.time.Clock.System.todayIn(systemTimeZone()) }
     // null → floating today-based view; non-null → a specific Monday chosen from the picker
     var customStartDate by remember { mutableStateOf<LocalDate?>(null) }
     var showBottomSheet by remember { mutableStateOf(false) }
@@ -485,7 +486,7 @@ fun CalendarScreen(
                 val activeDate = activeDateIso
 
                 val today = remember(calState.todayString) {
-                    try { LocalDate.parse(calState.todayString) } catch (_: Exception) { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+                    try { LocalDate.parse(calState.todayString) } catch (_: Exception) { Clock.System.todayIn(systemTimeZone()) }
                 }
                 val todayMonday = remember(today) { mondayOf(today) }
                 val weekIndex = customStartDate?.let { todayMonday.daysUntil(mondayOf(it)).floorDiv(7) } ?: localWeekOffset

@@ -26,6 +26,7 @@ import com.tkolymp.shared.utils.parseToLocal
 import com.tkolymp.shared.json.AppJson
 import androidx.compose.runtime.Immutable
 import com.tkolymp.shared.language.AppStrings
+import com.tkolymp.shared.utils.systemTimeZone
 
 @Immutable
 data class NoticeState(
@@ -90,7 +91,7 @@ class NoticeViewModel(
     private suspend fun loadPayments(a: Announcement): TextPayments = try {
         withContext(Dispatchers.Default) {
             val body = a.body.orEmpty()
-            val posted = parseToLocal(a.createdAt)?.date ?: Clock.System.todayIn(TimeZone.currentSystemDefault())
+            val posted = parseToLocal(a.createdAt)?.date ?: Clock.System.todayIn(systemTimeZone())
             paymentLoader.load(qrHtml = body, draftHtml = a.title.orEmpty() + "\n" + body, today = posted)
         }
     } catch (e: CancellationException) { throw e } catch (_: Exception) { TextPayments() }

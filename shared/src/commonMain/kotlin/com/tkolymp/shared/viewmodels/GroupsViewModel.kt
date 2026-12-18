@@ -26,6 +26,7 @@ import com.tkolymp.shared.json.AppJson
 import com.tkolymp.shared.language.AppStrings
 import androidx.compose.runtime.Immutable
 import com.tkolymp.shared.sync.OfflineKeys
+import com.tkolymp.shared.utils.systemTimeZone
 
 /** One row of the comparison tab; [cohort] is null for the whole-club row. */
 @Immutable
@@ -92,7 +93,7 @@ class GroupsViewModel(
         if (cohorts.isEmpty()) return
         _state.value = _state.value.copy(comparisonLoading = true)
         try {
-            val year = Clock.System.todayIn(TimeZone.currentSystemDefault()).year
+            val year = Clock.System.todayIn(systemTimeZone()).year
             val members: List<Pair<Cohort, List<CohortMember>>> = withContext(Dispatchers.Default) {
                 coroutineScope {
                     cohorts.map { c -> async { c to (try { clubService.fetchCohort(c.id!!)?.members } catch (e: CancellationException) { throw e } catch (_: Exception) { null }) } }
