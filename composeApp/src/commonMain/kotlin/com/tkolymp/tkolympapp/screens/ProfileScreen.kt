@@ -555,8 +555,7 @@ fun ProfileScreen(
                         confirm = DialogAction(AppStrings.current.commonActions.logout, prominent = true) {
                             showLogoutConfirm = false
                             scope.launch {
-                                profileViewModel.logout()
-                                onLogout()
+                                profileViewModel.logout(onSignedOut = onLogout)
                             }
                         },
                         dismiss = DialogAction(AppStrings.current.commonActions.cancel) { showLogoutConfirm = false }

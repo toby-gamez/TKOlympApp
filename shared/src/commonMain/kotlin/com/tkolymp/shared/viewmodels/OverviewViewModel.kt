@@ -466,6 +466,7 @@ class OverviewViewModel(
 
             val nowInstant = Clock.System.now()
             val sortedKeys = withContext(Dispatchers.Default) { trainingsMapByDay.keys.sorted() }
+            // Only today (while something is still ahead) or a later day: never fall back to a past day.
             val selectedKey = withContext(Dispatchers.Default) {
                 if (sortedKeys.isEmpty()) null
                 else if (sortedKeys.contains(todayString)) {
@@ -475,9 +476,9 @@ class OverviewViewModel(
                         val instInstant = try { Instant.parse(timeStr) } catch (_: Exception) { null }
                         instInstant != null && instInstant > nowInstant
                     }
-                    if (hasFutureToday) todayString else sortedKeys.find { it > todayString } ?: sortedKeys.firstOrNull()
+                    if (hasFutureToday) todayString else sortedKeys.find { it > todayString }
                 } else {
-                    sortedKeys.find { it > todayString } ?: sortedKeys.firstOrNull()
+                    sortedKeys.find { it > todayString }
                 }
             }
 
