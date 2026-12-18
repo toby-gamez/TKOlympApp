@@ -350,7 +350,15 @@ private fun LeaderboardPersonSheet(
         verticalArrangement = Arrangement.spacedBy(Spacing.default)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.default)) {
-            InitialsAvatar(name = name, size = 56.dp, fontSize = 18.sp, imageUrl = withImageWidth(detail.entry.imageUrl, 160))
+            InitialsAvatar(
+                name = name,
+                size = 56.dp,
+                fontSize = 18.sp,
+                imageUrl = withImageWidth(detail.entry.imageUrl, 160),
+                modifier = if (onOpenProfile != null) {
+                    Modifier.pressClickable(0.95f, CircleShape, onOpenProfile)
+                } else Modifier
+            )
             Column(modifier = Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
