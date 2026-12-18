@@ -14,6 +14,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -183,9 +184,10 @@ class CompetitiveDataService(
 
     private suspend fun fetchClubResults(ids: List<Long>, since: LocalDate?, until: LocalDate?, maxRanking: Int?, type: String?): List<FederationHighlight> {
         if (ids.isEmpty()) return emptyList()
+        val gate = kotlinx.coroutines.sync.Semaphore(CHUNK_CONCURRENCY)
         val rows = coroutineScope {
             ids.chunked(CHUNK_SIZE).map { chunk ->
-                async {
+                async { gate.withPermit {
                     val vars = buildJsonObject {
                         since?.let { put("since", it.toString()) }
                         until?.let { put("until", it.toString()) }
@@ -194,7 +196,7 @@ class CompetitiveDataService(
                         type?.let { put("types", buildJsonArray { add(it) }) }
                     }
                     client.postAllNodes(GraphQlOperations.FederationHighlights, "competitionResults", vars) ?: error("Malformed response")
-                }
+                } }
             }.awaitAll().flatten()
         }
         return rows.mapNotNull { n ->
@@ -426,6 +428,7 @@ class CompetitiveDataService(
 
     private companion object {
         const val CHUNK_SIZE = 25
+        const val CHUNK_CONCURRENCY = 3
         const val CHAMPIONSHIP = "CHAMPIONSHIP"
         const val CLUB_IDS_KEY = "competitions_club_person_ids"
         val COMPETITION_TYPES = listOf("CUP", "RANKING", "LEAGUE", "CHAMPIONSHIP", "TOP_LEVEL", "SUPER_LEAGUE", "G_CUP")

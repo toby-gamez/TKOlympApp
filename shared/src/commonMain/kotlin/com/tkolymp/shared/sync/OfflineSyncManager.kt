@@ -46,6 +46,8 @@ enum class CalendarBucket { MINE, ALL, CAMPS }
 
 private const val EVENT_FETCH_CONCURRENCY = 12
 private const val EVENT_SAVE_BATCH = 150
+/** Week offset from which the "all events" bucket also keeps full event details (earlier weeks keep only the summary). */
+private const val DETAIL_MIN_WEEK_OFFSET = -1
 
 /** Steps of [OfflineSyncManager.downloadAll] in execution order; the ids are what `onProgress` reports as the stage. */
 val OFFLINE_DOWNLOAD_STAGES = listOf("calendar", "user", "announcements", "people", "couples", "payments", "scoreboard", "club", "events", "competitions", "achievements")
@@ -536,7 +538,23 @@ class OfflineSyncManager(
         throw lastEx ?: Exception("unknown")
     }
 
-    suspend fun downloadAll(report: (String, Int, Int) -> Unit = { _, _, _ -> }) = withContext(Dispatchers.Default) {
+    private val downloadMutex = kotlinx.coroutines.sync.Mutex()
+
+    /**
+     * Only one full download runs at a time: startup, login and person switch each start one, and
+     * overlapping runs multiply the temporary copies held in memory. A background caller skips when
+     * one is already running; [waitIfRunning] (user-triggered) queues behind it instead.
+     */
+    suspend fun downloadAll(waitIfRunning: Boolean = false, report: (String, Int, Int) -> Unit = { _, _, _ -> }) {
+        if (waitIfRunning) downloadMutex.lock()
+        else if (!downloadMutex.tryLock()) {
+            Logger.d("OfflineSyncManager", "downloadAll: skipped, already running")
+            return
+        }
+        try { downloadAllUnlocked(report) } finally { downloadMutex.unlock() }
+    }
+
+    private suspend fun downloadAllUnlocked(report: (String, Int, Int) -> Unit) = withContext(Dispatchers.Default) {
         val startMs = Clock.System.now().toEpochMilliseconds()
         var lastStage = ""
         val onProgress: (String, Int, Int) -> Unit = { stage, done, total ->
@@ -578,7 +596,11 @@ class OfflineSyncManager(
                         calLock.withLock {
                             if (encoded != null) {
                                 calEntries[OfflineKeys.calendarWeek(bucket, weekStart.toString())] = encoded
-                                collectedEventIds += grouped.values.flatten().mapNotNull { it.event?.id }
+                                // The week summaries are always kept; full details of other people's past events
+                                // (the bulk of the store) are not, they stay available online on tap.
+                                if (bucket != CalendarBucket.ALL || weekOffset >= DETAIL_MIN_WEEK_OFFSET) {
+                                    collectedEventIds += grouped.values.flatten().mapNotNull { it.event?.id }
+                                }
                             }
                             onProgress("calendar", ++calDone, totalCalendar)
                         }
@@ -783,6 +805,17 @@ class OfflineSyncManager(
                 }
             }.awaitAll()
         }
+
+        // Details of events that dropped out of the download set (past the window) would otherwise stay forever.
+        if (totalAll > 0) try {
+            val keep = allEventIds.mapTo(HashSet()) { OfflineKeys.eventDetail(it) }
+            val prefix = OfflineKeys.eventDetail(0).dropLast(1)
+            val stale = offlineDataStorage.allKeys().filter { it.startsWith(prefix) && it !in keep }
+            if (stale.isNotEmpty()) {
+                offlineDataStorage.deleteKeys(stale)
+                Logger.d("OfflineSyncManager", "downloadAll: pruned ${stale.size} stale event details")
+            }
+        } catch (ex: kotlinx.coroutines.CancellationException) { throw ex } catch (ex: Exception) { Logger.d("OfflineSyncManager", "downloadAll prune failed: ${ex.message}") }
 
         // Competitions
         onProgress("competitions", 0, 1)

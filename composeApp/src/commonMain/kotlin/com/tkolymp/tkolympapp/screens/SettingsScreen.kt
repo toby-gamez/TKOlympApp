@@ -221,7 +221,7 @@ fun SettingsScreen(
                         progressDone.value = 0
                         progressTotal.value = 0
                         try {
-                            ServiceLocator.offlineSyncManager.downloadAll { stage, done, total ->
+                            ServiceLocator.offlineSyncManager.downloadAll(waitIfRunning = true) { stage, done, total ->
                                 progressStage.value = stage
                                 progressDone.value = done
                                 progressTotal.value = total
