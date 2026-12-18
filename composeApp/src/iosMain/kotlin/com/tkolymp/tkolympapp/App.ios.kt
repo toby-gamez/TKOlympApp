@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tkolymp.shared.ServiceLocator
 import com.tkolymp.shared.appearance.AppearanceSettings
+import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.tkolympapp.platform.applyThemeToWindows
 import com.tkolymp.tkolympapp.platform.clearImageCaches
 import com.tkolymp.tkolympapp.widget.WidgetSync
@@ -27,6 +28,11 @@ fun App() {
         NSNotificationCenter.defaultCenter.addObserverForName(
             UIApplicationDidEnterBackgroundNotification, null, NSOperationQueue.mainQueue
         ) { _ -> WidgetSync.refresh() }
+    }
+
+    // App-icon quick actions carry titles in the app language: re-publish when it changes.
+    LaunchedEffect(Unit) {
+        AppStrings.languageFlow.collect { AppShortcuts.publish() }
     }
 
     AppContent(

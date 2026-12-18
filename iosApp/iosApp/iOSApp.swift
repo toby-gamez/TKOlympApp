@@ -4,6 +4,9 @@ import ComposeApp
 
 @main
 struct iOSApp: App {
+    // Only for Home Screen quick actions, which SwiftUI has no modifier for (see QuickActionSceneDelegate).
+    @UIApplicationDelegateAdaptor private var appDelegate: AppDelegate
+
     init() {
         // WidgetCenter is Swift-only; WidgetSync.ios.kt calls this after it writes a new widget snapshot.
         WidgetSync.shared.reloadTimelines = { WidgetCenter.shared.reloadAllTimelines() }
@@ -37,5 +40,36 @@ struct iOSApp: App {
                 }
             }
         }
+    }
+}
+
+// MARK: - Home Screen quick actions
+
+// AppShortcuts.ios.kt publishes the items (type = app route); a tapped one reaches the scene delegate.
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        configurationForConnecting connectingSceneSession: UISceneSession,
+        options: UIScene.ConnectionOptions
+    ) -> UISceneConfiguration {
+        let config = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
+        config.delegateClass = QuickActionSceneDelegate.self
+        return config
+    }
+}
+
+final class QuickActionSceneDelegate: NSObject, UIWindowSceneDelegate {
+    // Cold launch: the item arrives with the connection options; DeepLinks keeps it until navigation is up.
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        if let item = connectionOptions.shortcutItem { _ = DeepLinks.shared.open(route: item.type) }
+    }
+
+    // App already running.
+    func windowScene(
+        _ windowScene: UIWindowScene,
+        performActionFor shortcutItem: UIApplicationShortcutItem,
+        completionHandler: @escaping (Bool) -> Void
+    ) {
+        completionHandler(DeepLinks.shared.open(route: shortcutItem.type))
     }
 }
