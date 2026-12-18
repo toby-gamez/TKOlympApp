@@ -1,5 +1,12 @@
 package com.tkolymp.tkolympapp.screens
 
+import com.tkolymp.tkolympapp.components.Button
+import com.tkolymp.tkolympapp.components.Card
+import com.tkolymp.tkolympapp.components.FilterChip
+import com.tkolymp.tkolympapp.components.Icon
+import com.tkolymp.tkolympapp.components.LinearProgressIndicator
+import com.tkolymp.tkolympapp.components.Scaffold
+import com.tkolymp.tkolympapp.components.platform.PlatformBottomSheet
 import com.tkolymp.tkolympapp.components.PlatformTopBar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,18 +36,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -159,10 +158,9 @@ fun LeaderboardScreen(onBack: () -> Unit = {}, onOpenPerson: ((String) -> Unit)?
     }
 
     state.selectedPerson?.let { detail ->
-        ModalBottomSheet(
-            onDismissRequest = viewModel::closePerson,
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ) {
+        // Native sheet on iOS (grabber, detents, Liquid Glass); its content runs in its own Compose host, so
+        // everything it needs is passed in.
+        PlatformBottomSheet(onDismissRequest = viewModel::closePerson) {
             LeaderboardPersonSheet(
                 detail = detail,
                 onOpenProfile = detail.entry.personId?.let { id ->

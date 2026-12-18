@@ -1,5 +1,8 @@
 package com.tkolymp.tkolympapp.screens
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.heightIn
 import com.tkolymp.tkolympapp.ui.theme.isAppleStyle
 
 import com.tkolymp.tkolympapp.platform.ExactAlarmPrompt
@@ -236,7 +239,13 @@ fun NotificationsSettingsScreen(onBack: () -> Unit = {}, initialTab: Int = 0, on
                                 border = cardLineBorder()
                             ) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = Spacing.small),
+                                    modifier = Modifier.fillMaxWidth()
+                                        .toggleable(
+                                            value = vmState.globalEnabled,
+                                            role = Role.Switch,
+                                            onValueChange = { scope.launch { viewModel.setGlobalEnabled(it) } }
+                                        )
+                                        .padding(horizontal = 14.dp, vertical = Spacing.small),
                                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -252,9 +261,7 @@ fun NotificationsSettingsScreen(onBack: () -> Unit = {}, initialTab: Int = 0, on
                                         style = MaterialTheme.typography.bodyLarge,
                                         fontWeight = FontWeight.Medium
                                     )
-                                    PlatformSwitch(
-                                        checked = vmState.globalEnabled,
-                                        onCheckedChange = { scope.launch { viewModel.setGlobalEnabled(it) } })
+                                    PlatformSwitch(checked = vmState.globalEnabled, onCheckedChange = null)
                                 }
                             }
                             LiveTrainingCard(
@@ -459,9 +466,19 @@ fun NotificationsSettingsScreen(onBack: () -> Unit = {}, initialTab: Int = 0, on
                                                     Text(text = timeDisplay, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
                                                 }
                                                 Row {
-                                                    PlatformSwitch(checked = r.enabled, onCheckedChange = { new ->
-                                                        scope.launch { viewModel.toggleRule(r.id, new) }
-                                                    })
+                                                    // Display-only switch in a toggleable box: the live UIKit switch overlay dropped taps.
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .heightIn(min = 48.dp)
+                                                            .toggleable(
+                                                                value = r.enabled,
+                                                                role = Role.Switch,
+                                                                onValueChange = { new -> scope.launch { viewModel.toggleRule(r.id, new) } }
+                                                            ),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        PlatformSwitch(checked = r.enabled, onCheckedChange = null)
+                                                    }
                                                     IconButton(onClick = { onEditRule(r.id) }) {
                                                         Icon(Icons.Default.Edit, contentDescription = AppStrings.current.commonActions.edit)
                                                     }

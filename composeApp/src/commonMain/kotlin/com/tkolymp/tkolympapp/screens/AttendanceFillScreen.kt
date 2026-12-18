@@ -15,16 +15,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.TaskAlt
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,10 +44,22 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.shared.utils.formatFullCalendarDate
 import com.tkolymp.shared.viewmodels.AttendanceDay
+import com.tkolymp.shared.viewmodels.TrainerAttendanceLogic
 import com.tkolymp.shared.viewmodels.TrainerAttendanceViewModel
 import com.tkolymp.tkolympapp.SwipeToReload
-import com.tkolymp.tkolympapp.components.AppTopBar
-import com.tkolymp.tkolympapp.components.AttendanceEventCard
+import com.tkolymp.tkolympapp.components.CircularProgressIndicator
+import com.tkolymp.tkolympapp.components.FilledTonalButton
+import com.tkolymp.tkolympapp.components.Icon
+import com.tkolymp.tkolympapp.components.PlatformTopBar
+import com.tkolymp.tkolympapp.components.Scaffold
+import com.tkolymp.tkolympapp.components.SnackbarHost
+import com.tkolymp.tkolympapp.components.platform.DialogAction
+import com.tkolymp.tkolympapp.components.platform.DialogActionStyle
+import com.tkolymp.tkolympapp.components.platform.PlatformAlertDialog
+import com.tkolymp.tkolympapp.components.AttendanceEventFooter
+import com.tkolymp.tkolympapp.components.AttendanceEventHeader
+import com.tkolymp.tkolympapp.components.AttendancePersonRow
+import com.tkolymp.tkolympapp.components.AttendanceShowAllRow
 import com.tkolymp.tkolympapp.components.ErrorState
 import com.tkolymp.tkolympapp.ui.theme.AppTheme
 import com.tkolymp.tkolympapp.ui.theme.Spacing
@@ -74,6 +79,10 @@ fun AttendanceFillScreen(
     val snackbar = remember { SnackbarHostState() }
     val s = AppStrings.current.attendanceFill
     var confirmDay by remember { mutableStateOf<AttendanceDay?>(null) }
+    // Non-lesson event whose "rest attended" waits for confirmation; read back from state for the live count.
+    var confirmEventId by remember { mutableStateOf<Long?>(null) }
+    // Big events the trainer unfolded; screen-local, a reload folds them again.
+    var expandedEvents by remember { mutableStateOf(emptySet<Long>()) }
 
     LaunchedEffect(Unit) { viewModel.load() }
     LaunchedEffect(state.saveFailed) {
@@ -84,7 +93,7 @@ fun AttendanceFillScreen(
     }
 
     Scaffold(
-        topBar = { AppTopBar(title = s.screenTitle, onBack = onBack) },
+        topBar = { PlatformTopBar(title = s.screenTitle, onBack = onBack) },
         snackbarHost = { SnackbarHost(snackbar, modifier = Modifier.padding(bottom = bottomPadding)) }
     ) { padding ->
         SwipeToReload(
@@ -104,24 +113,48 @@ fun AttendanceFillScreen(
                     }
                     AttendanceAllFilled(Modifier.weight(1f))
                 }
+                // One lazy item per piece of an event (header, each person, show-all, footer), so a 50-person group
+                // is composed as it scrolls into view; cardSegment draws the pieces as one card.
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = Spacing.default, vertical = Spacing.medium),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.small)
+                    contentPadding = PaddingValues(horizontal = Spacing.default, vertical = Spacing.medium)
                 ) {
                     state.summary?.let { summary -> item(key = "season_summary") { AttendanceSummaryCard(summary) } }
                     state.days.forEach { day ->
                         item(key = "day_${day.date}") {
-                            AttendanceDayHeader(day = day, onMarkDay = { confirmDay = day })
+                            AttendanceDayHeader(day = day, onMarkDay = { confirmDay = day }, modifier = Modifier.padding(top = Spacing.small))
                         }
-                        items(day.events, key = { "event_${it.id}" }) { event ->
-                            AttendanceEventCard(
-                                event = event,
-                                saving = state.saving,
-                                onSetStatus = viewModel::setStatus,
-                                onAllAttended = { viewModel.markEventAttended(event.id) },
-                                onOpenEvent = { onOpenEvent(event.id) }
-                            )
+                        day.events.forEach { event ->
+                            val folded = TrainerAttendanceLogic.foldedRowCount(event, state.initialPending[event.id])
+                            val expanded = event.id in expandedEvents
+                            val rows = if (folded != null && !expanded) event.rows.take(folded) else event.rows
+                            item(key = "event_${event.id}_head") {
+                                AttendanceEventHeader(
+                                    event = event,
+                                    onMarkAttended = {
+                                        if (event.isLesson) viewModel.markEventAttended(event.id) else confirmEventId = event.id
+                                    },
+                                    onOpenEvent = { onOpenEvent(event.id) },
+                                    modifier = Modifier.padding(top = Spacing.small)
+                                )
+                            }
+                            items(rows, key = { "event_${event.id}_row_${it.registrationId}" }) { row ->
+                                AttendancePersonRow(
+                                    row = row,
+                                    isSaving = row.registrationId in state.saving,
+                                    onSetStatus = { status -> viewModel.setStatus(row.registrationId, status) }
+                                )
+                            }
+                            if (folded != null) item(key = "event_${event.id}_more") {
+                                AttendanceShowAllRow(
+                                    total = event.rows.size,
+                                    expanded = expanded,
+                                    onToggle = {
+                                        expandedEvents = if (expanded) expandedEvents - event.id else expandedEvents + event.id
+                                    }
+                                )
+                            }
+                            item(key = "event_${event.id}_foot") { AttendanceEventFooter() }
                         }
                     }
                 }
@@ -129,19 +162,27 @@ fun AttendanceFillScreen(
         }
     }
 
-    confirmDay?.let { day ->
-        AlertDialog(
-            onDismissRequest = { confirmDay = null },
-            title = { Text(s.confirmDayTitle.replace("{n}", day.pendingLessonCount.toString())) },
-            text = { Text(s.confirmDayText.replace("{date}", dayLabel(day.date))) },
-            confirmButton = {
-                TextButton(onClick = { viewModel.markDayAttended(day.date); confirmDay = null }) {
-                    Text(AppStrings.current.commonActions.confirm)
-                }
+    confirmEventId?.let { id -> state.events.firstOrNull { it.id == id } }?.let { event ->
+        PlatformAlertDialog(
+            onDismissRequest = { confirmEventId = null },
+            title = s.confirmDayTitle.replace("{n}", event.pendingCount.toString()),
+            text = s.confirmEventText.replace("{event}", event.name.ifBlank { s.untitledEvent }),
+            confirm = DialogAction(AppStrings.current.commonActions.confirm, prominent = true) {
+                viewModel.markEventAttended(event.id); confirmEventId = null
             },
-            dismissButton = {
-                TextButton(onClick = { confirmDay = null }) { Text(AppStrings.current.commonActions.cancel) }
-            }
+            dismiss = DialogAction(AppStrings.current.commonActions.cancel, style = DialogActionStyle.Cancel) { confirmEventId = null }
+        )
+    }
+
+    confirmDay?.let { day ->
+        PlatformAlertDialog(
+            onDismissRequest = { confirmDay = null },
+            title = s.confirmDayTitle.replace("{n}", day.pendingLessonCount.toString()),
+            text = s.confirmDayText.replace("{date}", dayLabel(day.date)),
+            confirm = DialogAction(AppStrings.current.commonActions.confirm, prominent = true) {
+                viewModel.markDayAttended(day.date); confirmDay = null
+            },
+            dismiss = DialogAction(AppStrings.current.commonActions.cancel, style = DialogActionStyle.Cancel) { confirmDay = null }
         )
     }
 }

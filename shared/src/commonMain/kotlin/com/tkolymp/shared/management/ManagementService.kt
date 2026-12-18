@@ -39,7 +39,7 @@ interface IManagementService {
     suspend fun setEventCancelled(instanceId: Long, cancelled: Boolean)
     suspend fun deleteEvent(instanceId: Long)
 
-    /** Overlapping events of one person between two ISO-8601 instants; offered to administrators. Throws on failure. */
+    /** Overlapping events of one person between two ISO-8601 instants; offered to trainers and administrators. Throws on failure. */
     suspend fun getEventConflicts(startIso: String, endIso: String): List<EventConflict>
 
     suspend fun loadAnnouncementDraft(id: Long): AnnouncementDraft?

@@ -21,7 +21,7 @@ data class EventConflictsState(
     override val error: AppError? = null,
 ) : ViewModelState
 
-/** Administrators' overview of overlapping events in the next [RANGE_DAYS] days. */
+/** Trainers' and administrators' overview of overlapping events in the next [RANGE_DAYS] days. */
 class EventConflictsViewModel(
     private val service: IManagementService = ServiceLocator.managementService,
     private val clock: Clock = Clock.System,
@@ -33,7 +33,7 @@ class EventConflictsViewModel(
         _state.value = _state.value.copy(isLoading = true, error = null)
         try {
             // The entry is hidden from others; this covers a role lost while the screen is open.
-            check(service.getPermissions().isAdmin) { AppStrings.current.errorMessages.errorLoading }
+            check(service.getPermissions().canManage) { AppStrings.current.errorMessages.errorLoading }
             val now = clock.now()
             val list = service.getEventConflicts(now.toString(), (now + RANGE_DAYS.days).toString())
             _state.value = EventConflictsState(conflicts = list, isLoaded = true)

@@ -376,7 +376,7 @@ fun OtherScreen(
                 Pair(MainItem.GROUPS, Icons.Filled.Groups),
                 Pair(MainItem.LEADERBOARD, Icons.Filled.EmojiEvents),
                 Pair(MainItem.COMPETITIONS, Icons.Filled.MilitaryTech),
-                if (management.permissions.isTrainer) Pair(MainItem.CONFLICTS, Icons.Filled.EventBusy) else null
+                if (management.permissions.canManage) Pair(MainItem.CONFLICTS, Icons.Filled.EventBusy) else null
             )
 
             StaggeredItem(index = 0, visible = itemsVisible, baseDelayMs = 35) {

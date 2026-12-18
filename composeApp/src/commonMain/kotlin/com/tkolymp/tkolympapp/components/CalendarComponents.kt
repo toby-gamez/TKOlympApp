@@ -1,5 +1,6 @@
 package com.tkolymp.tkolympapp.components
 
+import androidx.compose.ui.graphics.takeOrElse
 import com.tkolymp.tkolympapp.ui.theme.isAppleStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.luminance
@@ -672,10 +673,13 @@ internal fun AppleCapsule(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     minHeight: Dp = 34.dp,
+    /** Fill while selected; Unspecified keeps the brand red. */
+    selectedColor: Color = Color.Unspecified,
     content: @Composable RowScope.() -> Unit
 ) {
-    val background = if (selected) BrandPrimary() else appleFill()
-    val foreground = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
+    val background = if (selected) selectedColor.takeOrElse { BrandPrimary() } else appleFill()
+    // Dark text on a light custom fill (e.g. the pale success green in dark theme); the brand red keeps white.
+    val foreground = if (!selected) MaterialTheme.colorScheme.onSurface else if (background.luminance() > 0.5f) Color.Black else Color.White
     CompositionLocalProvider(LocalContentColor provides foreground) {
         Row(
             modifier = modifier

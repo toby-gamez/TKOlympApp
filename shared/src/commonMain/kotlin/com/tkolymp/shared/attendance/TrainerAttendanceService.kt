@@ -42,7 +42,11 @@ data class PendingAttendanceEvent(
 ) {
     val pendingCount: Int get() = rows.count { it.status == AttendanceStatus.UNKNOWN }
 
-    /** Only lessons get the bulk "everyone attended" action; group events, camps etc. are filled per person. */
+    /** Whether the event is over at [now]; unparseable or missing ends count as over. */
+    fun hasEnded(now: Instant): Boolean =
+        until?.let { runCatching { Instant.parse(it) }.getOrNull() }?.let { it <= now } ?: true
+
+    /** Lessons are marked in bulk without asking (also per day); other events get a confirmed "rest attended". */
     val isLesson: Boolean get() = type == "LESSON"
 }
 
@@ -63,7 +67,7 @@ interface ITrainerAttendanceService {
     suspend fun fetchSeasonSummary(trainerPersonIds: Collection<String>, sinceIso: String, untilIso: String): TrainerSeasonSummary? = null
 
     /**
-     * Past, non-cancelled events trained by any of [trainerPersonIds] in [sinceIso, untilIso) that still have
+     * Started (running or past), non-cancelled events trained by any of [trainerPersonIds] in [sinceIso, untilIso) that still have
      * at least one registration with unknown attendance, newest first.
      */
     suspend fun fetchPendingEvents(
@@ -221,8 +225,9 @@ object TrainerAttendanceParser {
         val id = e.str("id")?.toLongOrNull() ?: return@mapNotNull null
         if (e.str("isCancelled") == "true") return@mapNotNull null
         val until = e.str("until")
-        val ended = until?.let { runCatching { Instant.parse(it) }.getOrNull() }?.let { it <= now } ?: false
-        if (!ended) return@mapNotNull null
+        // Open from the start: many trainers fill attendance during the training.
+        val started = (e.str("since") ?: until)?.let { runCatching { Instant.parse(it) }.getOrNull() }?.let { it <= now } ?: false
+        if (!started) return@mapNotNull null
         val unknownStat = (e.obj("stats")?.get("unknown") as? JsonPrimitive)?.intOrNull
         if (unknownStat == 0) return@mapNotNull null
         val rows = rowsOf(e)

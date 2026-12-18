@@ -41,12 +41,21 @@ data class TrainerAttendanceState(
     val saveFailed: Boolean = false,
     /** Season totals for the trainer; null while unknown or when the server does not answer. */
     val summary: TrainerSeasonSummary? = null,
+    /** Unfilled people per event id when the screen loaded; decides which rows a big event folds away. */
+    val initialPending: Map<Long, Int> = emptyMap(),
+    /** When [events] were loaded; the overview banner judges "ended" by it. */
+    val loadedAt: Instant? = null,
     override val isLoading: Boolean = false,
     override val error: AppError? = null,
 ) : ViewModelState {
-    /** Events that still have at least one unfilled attendance; this drives the overview banner. */
-    val pendingEventCount: Int get() = events.count { it.pendingCount > 0 }
-    val pendingPeopleCount: Int get() = events.sumOf { it.pendingCount }
+    /**
+     * Events that ended with attendance still unfilled; this drives the overview banner. Trainings in progress are
+     * already on the attendance screen, but they don't nag on the overview until they end.
+     */
+    private val overdueEvents: List<PendingAttendanceEvent>
+        get() = loadedAt?.let { at -> events.filter { it.pendingCount > 0 && it.hasEnded(at) } }.orEmpty()
+    val pendingEventCount: Int get() = overdueEvents.size
+    val pendingPeopleCount: Int get() = overdueEvents.sumOf { it.pendingCount }
 }
 
 object TrainerAttendanceLogic {
@@ -64,6 +73,31 @@ object TrainerAttendanceLogic {
             if (e.rows.none { it.registrationId in changes }) e
             else e.copy(rows = e.rows.map { r -> changes[r.registrationId]?.let { r.copy(status = it) } ?: r })
         }
+
+    /**
+     * Unfilled people first, each part in server order. Applied once per load only: a row the trainer just filled
+     * stays where it is instead of jumping away under their finger.
+     */
+    fun pendingFirst(events: List<PendingAttendanceEvent>): List<PendingAttendanceEvent> =
+        events.map { e ->
+            if (e.rows.zipWithNext().none { (a, b) -> a.status != AttendanceStatus.UNKNOWN && b.status == AttendanceStatus.UNKNOWN }) e
+            else e.copy(rows = e.rows.sortedBy { it.status != AttendanceStatus.UNKNOWN })
+        }
+
+    /** Events with more people than this can fold. */
+    const val FOLD_MIN_ROWS = 12
+    /** Folding is only worth a "show all" row when it hides at least this many people. */
+    const val FOLD_MIN_HIDDEN = 5
+
+    /**
+     * How many leading rows a big event shows while folded, or null when it is shown whole. Rows are ordered
+     * [pendingFirst] at load, so the visible ones are the people who were unfilled then; the rest were already filled
+     * in. Based on the load, not the live status, so a row the trainer just filled does not vanish.
+     */
+    fun foldedRowCount(event: PendingAttendanceEvent, initiallyPending: Int?): Int? {
+        val shown = initiallyPending ?: return null
+        return shown.takeIf { event.rows.size > FOLD_MIN_ROWS && event.rows.size - shown >= FOLD_MIN_HIDDEN }
+    }
 
     /** Unfilled registration IDs of [events]. */
     fun pendingIds(events: List<PendingAttendanceEvent>): List<String> =
@@ -93,7 +127,9 @@ class TrainerAttendanceViewModel(
             val now = clock.now()
             val today = now.toLocalDateTime(timeZone).date
             val since = SeasonSelection.current(today).start.atStartOfDayIn(timeZone)
-            val events = attendanceService.fetchPendingEvents(permissions.personIds, since.toString(), now.toString(), now, forceRefresh)
+            val events = TrainerAttendanceLogic.pendingFirst(
+                attendanceService.fetchPendingEvents(permissions.personIds, since.toString(), now.toString(), now, forceRefresh)
+            )
             val summary = try {
                 attendanceService.fetchSeasonSummary(permissions.personIds, since.toString(), now.toString())
             } catch (e: CancellationException) { throw e } catch (ex: Exception) {
@@ -107,6 +143,8 @@ class TrainerAttendanceViewModel(
                     isTrainer = true,
                     events = events,
                     days = TrainerAttendanceLogic.groupByDay(events, timeZone),
+                    initialPending = events.associate { e -> e.id to e.pendingCount },
+                    loadedAt = now,
                     isLoading = false,
                 )
             }
@@ -121,9 +159,12 @@ class TrainerAttendanceViewModel(
 
     fun setStatus(registrationId: String, status: AttendanceStatus) = save(listOf(registrationId), status)
 
-    /** Bulk "everyone attended" is offered for lessons only. */
+    /**
+     * Sets everyone still unfilled in one event to attended. Any event type: in a big group the trainer marks the
+     * absent few and then the rest (the screen confirms this for non-lessons first).
+     */
     fun markEventAttended(eventId: Long) =
-        save(TrainerAttendanceLogic.pendingIds(_state.value.events.filter { it.id == eventId && it.isLesson }), AttendanceStatus.ATTENDED)
+        save(TrainerAttendanceLogic.pendingIds(_state.value.events.filter { it.id == eventId }), AttendanceStatus.ATTENDED)
 
     /** Marks every unfilled attendance in the lessons of [date]; other event types on that day are left alone. */
     fun markDayAttended(date: LocalDate) =

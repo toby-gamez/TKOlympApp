@@ -68,11 +68,12 @@ class TrainerAttendanceTest {
     }
 
     @Test
-    fun parsePending_keepsOnlyEndedEventsWithUnknownAttendance() {
+    fun parsePending_keepsStartedEventsWithUnknownAttendance() {
         val events = TrainerAttendanceParser.eventObjects(
             response(
                 event(1, "2026-12-01T10:00:00Z", "2026-12-01T11:00:00Z", person(11, "A")),
-                event(2, "2026-12-05T11:30:00Z", "2026-12-05T13:00:00Z", person(21, "B")), // still running
+                event(2, "2026-12-05T11:30:00Z", "2026-12-05T13:00:00Z", person(21, "B")), // running: filled during training
+                event(7, "2026-12-05T13:00:00Z", "2026-12-05T14:00:00Z", person(71, "H")), // not started yet
                 event(3, "2026-11-20T10:00:00Z", "2026-11-20T11:00:00Z", person(31, "C", status = "ATTENDED")), // filled
                 event(4, "2026-11-21T10:00:00Z", "2026-11-21T11:00:00Z", person(41, "D"), cancelled = true),
                 event(5, "2026-11-22T10:00:00Z", "2026-11-22T11:00:00Z", person(51, "E"), unknown = 0), // server says none
@@ -80,9 +81,19 @@ class TrainerAttendanceTest {
             )
         )
         val pending = TrainerAttendanceParser.parsePending(events, now)
-        assertEquals(listOf(1L, 6L), pending.map { it.id })
-        assertEquals(1, pending[1].pendingCount)
-        assertEquals("Hall", pending[0].location)
+        assertEquals(listOf(2L, 1L, 6L), pending.map { it.id })
+        assertEquals(1, pending[2].pendingCount)
+        assertEquals("Hall", pending[1].location)
+    }
+
+    @Test
+    fun overviewBannerCountsOnlyEndedEvents() {
+        val running = pe(1, "2026-12-05T11:30:00Z", "a" to AttendanceStatus.UNKNOWN).copy(until = "2026-12-05T13:00:00Z")
+        val ended = pe(2, "2026-12-01T16:00:00Z", "b" to AttendanceStatus.UNKNOWN, "c" to AttendanceStatus.UNKNOWN)
+            .copy(until = "2026-12-01T17:00:00Z")
+        val state = com.tkolymp.shared.viewmodels.TrainerAttendanceState(events = listOf(running, ended), loadedAt = now)
+        assertEquals(1, state.pendingEventCount)
+        assertEquals(2, state.pendingPeopleCount)
     }
 
     @Test
@@ -174,5 +185,22 @@ class TrainerAttendanceTest {
         val day = TrainerAttendanceLogic.groupByDay(listOf(lesson, group), TimeZone.UTC).single()
         assertEquals(3, day.pendingCount)
         assertEquals(1, day.pendingLessonCount)
+    }
+
+    @Test
+    fun pendingFirstMovesUnfilledUpAndKeepsOrderWithinParts() {
+        val group = pe(
+            1, "2026-12-01T18:00:00Z",
+            "a" to AttendanceStatus.ATTENDED, "b" to AttendanceStatus.UNKNOWN,
+            "c" to AttendanceStatus.NOT_EXCUSED, "d" to AttendanceStatus.UNKNOWN,
+        ).copy(type = "GROUP")
+        val sorted = TrainerAttendanceLogic.pendingFirst(listOf(group)).single()
+        assertEquals(listOf("b", "d", "a", "c"), sorted.rows.map { it.registrationId })
+    }
+
+    @Test
+    fun pendingFirstLeavesAlreadyOrderedEventsUntouched() {
+        val lesson = pe(1, "2026-12-01T16:00:00Z", "a" to AttendanceStatus.UNKNOWN, "b" to AttendanceStatus.ATTENDED)
+        assertTrue(TrainerAttendanceLogic.pendingFirst(listOf(lesson)).single() === lesson)
     }
 }

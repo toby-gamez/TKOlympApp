@@ -215,7 +215,6 @@ fun CalendarScreen(
     bottomPadding: Dp = 0.dp
 ) {
     val management by rememberContentManagementViewModel().state.collectAsStateWithLifecycle()
-    val isTrainer = management.permissions.isTrainer
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var localWeekOffset by rememberSaveable { mutableIntStateOf(weekOffset) }
     val tabs = listOf(AppStrings.current.people.mine, AppStrings.current.commonActions.all)
@@ -371,7 +370,7 @@ fun CalendarScreen(
     Scaffold(
         appleTypography = false,
         floatingActionButton = {
-            if (isTrainer && onOpenConflicts != null) {
+            if (management.permissions.canManage && onOpenConflicts != null) {
                 FloatingActionButton(
                     onClick = onOpenConflicts,
                     modifier = Modifier.padding(bottom = bottomPadding)

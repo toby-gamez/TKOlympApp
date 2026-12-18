@@ -148,6 +148,21 @@ fun TextButton(
     AppleButtonFrame(onClick, modifier, enabled, Color.Transparent, appleTint(), content, horizontalPadding = 8.dp, weight = FontWeight.Normal)
 }
 
+/** Filled tonal button. iOS: grey `.bordered` capsule with tinted text, the UIKit counterpart of a tonal button. */
+@Composable
+fun FilledTonalButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit
+) {
+    if (!isAppleStyle) {
+        androidx.compose.material3.FilledTonalButton(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
+        return
+    }
+    AppleButtonFrame(onClick, modifier, enabled, appleFill(), appleTint(), content)
+}
+
 /** Outlined button. iOS has no outlined buttons: grey `.bordered` capsule with tinted text. */
 @Composable
 fun OutlinedButton(
@@ -265,7 +280,9 @@ fun FilterChip(
     enabled: Boolean = true,
     leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
-    colors: SelectableChipColors = FilterChipDefaults.filterChipColors()
+    colors: SelectableChipColors = FilterChipDefaults.filterChipColors(),
+    /** iOS only: fill of the selected capsule, for chips whose colour carries meaning. Unspecified = brand red. */
+    appleSelectedColor: Color = Color.Unspecified
 ) {
     if (!isAppleStyle) {
         androidx.compose.material3.FilterChip(
@@ -274,7 +291,7 @@ fun FilterChip(
         )
         return
     }
-    AppleCapsule(selected = selected, onClick = onClick, modifier = modifier, enabled = enabled) {
+    AppleCapsule(selected = selected, onClick = onClick, modifier = modifier, enabled = enabled, selectedColor = appleSelectedColor) {
         leadingIcon?.invoke()
         ProvideTextStyle(MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium, color = LocalContentColor.current)) { label() }
         trailingIcon?.invoke()
