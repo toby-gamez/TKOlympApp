@@ -107,12 +107,17 @@ actual fun FullscreenImageViewer(imageUrl: String, onDismiss: () -> Unit) {
             )
         )
 
-        val request = NSMutableURLRequest.requestWithURL(url)
-        if (!token.isNullOrEmpty()) {
-            request.setValue("Bearer $token", forHTTPHeaderField = "Authorization")
-            request.setValue("rozpisovnik=$token", forHTTPHeaderField = "Cookie")
+        if (url.isFileURL()) {
+            // Local photos (e.g. the camp schedule): WebKit only reads files through loadFileURL.
+            web.loadFileURL(url, allowingReadAccessToURL = url)
+        } else {
+            val request = NSMutableURLRequest.requestWithURL(url)
+            if (!token.isNullOrEmpty()) {
+                request.setValue("Bearer $token", forHTTPHeaderField = "Authorization")
+                request.setValue("rozpisovnik=$token", forHTTPHeaderField = "Cookie")
+            }
+            web.loadRequest(request)
         }
-        web.loadRequest(request)
 
         topViewController()?.presentViewController(controller, animated = true, completion = null)
             ?: run { dismiss(); return@LaunchedEffect }

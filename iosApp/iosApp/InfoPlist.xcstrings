@@ -66,43 +66,43 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fotoaparát slouží k pořízení vaší profilové fotky."
+            "value" : "Fotoaparát slouží k pořízení vaší profilové fotky a k vyfocení rozpisu soustředění."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Kamera wird verwendet, um dein Profilfoto aufzunehmen."
+            "value" : "Die Kamera wird verwendet, um dein Profilfoto und den Trainingsplan des Trainingslagers aufzunehmen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The camera is used to take your profile photo."
+            "value" : "The camera is used to take your profile photo and to photograph the camp schedule."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fotoaparát slúži na odfotenie vašej profilovej fotky."
+            "value" : "Fotoaparát slúži na odfotenie vašej profilovej fotky a rozpisu sústredenia."
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kamera se uporablja za fotografiranje vaše profilne slike."
+            "value" : "Kamera se uporablja za fotografiranje vaše profilne slike in razporeda priprav."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Камера використовується для зйомки фото вашого профілю."
+            "value" : "Камера використовується для зйомки фото вашого профілю та розкладу табору."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Máy ảnh được dùng để chụp ảnh hồ sơ của bạn."
+            "value" : "Máy ảnh được dùng để chụp ảnh hồ sơ của bạn và chụp lịch trình trại tập."
           }
         }
       }

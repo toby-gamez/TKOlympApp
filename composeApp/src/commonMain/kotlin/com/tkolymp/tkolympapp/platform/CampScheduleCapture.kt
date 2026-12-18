@@ -7,8 +7,8 @@ import com.tkolymp.shared.campschedule.ScheduleDay
 /**
  * Icon buttons (camera + gallery) that let the user photograph or pick a schedule
  * table and turn it into a [ScheduleDay] plus the original photo bytes, entirely
- * on-device (OpenCV grid detection + ML Kit OCR). Android-only: OpenCV and ML Kit have
- * no iOS equivalent in scope, so the iOS actual renders nothing.
+ * on-device. Android: OpenCV grid detection + ML Kit OCR. iOS: the same grid detection in
+ * shared Kotlin (ScheduleGridDetector) + Apple Vision OCR.
  */
 @Composable
 expect fun CampScheduleUploadButton(
