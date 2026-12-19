@@ -32,6 +32,8 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import com.tkolymp.shared.utils.systemTimeZone
 import com.tkolymp.shared.utils.safeInt
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 // Competitions are read with one date-filtered `competitions` query per chunk of club people:
 // `condition.date` limits the rows to the requested range and `condition.competitor.personIds`
@@ -83,9 +85,18 @@ class CompetitionService(
 
     // The offline sync keeps the next weeks and the past months in separate lists; any week the
     // calendar shows can fall in either, so stored lookups read both.
+    // Decoding both stored lists hits the offline store and the JSON parser; the calendar asks on
+    // every week/tab change, so the decoded result is kept briefly.
+    private var storedMemo: List<Competition>? = null
+    private var storedMemoAt = TimeSource.Monotonic.markNow()
+
     private suspend fun storedAll(): List<Competition> {
+        storedMemo?.let { if (storedMemoAt.elapsedNow() < STORED_MEMO_TTL) return it }
         val sync = offlineSyncManager ?: return emptyList()
-        return (sync.loadCompetitions() + sync.loadPastCompetitions()).distinctBy { dedupeKey(it) }
+        val all = (sync.loadCompetitions() + sync.loadPastCompetitions()).distinctBy { dedupeKey(it) }
+        storedMemo = all
+        storedMemoAt = TimeSource.Monotonic.markNow()
+        return all
     }
 
     override suspend fun getStoredUpcoming(pSince: String, pUntil: String, pPersonIds: List<Long>?): List<Competition> =
@@ -371,6 +382,7 @@ class CompetitionService(
         const val CHUNK_SIZE = 25
         const val CHUNK_CONCURRENCY = 3
         const val CHUNK_ATTEMPTS = 2
+        val STORED_MEMO_TTL = 60.seconds
         const val CLUB_IDS_KEY = "competitions_club_person_ids"
     }
 }

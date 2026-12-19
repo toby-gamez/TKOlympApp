@@ -14,7 +14,9 @@ import com.tkolymp.tkolympapp.fakes.FakeEventService
 import com.tkolymp.tkolympapp.fakes.FakeGraphQlClient
 import com.tkolymp.tkolympapp.fakes.FakeUserStorage
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,8 +25,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 
-private fun makeEventInstance(id: Long, type: String): EventInstance {
-    val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+/** [daysFromToday] defaults to tomorrow so the instance is always upcoming, whatever time the tests run at. */
+private fun makeEventInstance(id: Long, type: String, daysFromToday: Int = 1): EventInstance {
+    val today = Clock.System.todayIn(TimeZone.currentSystemDefault()).plus(daysFromToday, DateTimeUnit.DAY)
     return EventInstance(
         id = id,
         isCancelled = false,
@@ -139,5 +142,16 @@ class OverviewViewModelTest {
         )
         vm.loadOverview()
         assertTrue(vm.state.value.trainingOtherEvents.isNotEmpty())
+    }
+
+    @Test
+    fun `only past events leave the training section empty`() = runTest {
+        val past = makeEventInstance(5L, "group", daysFromToday = -2)
+        val vm = makeOverviewVm(
+            eventService = FakeEventService(groupedByDay = mapOf("past" to listOf(past)))
+        )
+        vm.loadOverview()
+        assertNull(vm.state.value.trainingSelectedDate)
+        assertTrue(vm.state.value.trainingOtherEvents.isEmpty())
     }
 }

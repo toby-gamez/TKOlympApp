@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import com.tkolymp.tkolympapp.components.surfaceCardColors
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -188,18 +190,29 @@ private fun CompetitionPlanContent(
             state.isLoading && state.competitions.isEmpty() -> item(key = "loading") { SkeletonRows() }
             error != null && state.competitions.isEmpty() -> item(key = "error") { ErrorState(error, onRetry = onRetry) }
             groups.isEmpty() -> item(key = "empty") { EmptyState(strings.empty, icon = Icons.Outlined.EditCalendar) }
-            else -> items(groups, key = { (key, _) -> "${key.first}_${key.second}" }) { (_, rows) ->
-                val first = rows.first()
-                ScheduleCard(Modifier.padding(horizontal = Spacing.default, vertical = 6.dp)) {
-                    PlanEventHeader(first, onClick = first.eventId?.let { id -> { onOpenEvent(id) } })
-                    rows.forEach { row ->
-                        RowDivider()
-                        PlanRow(row)
-                    }
+            else -> groups.forEach { (key, rows) ->
+                // One lazy item per row: a card holding thousands of rows composed eagerly exhausted the heap.
+                val groupKey = "${key.first}_${key.second}"
+                item(key = "h_$groupKey") {
+                    PlanCardSlice(top = true, bottom = false) { PlanEventHeader(rows.first(), onClick = rows.first().eventId?.let { id -> { onOpenEvent(id) } }) }
+                }
+                itemsIndexed(rows, key = { i, r -> "r_${groupKey}_${r.competitionId}_${r.competitorName}_$i" }) { i, row ->
+                    PlanCardSlice(top = false, bottom = i == rows.lastIndex) { RowDivider(); PlanRow(row) }
                 }
             }
         }
     }
+}
+
+/** One horizontal slice of a card, so a long card can be split across lazy items without losing its outline. */
+@Composable
+private fun PlanCardSlice(top: Boolean, bottom: Boolean, content: @Composable () -> Unit) {
+    val r = 16.dp
+    val shape = RoundedCornerShape(topStart = if (top) r else 0.dp, topEnd = if (top) r else 0.dp, bottomStart = if (bottom) r else 0.dp, bottomEnd = if (bottom) r else 0.dp)
+    Column(
+        Modifier.padding(horizontal = Spacing.default).padding(top = if (top) 6.dp else 0.dp, bottom = if (bottom) 6.dp else 0.dp)
+            .fillMaxWidth().clip(shape).background(surfaceCardColors().containerColor)
+    ) { content() }
 }
 
 @Composable

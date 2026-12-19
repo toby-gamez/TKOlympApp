@@ -12,6 +12,7 @@ import com.tkolymp.shared.user.UserService
 import com.tkolymp.shared.user.deriveProfileState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -132,25 +133,29 @@ class ProfileViewModel(
         }
     }
 
-    suspend fun logout() {
-        // Cohort push topics are per-device FCM subscriptions, not per-account: unless dropped here the next
+    /**
+     * Signs the user out. [onSignedOut] runs as soon as the credentials and cached account are gone, so the
+     * UI can show the login screen at once instead of waiting for the slower cleanup (push topics, files,
+     * notifications). The whole thing is non-cancellable: leaving the profile screen (which cancels the
+     * caller's scope) must not abort a half-finished logout, or the next tap would find it half done.
+     */
+    suspend fun logout(onSignedOut: () -> Unit = {}) = withContext(NonCancellable) {
+        // Cohort push topics are per-device FCM subscriptions, not per-account: unless dropped the next
         // person to log in on this device keeps receiving the previous user's group (coach) messages.
-        // Read the cohort ids before userService.clear() wipes the cached person; bounded so an offline
-        // logout can't hang on Play Services.
-        try {
-            val cohortIds = userService.getCachedPersonDetails()?.cohortMembershipsList
+        // Read the cohort ids before userService.clear() wipes the cached person.
+        val cohortIds = try {
+            userService.getCachedPersonDetails()?.cohortMembershipsList
                 ?.mapNotNull { it.cohort?.id }?.toSet().orEmpty()
-            if (cohortIds.isNotEmpty()) {
-                withTimeoutOrNull(5_000) { ServiceLocator.topicManager?.updateSubscriptions(emptySet(), cohortIds) }
-            }
-        } catch (e: CancellationException) { throw e } catch (_: Exception) {}
-        try { tokenStorage.clear() } catch (e: CancellationException) { throw e } catch (_: Exception) {}
-        try { userService.clear() } catch (e: CancellationException) { throw e } catch (_: Exception) {}
-        try { ServiceLocator.cacheService.clear() } catch (e: CancellationException) { throw e } catch (_: Exception) {}
+        } catch (_: Exception) { emptySet() }
+        try { tokenStorage.clear() } catch (_: Exception) {}
+        try { userService.clear() } catch (_: Exception) {}
+        try { ServiceLocator.cacheService.clear() } catch (_: Exception) {}
+        OtherViewModel.clearCache()
+        onSignedOut()
         // Everything below is personal data of the account that just logged out; a shared or handed-over
         // device must not show it offline, in widgets or as reminders for the next user.
-        try { ServiceLocator.offlineDataStorage.deleteByPrefix("") } catch (e: CancellationException) { throw e } catch (_: Exception) {}
-        try { ServiceLocator.notificationScheduler.cancelAllNotifications() } catch (e: CancellationException) { throw e } catch (_: Exception) {}
+        try { ServiceLocator.offlineDataStorage.deleteByPrefix("") } catch (_: Exception) {}
+        try { ServiceLocator.notificationScheduler.cancelAllNotifications() } catch (_: Exception) {}
         try {
             val notifications = ServiceLocator.notificationStorage
             notifications.saveScheduledNotifications(emptyList())
@@ -158,8 +163,11 @@ class ProfileViewModel(
             notifications.saveReceivedNotifications(emptyList())
             notifications.saveEventReminders(emptyList())
             notifications.saveScheduledBirthdayNotificationIds(emptyList())
-        } catch (e: CancellationException) { throw e } catch (_: Exception) {}
-        try { withContext(Dispatchers.Default) { ServiceLocator.localFilesCleaner?.invoke() } } catch (e: CancellationException) { throw e } catch (_: Exception) {}
-        OtherViewModel.clearCache()
+        } catch (_: Exception) {}
+        try { withContext(Dispatchers.Default) { ServiceLocator.localFilesCleaner?.invoke() } } catch (_: Exception) {}
+        // Last and bounded: an offline logout must not hang on Play Services.
+        if (cohortIds.isNotEmpty()) {
+            try { withTimeoutOrNull(5_000) { ServiceLocator.topicManager?.updateSubscriptions(emptySet(), cohortIds) } } catch (_: Exception) {}
+        }
     }
 }

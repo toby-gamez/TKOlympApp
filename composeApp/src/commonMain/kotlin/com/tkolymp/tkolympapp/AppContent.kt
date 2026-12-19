@@ -133,7 +133,7 @@ private fun startOfflineSync() {
     try {
         if (ServiceLocator.networkMonitor.isConnected()) {
             kotlinx.coroutines.CoroutineScope(Dispatchers.Default).launch {
-                try { ServiceLocator.offlineSyncManager.downloadAll() } catch (_: Exception) {}
+                try { ServiceLocator.offlineSyncManager.downloadAll() } catch (_: Exception) {} catch (_: OutOfMemoryError) {}
             }
         }
     } catch (_: Exception) {}
@@ -286,7 +286,7 @@ fun AppContent(
             try {
                 if (ServiceLocator.networkMonitor.isConnected()) {
                     kotlinx.coroutines.CoroutineScope(Dispatchers.Default).launch {
-                        try { ServiceLocator.offlineSyncManager.downloadAll() } catch (_: Exception) {}
+                        try { ServiceLocator.offlineSyncManager.downloadAll() } catch (_: Exception) {} catch (_: OutOfMemoryError) {}
                     }
                 }
             } catch (_: Exception) {}
@@ -484,7 +484,7 @@ fun AppContent(
                                     try {
                                         if (ServiceLocator.networkMonitor.isConnected()) {
                                             kotlinx.coroutines.CoroutineScope(Dispatchers.Default).launch {
-                                                try { ServiceLocator.offlineSyncManager.downloadAll() } catch (_: Exception) {}
+                                                try { ServiceLocator.offlineSyncManager.downloadAll() } catch (_: Exception) {} catch (_: OutOfMemoryError) {}
                                             }
                                         }
                                     } catch (_: Exception) {}

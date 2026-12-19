@@ -26,6 +26,11 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -55,13 +60,15 @@ fun Modifier.shimmer(): Modifier = composed {
             animationSpec = infiniteRepeatable(tween(ShimmerDurationMs, easing = LinearEasing), RepeatMode.Restart),
             label = "skeletonShimmerProgress",
         )
-        background(
-            Brush.linearGradient(
-                colors = listOf(base, highlight, base),
-                start = Offset(progress.value * ShimmerTravelPx * 2 - ShimmerTravelPx, 0f),
-                end = Offset(progress.value * ShimmerTravelPx * 2, ShimmerTravelPx / 2),
-            )
-        )
+        // One brush for the lifetime of the box; the animation only translates it in the draw phase, so a
+        // running shimmer neither recomposes nor allocates a new native Shader every frame.
+        val brush = remember(base, highlight) {
+            Brush.horizontalGradient(listOf(base, highlight, base), startX = 0f, endX = ShimmerTravelPx)
+        }
+        background(base).clipToBounds().drawBehind {
+            val x = progress.value * (size.width + ShimmerTravelPx) - ShimmerTravelPx
+            translate(left = x) { drawRect(brush, size = Size(ShimmerTravelPx, size.height)) }
+        }
     }
 }
 
