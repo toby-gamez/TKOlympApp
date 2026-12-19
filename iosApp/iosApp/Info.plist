@@ -11,6 +11,11 @@
 	<key>TENANT_ID</key>
 	<string>1</string>
 
+	<!-- Export compliance: only standard HTTPS/TLS from the OS, which is exempt. Without this key every upload
+	     waits on the encryption question in App Store Connect. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+
 	<!-- Home-screen widget taps open tkolymp://open?route=… -->
 	<key>CFBundleURLTypes</key>
 	<array>

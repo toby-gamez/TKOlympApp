@@ -1,7 +1,15 @@
+// Apple Developer Team ID (10 characters, developer.apple.com → Membership details). Both targets sign with it
+// (DEVELOPMENT_TEAM = ${TEAM_ID} in the project); archiving for the App Store needs it set.
 TEAM_ID=
 
 PRODUCT_NAME=TK Olymp
-PRODUCT_BUNDLE_IDENTIFIER=com.tkolymp.tkolympapp.TKOlympApp$(TEAM_ID)
+// Not derived from TEAM_ID: the App Store bundle id must stay the same whoever signs.
+PRODUCT_BUNDLE_IDENTIFIER=com.tkolymp.tkolympapp.TKOlympApp
 
 CURRENT_PROJECT_VERSION=31
 MARKETING_VERSION=3.1
+
+// Don't offer the iPhone/iPad app on Apple silicon Macs or Apple Vision Pro: untested there (widgets, Live
+// Activities, camera, native overlays).
+SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD=NO
+SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD=NO
