@@ -30,6 +30,14 @@ fun App() {
         ) { _ -> WidgetSync.refresh() }
     }
 
+    // One-time system setup of the native glass controls, paid while the first screen is idle instead of on the
+    // first tab switch (see prewarmNativeControls).
+    LaunchedEffect(Unit) {
+        while (!ServiceLocator.isInitialized) kotlinx.coroutines.delay(100)
+        kotlinx.coroutines.delay(2_000)
+        com.tkolymp.tkolympapp.platform.prewarmNativeControls()
+    }
+
     // App-icon quick actions carry titles in the app language: re-publish when it changes.
     LaunchedEffect(Unit) {
         AppStrings.languageFlow.collect { AppShortcuts.publish() }

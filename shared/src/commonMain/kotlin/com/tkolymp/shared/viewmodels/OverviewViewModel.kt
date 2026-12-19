@@ -50,6 +50,7 @@ import com.tkolymp.shared.competitivedata.FederationEventSummary
 import com.tkolymp.shared.competitivedata.ICompetitiveDataService
 import androidx.compose.runtime.Immutable
 import com.tkolymp.shared.utils.systemTimeZone
+import com.tkolymp.shared.utils.formatHtmlContent
 import com.tkolymp.shared.utils.safeLong
 
 @Immutable
@@ -68,6 +69,8 @@ data class BirthdayEntry(
 data class OverviewState(
     val upcomingEvents: List<EventInstance> = emptyList(),
     val recentAnnouncements: List<Announcement> = emptyList(),
+    /** Plain-text body of each recent announcement by id, for the preview tiles; built off the main thread. */
+    val announcementPreviews: Map<String, String> = emptyMap(),
     // trainings derived state (for the selected day)
     val trainingLessonsByTrainer: Map<String, List<EventInstance>> = emptyMap(),
     val trainingOtherEvents: List<EventInstance> = emptyList(),
@@ -495,14 +498,22 @@ class OverviewViewModel(
             val birthdaysByDay = try {
                 val relevantDates = (listOfNotNull(selectedKey) + campsMapByDay.keys).distinct()
                 if (relevantDates.isEmpty()) emptyMap() else {
-                    val people = withContext(Dispatchers.Default) { peopleService.fetchPeople() }
-                    groupBirthdaysByDate(people, relevantDates)
+                    withContext(Dispatchers.Default) { groupBirthdaysByDate(peopleService.fetchPeople(), relevantDates) }
                 }
             } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyMap() }
+
+            // Stripping HTML from every body took most of the first frame each time Overview reappeared, when the
+            // screen did it during composition. Reuse the last result while the announcements haven't changed.
+            val previews = if (announcements == _state.value.recentAnnouncements && _state.value.announcementPreviews.isNotEmpty()) {
+                _state.value.announcementPreviews
+            } else withContext(Dispatchers.Default) {
+                announcements.associate { a -> a.id to formatHtmlContent(a.body ?: "").trimEnd() }
+            }
 
             _state.value = _state.value.copy(
                 upcomingEvents = events,
                 recentAnnouncements = announcements,
+                announcementPreviews = previews,
                 trainingLessonsByTrainer = lessonsByTrainer,
                 trainingOtherEvents = otherEvents,
                 trainingSelectedDate = selectedKey,

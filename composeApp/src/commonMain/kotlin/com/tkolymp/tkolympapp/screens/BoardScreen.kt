@@ -209,14 +209,15 @@ fun BoardScreen(bottomPadding: Dp = 0.dp, onOpenNotice: (Long) -> Unit = {}, onC
                     LaunchedEffect(tab) { listVisible = false }
                     val announcements = if (tab == 1) state.permanentAnnouncements else state.currentAnnouncements
                     LaunchedEffect(tab, announcements.isNotEmpty()) { if (announcements.isNotEmpty()) listVisible = true }
-                    val filtered = remember(announcements, searchQuery) {
+                    val previews = state.bodyPreviews
+                    val filtered = remember(announcements, searchQuery, previews) {
                         val q = searchQuery.trim()
                         if (q.isBlank()) announcements
                         else {
                             val nq = normalizeForSearch(q)
                             announcements.filter { a ->
                                 val titleOk = a.title?.let { normalizeForSearch(it).contains(nq) } == true
-                                val bodyOk = try { normalizeForSearch(formatHtmlContent(a.body ?: "")).contains(nq) } catch (_: Exception) { false }
+                                val bodyOk = try { normalizeForSearch(previews[a.id] ?: formatHtmlContent(a.body ?: "")).contains(nq) } catch (_: Exception) { false }
                                 titleOk || bodyOk
                             }
                         }
@@ -254,7 +255,7 @@ fun BoardScreen(bottomPadding: Dp = 0.dp, onOpenNotice: (Long) -> Unit = {}, onC
                                         authorImageUrl = a.author?.imageUrl,
                                         meta = listOfNotNull(authorName.takeIf { it.isNotBlank() }, ago).joinToString(" · "),
                                         title = a.title ?: strings.dialogs.noName,
-                                        body = remember(a.id, a.body) { formatHtmlContent(a.body ?: "") },
+                                        body = previews[a.id] ?: remember(a.id, a.body) { formatHtmlContent(a.body ?: "") },
                                         onClick = { a.id.toLongOrNull()?.let { nid -> onOpenNotice(nid) } },
                                         featured = i == 0,
                                         badge = strings.announcements.newBadge.takeIf { i == 0 && age != null && age <= 3 }

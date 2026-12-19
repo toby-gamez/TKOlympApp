@@ -11,6 +11,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import com.tkolymp.shared.utils.formatHtmlContent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -25,6 +29,8 @@ data class BoardState(
     val selectedTab: Int = 0,
     val currentAnnouncements: List<Announcement> = emptyList(),
     val permanentAnnouncements: List<Announcement> = emptyList(),
+    /** Plain-text body of every loaded announcement by id, for the cards and search; built off the main thread. */
+    val bodyPreviews: Map<String, String> = emptyMap(),
     val isOffline: Boolean = false,
     val hasUnread: Boolean = false,
     override val isLoading: Boolean = false,
@@ -41,6 +47,32 @@ class BoardViewModel : ViewModel() {
 
     init {
         checkUnreadBadge()
+        derivePreviews()
+    }
+
+    /**
+     * Keeps [BoardState.bodyPreviews] in step with both lists. Stripping the HTML of every body used to happen
+     * in the cards' composition and again for every search keystroke, all on the main thread.
+     */
+    // Source body and its plain text by id; only touched by the one collector below, never concurrently.
+    private val previewCache = mutableMapOf<String, Pair<String, String>>()
+
+    private fun derivePreviews() {
+        viewModelScope.launch {
+            _state
+                .map { it.currentAnnouncements to it.permanentAnnouncements }
+                .distinctUntilChanged()
+                .collectLatest { (current, permanent) ->
+                    val previews = withContext(Dispatchers.Default) {
+                        (current + permanent).associate { a ->
+                            val body = a.body ?: ""
+                            val cached = previewCache[a.id]?.takeIf { it.first == body }?.second
+                            a.id to (cached ?: formatHtmlContent(body).also { previewCache[a.id] = body to it })
+                        }
+                    }
+                    _state.value = _state.value.copy(bodyPreviews = previews)
+                }
+        }
     }
 
     private fun checkUnreadBadge() {

@@ -99,7 +99,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.shared.tutorial.TutorialManager
 import com.tkolymp.shared.utils.formatFullCalendarDate
-import com.tkolymp.shared.utils.formatHtmlContent
 import com.tkolymp.shared.utils.parseToLocal
 import com.tkolymp.shared.utils.translateEventType
 import com.tkolymp.shared.utils.durationMinutes
@@ -375,9 +374,7 @@ fun OverviewScreen(
                 actionLabel = if (announcements.isEmpty()) AppStrings.current.overview.browseOthers else AppStrings.current.overview.more,
                 onAction = onOpenBoard
             )
-            val plainBodies = remember(announcements) {
-                announcements.associate { a -> a.id to formatHtmlContent(a.body ?: "").trimEnd() }
-            }
+            val plainBodies = state.announcementPreviews
             Column {
                 SkeletonCrossfade(announcements.isEmpty() && state.isLoading) { showSkeleton ->
                 if (announcements.isEmpty()) {
