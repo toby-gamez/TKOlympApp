@@ -16,12 +16,14 @@ data class SettingsState(
     val preferTimeline: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val errorReportingEnabled: Boolean = true,
+    val analyticsEnabled: Boolean = false,
     val isLoading: Boolean = false,
 )
 
 class SettingsViewModel(
     private val storage: com.tkolymp.shared.storage.ICalendarPreferenceStorage = ServiceLocator.calendarPreferenceStorage,
     private val onboardingStorage: com.tkolymp.shared.storage.OnboardingStorage = ServiceLocator.onboardingStorage,
+    private val legalConsent: com.tkolymp.shared.legal.LegalConsentService = ServiceLocator.legalConsentService,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SettingsState())
@@ -37,7 +39,8 @@ class SettingsViewModel(
             else -> ThemeMode.SYSTEM
         }
         val errorReporting = try { onboardingStorage.isErrorReportingEnabled() } catch (e: CancellationException) { throw e } catch (_: Exception) { true }
-        _state.update { it.copy(preferTimeline = preferTimeline, themeMode = theme, errorReportingEnabled = errorReporting, isLoading = false) }
+        val analytics = try { legalConsent.isAnalyticsEnabled() } catch (e: CancellationException) { throw e } catch (_: Exception) { false }
+        _state.update { it.copy(preferTimeline = preferTimeline, themeMode = theme, errorReportingEnabled = errorReporting, analyticsEnabled = analytics, isLoading = false) }
     }
 
     /**
@@ -50,6 +53,12 @@ class SettingsViewModel(
         ErrorReporter.setEnabled(enabled)
         ErrorReporter.setDeviceInfoConsented(enabled)
         _state.update { it.copy(errorReportingEnabled = enabled) }
+    }
+
+    /** Gives or withdraws the usage-statistics (Firebase Analytics) consent; withdrawing is as easy as giving it (GDPR art. 7(3)). */
+    suspend fun setAnalyticsEnabled(enabled: Boolean) {
+        legalConsent.setAnalyticsEnabled(enabled)
+        _state.update { it.copy(analyticsEnabled = enabled) }
     }
 
     suspend fun setPreferTimeline(value: Boolean) {

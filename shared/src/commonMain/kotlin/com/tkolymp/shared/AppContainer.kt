@@ -66,6 +66,7 @@ class AppContainer(
     val campScheduleReminderService: CampScheduleReminderService,
     val feedbackService: IFeedbackService,
     val changelogService: IChangelogService,
+    val legalConsentService: com.tkolymp.shared.legal.LegalConsentService,
     val managementService: IManagementService,
     val paymentQrImageService: com.tkolymp.shared.payments.IPaymentQrImageService,
     val trainerAttendanceService: com.tkolymp.shared.attendance.ITrainerAttendanceService =

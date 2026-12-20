@@ -1,9 +1,11 @@
 package com.tkolymp.shared.storage
 
+import com.tkolymp.shared.legal.LegalConsentStore
+import com.tkolymp.shared.legal.LegalVersions
 import platform.Foundation.NSUserDefaults
 import com.tkolymp.shared.models.UserRole
 
-actual class OnboardingStorage actual constructor(platformContext: Any) {
+actual class OnboardingStorage actual constructor(platformContext: Any) : LegalConsentStore {
     private val defaults = NSUserDefaults.standardUserDefaults
 
     actual suspend fun hasSeenOnboarding(): Boolean =
@@ -49,6 +51,35 @@ actual class OnboardingStorage actual constructor(platformContext: Any) {
 
     actual suspend fun setErrorReportingEnabled(enabled: Boolean) {
         defaults.setBool(enabled, "error_reporting_enabled")
+        defaults.synchronize()
+    }
+
+    override suspend fun getAcceptedLegalVersions(): LegalVersions? {
+        val privacy = defaults.stringForKey("accepted_privacy_policy_version") ?: return null
+        val terms = defaults.stringForKey("accepted_terms_of_use_version") ?: return null
+        return LegalVersions(privacy, terms)
+    }
+
+    override suspend fun setAcceptedLegalVersions(versions: LegalVersions) {
+        defaults.setObject(versions.privacyPolicy, "accepted_privacy_policy_version")
+        defaults.setObject(versions.termsOfUse, "accepted_terms_of_use_version")
+        defaults.synchronize()
+    }
+
+    // Key read by iOSApp.swift (AnalyticsConsent), which follows UserDefaults changes to switch Firebase Analytics.
+    override suspend fun hasAcceptedAnalyticsConsent(): Boolean =
+        defaults.boolForKey("analytics_consent_accepted")
+
+    override suspend fun setAnalyticsConsentAccepted(accepted: Boolean) {
+        defaults.setBool(accepted, "analytics_consent_accepted")
+        defaults.synchronize()
+    }
+
+    override suspend fun isAnalyticsConsentWithdrawn(): Boolean =
+        defaults.boolForKey("analytics_consent_withdrawn")
+
+    override suspend fun setAnalyticsConsentWithdrawn(withdrawn: Boolean) {
+        defaults.setBool(withdrawn, "analytics_consent_withdrawn")
         defaults.synchronize()
     }
 }

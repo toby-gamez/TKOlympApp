@@ -1,6 +1,7 @@
 package com.tkolymp.shared.storage
 
-expect class OnboardingStorage(platformContext: Any) {
+/** Also stores the accepted legal-document versions and the analytics consent ([com.tkolymp.shared.legal.LegalConsentStore]). */
+expect class OnboardingStorage(platformContext: Any) : com.tkolymp.shared.legal.LegalConsentStore {
     suspend fun hasSeenOnboarding(): Boolean
     suspend fun setOnboardingCompleted()
     suspend fun setUserRole(role: com.tkolymp.shared.models.UserRole)

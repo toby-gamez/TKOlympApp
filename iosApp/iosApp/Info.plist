@@ -16,6 +16,16 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 
+	<!-- Firebase Analytics stays off until the privacy consent is stored (iOSApp.swift AnalyticsConsent, same rule as
+	     Android). Not FIREBASE_ANALYTICS_COLLECTION_DEACTIVATED: that one can never be switched back on at runtime.
+	     No advertising ID and no ad personalisation signals. -->
+	<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED</key>
+	<false/>
+	<key>GOOGLE_ANALYTICS_ADID_COLLECTION_ENABLED</key>
+	<false/>
+	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
+	<false/>
+
 	<!-- Home-screen widget taps open tkolymp://open?route=… -->
 	<key>CFBundleURLTypes</key>
 	<array>

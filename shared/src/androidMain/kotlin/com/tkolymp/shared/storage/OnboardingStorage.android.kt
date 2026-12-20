@@ -1,9 +1,11 @@
 package com.tkolymp.shared.storage
 
 import android.content.Context
+import com.tkolymp.shared.legal.LegalConsentStore
+import com.tkolymp.shared.legal.LegalVersions
 import com.tkolymp.shared.models.UserRole
 
-actual class OnboardingStorage actual constructor(platformContext: Any) {
+actual class OnboardingStorage actual constructor(platformContext: Any) : LegalConsentStore {
     private val prefs = (platformContext as Context)
         .getSharedPreferences("tkolymp_prefs", Context.MODE_PRIVATE)
 
@@ -46,5 +48,33 @@ actual class OnboardingStorage actual constructor(platformContext: Any) {
 
     actual suspend fun setErrorReportingEnabled(enabled: Boolean) {
         prefs.edit().putBoolean("error_reporting_enabled", enabled).apply()
+    }
+
+    override suspend fun getAcceptedLegalVersions(): LegalVersions? {
+        val privacy = prefs.getString("accepted_privacy_policy_version", null) ?: return null
+        val terms = prefs.getString("accepted_terms_of_use_version", null) ?: return null
+        return LegalVersions(privacy, terms)
+    }
+
+    override suspend fun setAcceptedLegalVersions(versions: LegalVersions) {
+        prefs.edit()
+            .putString("accepted_privacy_policy_version", versions.privacyPolicy)
+            .putString("accepted_terms_of_use_version", versions.termsOfUse)
+            .apply()
+    }
+
+    // Key read by MainActivity (ANALYTICS_CONSENT_KEY), which listens for changes to switch Firebase Analytics.
+    override suspend fun hasAcceptedAnalyticsConsent(): Boolean =
+        prefs.getBoolean("analytics_consent_accepted", false)
+
+    override suspend fun setAnalyticsConsentAccepted(accepted: Boolean) {
+        prefs.edit().putBoolean("analytics_consent_accepted", accepted).apply()
+    }
+
+    override suspend fun isAnalyticsConsentWithdrawn(): Boolean =
+        prefs.getBoolean("analytics_consent_withdrawn", false)
+
+    override suspend fun setAnalyticsConsentWithdrawn(withdrawn: Boolean) {
+        prefs.edit().putBoolean("analytics_consent_withdrawn", withdrawn).apply()
     }
 }

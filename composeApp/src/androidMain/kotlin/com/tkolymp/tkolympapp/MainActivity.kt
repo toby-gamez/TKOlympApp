@@ -34,8 +34,9 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 
 @SuppressLint("InvalidFragmentVersionForActivityResult")
-// Key written by OnboardingStorage.setPrivacyConsentAccepted() in the "tkolymp_prefs" file.
-private const val PRIVACY_CONSENT_KEY = "privacy_consent_accepted"
+// Key written by OnboardingStorage.setAnalyticsConsentAccepted() in the "tkolymp_prefs" file: set when the consent
+// screen or the legal-update dialog (both disclose the analytics) is accepted, not by the older privacy consent.
+private const val ANALYTICS_CONSENT_KEY = "analytics_consent_accepted"
 
 private val DEEP_LINK_ROUTE_PATTERN = Regex("^[a-z][A-Za-z0-9_-]{0,40}(/[A-Za-z0-9_-]{1,40}){0,3}(\\?[A-Za-z0-9_=&-]{1,80})?$")
 
@@ -44,15 +45,25 @@ class MainActivity : ComponentActivity() {
         // permission result handled; we don't strictly need to do anything here
     }
 
-    // Analytics collection is off in the manifest; it is switched on only after the privacy consent is stored.
+    // Analytics collection is off in the manifest; it is switched on only after the analytics consent is stored.
     private val consentPrefs by lazy { getSharedPreferences("tkolymp_prefs", Context.MODE_PRIVATE) }
     private val consentListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == PRIVACY_CONSENT_KEY) syncAnalyticsConsent()
+        if (key == ANALYTICS_CONSENT_KEY) syncAnalyticsConsent()
     }
 
+    private var analyticsApplied: Boolean? = null
+
     private fun syncAnalyticsConsent() {
-        val accepted = consentPrefs.getBoolean(PRIVACY_CONSENT_KEY, false)
-        try { FirebaseAnalytics.getInstance(this).setAnalyticsCollectionEnabled(accepted) } catch (_: Exception) {}
+        val accepted = consentPrefs.getBoolean(ANALYTICS_CONSENT_KEY, false)
+        if (accepted == analyticsApplied) return
+        val wasCollecting = analyticsApplied == true
+        analyticsApplied = accepted
+        try {
+            val analytics = FirebaseAnalytics.getInstance(this)
+            analytics.setAnalyticsCollectionEnabled(accepted)
+            // Withdrawn in Settings: also drop the app instance id and the data not yet uploaded.
+            if (wasCollecting && !accepted) analytics.resetAnalyticsData()
+        } catch (_: Exception) {}
     }
 
     override fun onDestroy() {

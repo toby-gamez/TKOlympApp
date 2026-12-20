@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LightMode
@@ -239,11 +240,13 @@ fun SettingsScreen(
                 }
             }
 
-            // Privacy: the error-report choice from the privacy screen must stay changeable (GDPR art. 7(3)/21)
+            // Privacy: the error-report and usage-statistics choices must stay changeable (GDPR art. 7(3)/21)
             StaggeredItem(index = 6, visible = itemsVisible, baseDelayMs = 50) {
                 PrivacySettingsSection(
                     errorReportingEnabled = state.errorReportingEnabled,
                     onErrorReportingChange = { enabled -> scope.launch { viewModel.setErrorReportingEnabled(enabled) } },
+                    analyticsEnabled = state.analyticsEnabled,
+                    onAnalyticsChange = { enabled -> scope.launch { viewModel.setAnalyticsEnabled(enabled) } },
                     onOpenPrivacyPolicy = onOpenPrivacyPolicy,
                     onOpenTerms = onOpenTerms,
                 )
@@ -353,6 +356,8 @@ private fun offlineStageName(s: SettingsStrings, stage: String): String = when (
 private fun PrivacySettingsSection(
     errorReportingEnabled: Boolean,
     onErrorReportingChange: (Boolean) -> Unit,
+    analyticsEnabled: Boolean,
+    onAnalyticsChange: (Boolean) -> Unit,
     onOpenPrivacyPolicy: () -> Unit,
     onOpenTerms: () -> Unit,
     modifier: Modifier = Modifier,
@@ -362,7 +367,7 @@ private fun PrivacySettingsSection(
     GroupedSection(
         modifier = modifier,
         header = p.settingsSection,
-        footer = p.errorReportingSettingsDescription,
+        footer = p.errorReportingSettingsDescription + "\n\n" + p.analyticsSettingsDescription,
     ) {
         item {
             GroupedSwitchRow(
@@ -370,6 +375,14 @@ private fun PrivacySettingsSection(
                 checked = errorReportingEnabled,
                 onCheckedChange = onErrorReportingChange,
                 icon = Icons.Filled.BugReport,
+            )
+        }
+        item {
+            GroupedSwitchRow(
+                title = p.analyticsLabel,
+                checked = analyticsEnabled,
+                onCheckedChange = onAnalyticsChange,
+                icon = Icons.Filled.BarChart,
             )
         }
         item { GroupedRow(title = p.privacyPolicyRow, icon = Icons.Filled.PrivacyTip, onClick = onOpenPrivacyPolicy) }
@@ -381,7 +394,7 @@ private fun PrivacySettingsSection(
 @Composable
 private fun PrivacySettingsSectionPreviewLight() {
     AppTheme(darkTheme = false) {
-        PrivacySettingsSection(errorReportingEnabled = true, onErrorReportingChange = {}, onOpenPrivacyPolicy = {}, onOpenTerms = {})
+        PrivacySettingsSection(errorReportingEnabled = true, onErrorReportingChange = {}, analyticsEnabled = true, onAnalyticsChange = {}, onOpenPrivacyPolicy = {}, onOpenTerms = {})
     }
 }
 
@@ -389,6 +402,6 @@ private fun PrivacySettingsSectionPreviewLight() {
 @Composable
 private fun PrivacySettingsSectionPreviewDark() {
     AppTheme(darkTheme = true) {
-        PrivacySettingsSection(errorReportingEnabled = false, onErrorReportingChange = {}, onOpenPrivacyPolicy = {}, onOpenTerms = {})
+        PrivacySettingsSection(errorReportingEnabled = false, onErrorReportingChange = {}, analyticsEnabled = false, onAnalyticsChange = {}, onOpenPrivacyPolicy = {}, onOpenTerms = {})
     }
 }

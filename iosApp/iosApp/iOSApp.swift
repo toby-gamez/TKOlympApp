@@ -1,6 +1,8 @@
 import SwiftUI
 import WidgetKit
 import ComposeApp
+import FirebaseCore
+import FirebaseAnalytics
 
 @main
 struct iOSApp: App {
@@ -49,6 +51,14 @@ struct iOSApp: App {
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(
         _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        AnalyticsConsent.start()
+        return true
+    }
+
+    func application(
+        _ application: UIApplication,
         configurationForConnecting connectingSceneSession: UISceneSession,
         options: UIScene.ConnectionOptions
     ) -> UISceneConfiguration {
@@ -71,5 +81,37 @@ final class QuickActionSceneDelegate: NSObject, UIWindowSceneDelegate {
         completionHandler: @escaping (Bool) -> Void
     ) {
         completionHandler(DeepLinks.shared.open(route: shortcutItem.type))
+    }
+}
+
+// MARK: - Firebase Analytics
+
+/// Firebase Analytics, the iOS counterpart of Android's MainActivity.syncAnalyticsConsent. Collection is off
+/// in Info.plist (FIREBASE_ANALYTICS_COLLECTION_ENABLED = false) and is switched on only once the analytics
+/// consent is stored: OnboardingStorage.ios.kt writes "analytics_consent_accepted" to the standard UserDefaults
+/// when the consent screen or the legal-update dialog (both disclose the analytics) is accepted. No advertising ID, no ad personalisation, no Crashlytics: crashes go through ErrorReporter.
+enum AnalyticsConsent {
+    private static let consentKey = "analytics_consent_accepted"
+    private static var applied: Bool?
+    private static var observer: NSObjectProtocol?
+
+    static func start() {
+        // Without GoogleService-Info.plist FirebaseApp.configure() throws, so skip Firebase altogether.
+        guard Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil else { return }
+        FirebaseApp.configure()
+        sync()
+        observer = NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification, object: nil, queue: .main
+        ) { _ in sync() }
+    }
+
+    private static func sync() {
+        let accepted = UserDefaults.standard.bool(forKey: consentKey)
+        guard accepted != applied else { return }
+        let wasCollecting = applied == true
+        applied = accepted
+        Analytics.setAnalyticsCollectionEnabled(accepted)
+        // Withdrawn in Settings: also drop the app instance id and the data not yet uploaded.
+        if wasCollecting && !accepted { Analytics.resetAnalyticsData() }
     }
 }

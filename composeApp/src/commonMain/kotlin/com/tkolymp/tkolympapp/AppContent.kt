@@ -106,6 +106,7 @@ import com.tkolymp.tkolympapp.screens.PersonScreen
 import com.tkolymp.tkolympapp.screens.PersonalEventEditScreen
 import com.tkolymp.tkolympapp.screens.PersonalEventsScreen
 import com.tkolymp.tkolympapp.screens.PrivacyConsentScreen
+import com.tkolymp.tkolympapp.components.LegalUpdateDialog
 import com.tkolymp.tkolympapp.screens.ChangePasswordScreen
 import com.tkolymp.tkolympapp.screens.ProfileEditScreen
 import com.tkolymp.tkolympapp.screens.ProfileScreen
@@ -129,6 +130,16 @@ import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 
 /** Downloads everything for offline use in the background; does nothing while offline. */
+/** Privacy policy ("privacy") or terms ("terms") page in the app's language. */
+private fun legalDocUrl(page: String): String {
+    val langCode = when (AppStrings.currentLanguage) {
+        AppLanguage.UA -> "uk"
+        AppLanguage.BRAINROT -> "en"
+        else -> AppStrings.currentLanguage.code
+    }
+    return "${com.tkolymp.shared.legal.LEGAL_DOCS_BASE_URL}/$page/?lang=$langCode"
+}
+
 private fun startOfflineSync() {
     try {
         if (ServiceLocator.networkMonitor.isConnected()) {
@@ -204,6 +215,29 @@ fun AppContent(
         // on every language change, which must not re-send the user to the deep-linked screen.
         var pendingInitialRoute by remember { mutableStateOf(initialRoute) }
 
+        // consentGiven is set only after ServiceLocator is initialised, so the service is safe to touch here.
+        if (consentGiven == true) {
+            val legalScope = rememberCoroutineScope()
+            val legalUriHandler = LocalUriHandler.current
+            val legalChanges by ServiceLocator.legalConsentService.pending.collectAsStateWithLifecycle()
+            legalChanges?.let { changes ->
+                // Opened only once known, so the analytics paragraph doesn't pop in after the dialog appears.
+                var showAnalyticsNotice by remember { mutableStateOf<Boolean?>(null) }
+                LaunchedEffect(changes) {
+                    showAnalyticsNotice = try { ServiceLocator.legalConsentService.needsAnalyticsNotice() } catch (e: CancellationException) { throw e } catch (_: Exception) { true }
+                }
+                val notice = showAnalyticsNotice ?: return@let
+                LegalUpdateDialog(
+                    changes = changes,
+                    showAnalyticsNotice = notice,
+                    onReadPolicy = { legalUriHandler.openUri(legalDocUrl("privacy")) },
+                    onReadTerms = { legalUriHandler.openUri(legalDocUrl("terms")) },
+                    onAgree = { legalScope.launch { try { ServiceLocator.legalConsentService.accept() } catch (_: Exception) {} } },
+                    onLater = { ServiceLocator.legalConsentService.dismiss() },
+                )
+            }
+        }
+
         LaunchedEffect(Unit) {
             try {
                 platformInit()
@@ -245,6 +279,11 @@ fun AppContent(
                 val reportingEnabled = consentGiven == true && (try { ServiceLocator.onboardingStorage.isErrorReportingEnabled() } catch (_: Exception) { true })
                 ErrorReporter.setDeviceInfoConsented(reportingEnabled)
                 ErrorReporter.setEnabled(reportingEnabled)
+                // Fetch version.txt; a user who consented to an older privacy policy / terms gets LegalUpdateDialog.
+                val alreadyConsented = consentGiven == true
+                kotlinx.coroutines.CoroutineScope(Dispatchers.Default).launch {
+                    try { ServiceLocator.legalConsentService.check(alreadyConsented) } catch (e: CancellationException) { throw e } catch (_: Exception) {}
+                }
                 // A logged-in user never sees onboarding (on iOS the login outlives a reinstall, the "seen" flag doesn't),
                 // so it must not count as showing either: the bottom bar is hidden while it does.
                 showOnboarding = !seen && !has
@@ -466,6 +505,8 @@ fun AppContent(
                                         scope.launch {
                                             try { ServiceLocator.onboardingStorage.setErrorReportingEnabled(errorReportingEnabled) } catch (_: Exception) {}
                                             try { ServiceLocator.onboardingStorage.setPrivacyConsentAccepted() } catch (_: Exception) {}
+                                            // Records the document versions and the analytics consent the screen's text covers.
+                                            try { ServiceLocator.legalConsentService.recordConsent() } catch (_: Exception) {}
                                             ErrorReporter.setDeviceInfoConsented(errorReportingEnabled)
                                             ErrorReporter.setEnabled(errorReportingEnabled)
                                             consentGiven = true

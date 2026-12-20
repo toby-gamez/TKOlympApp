@@ -112,6 +112,9 @@ suspend fun initNetworking(context: Context, baseUrl: String, tenantId: String =
     val campScheduleReminderSvc = CampScheduleReminderService(offlineDataStorage, notificationScheduler, campScheduleSvc, notificationStorage)
     val feedbackSvc = FeedbackService(client, FEEDBACK_BASE_URL, platformLabel = "TKOlympApp Android")
     val changelogSvc = ChangelogService(client)
+    val onboardingStorage = OnboardingStorage(context)
+    // version.txt lives on GitHub Pages, not the pinned club host; the client refuses redirects either way.
+    val legalConsentSvc = com.tkolymp.shared.legal.LegalConsentService(onboardingStorage, { com.tkolymp.shared.legal.fetchLegalVersions(client) })
 
     val container = AppContainer(
         tokenStorage = storage,
@@ -128,7 +131,7 @@ suspend fun initNetworking(context: Context, baseUrl: String, tenantId: String =
         notificationStorage = notificationStorage,
         notificationScheduler = notificationScheduler,
         notificationService = notificationSvc,
-        onboardingStorage = OnboardingStorage(context),
+        onboardingStorage = onboardingStorage,
         languageStorage = com.tkolymp.shared.storage.LanguageStorage(context),
         calendarPreferenceStorage = CalendarPreferenceStorage(context),
         systemCalendarService = SystemCalendarService(context),
@@ -143,6 +146,7 @@ suspend fun initNetworking(context: Context, baseUrl: String, tenantId: String =
         campScheduleReminderService = campScheduleReminderSvc,
         feedbackService = feedbackSvc,
         changelogService = changelogSvc,
+        legalConsentService = legalConsentSvc,
         managementService = com.tkolymp.shared.management.ManagementService(gql, cache),
         paymentQrImageService = com.tkolymp.shared.payments.PaymentQrImageService(client, cache, tokenProvider = { storage.getToken() }),
     )

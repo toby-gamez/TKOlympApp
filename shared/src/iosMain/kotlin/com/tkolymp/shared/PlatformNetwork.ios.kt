@@ -131,6 +131,9 @@ suspend fun initNetworking(baseUrl: String, tenantId: String = "1") {
     val campScheduleReminderSvc = CampScheduleReminderService(offlineDataStorage, notificationScheduler, campScheduleSvc, notificationStorage)
     val feedbackSvc = FeedbackService(client, FEEDBACK_BASE_URL, platformLabel = "TKOlympApp ${com.tkolymp.shared.device.DeviceInfo.platformName}")
     val changelogSvc = ChangelogService(client)
+    val onboardingStorage = OnboardingStorage("")
+    // version.txt lives on GitHub Pages, not the pinned club host; the client refuses redirects either way.
+    val legalConsentSvc = com.tkolymp.shared.legal.LegalConsentService(onboardingStorage, { com.tkolymp.shared.legal.fetchLegalVersions(client) })
     // iOS builds ship through the App Store on their own version track, so compare against it.
     NSBundle.mainBundle.bundleIdentifier?.let { bundleId ->
         val region = NSLocale.currentLocale.countryCode?.lowercase()
@@ -156,7 +159,7 @@ suspend fun initNetworking(baseUrl: String, tenantId: String = "1") {
         notificationStorage = notificationStorage,
         notificationScheduler = notificationScheduler,
         notificationService = notificationSvc,
-        onboardingStorage = OnboardingStorage(""),
+        onboardingStorage = onboardingStorage,
         languageStorage = LanguageStorage(""),
         calendarPreferenceStorage = CalendarPreferenceStorage(""),
         systemCalendarService = SystemCalendarService(""),
@@ -171,6 +174,7 @@ suspend fun initNetworking(baseUrl: String, tenantId: String = "1") {
         campScheduleReminderService = campScheduleReminderSvc,
         feedbackService = feedbackSvc,
         changelogService = changelogSvc,
+        legalConsentService = legalConsentSvc,
         managementService = com.tkolymp.shared.management.ManagementService(gql, cache),
         paymentQrImageService = com.tkolymp.shared.payments.PaymentQrImageService(client, cache, tokenProvider = { storage.getToken() }),
     )

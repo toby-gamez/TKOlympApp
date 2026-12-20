@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F1A2B3C4D5E6F70812345601 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = F1A2B3C4D5E6F70812345603 /* FirebaseAnalytics */; };
 		A1B2C3D4E5F6071829304A0C /* TKOlympWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829304A01 /* TKOlympWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -57,11 +58,6 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		A1B2C3D4E5F6071829304A10 /* Shared */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Shared;
-			sourceTree = "<group>";
-		};
 		70DCB34F0E96D63F3EDA9467 /* Configuration */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Configuration;
@@ -83,6 +79,11 @@
 			path = TKOlympWidgets;
 			sourceTree = "<group>";
 		};
+		A1B2C3D4E5F6071829304A10 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -90,6 +91,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F1A2B3C4D5E6F70812345601 /* FirebaseAnalytics in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -147,6 +149,7 @@
 			);
 			name = iosApp;
 			packageProductDependencies = (
+				F1A2B3C4D5E6F70812345603 /* FirebaseAnalytics */,
 			);
 			productName = iosApp;
 			productReference = 58F428968770ACA12DAEB152 /* TK Olymp.app */;
@@ -208,6 +211,9 @@
 			);
 			mainGroup = 5361C7AA99FF28BD82EB6147;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				F1A2B3C4D5E6F70812345602 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = D8F69465F658990C4CE09F10 /* Products */;
 			projectDirPath = "";
@@ -553,6 +559,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		F1A2B3C4D5E6F70812345602 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.3.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		F1A2B3C4D5E6F70812345603 /* FirebaseAnalytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F1A2B3C4D5E6F70812345602 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAnalytics;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 2C543B5817AD28F086E4BFD5 /* Project object */;
 }
