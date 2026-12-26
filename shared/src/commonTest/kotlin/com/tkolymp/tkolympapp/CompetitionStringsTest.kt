@@ -20,4 +20,11 @@ class CompetitionStringsTest {
         assertEquals("Děti II", strings.term("juvenile ii"))
         assertEquals("Dospělí", strings.term("ADULT"))
     }
+
+    @Test
+    fun term_keepsRomanNumeralsUppercase() {
+        assertEquals("Senior IIIb", strings.term("Senior_IIIb"))
+        assertEquals("Senior Ia", strings.term("Senior_Ia"))
+        assertEquals("Master class II", strings.term("Master_Class_II"))
+    }
 }

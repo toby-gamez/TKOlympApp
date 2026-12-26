@@ -854,6 +854,7 @@ val StringsSl = Strings(
         jury = "Žirija",
         officials = "Funkcionarji",
         ageGroupLabel = "Starostna skupina",
+        ageGroupNextYearLabel = "Starostna skupina prihodnje leto",
         foreignFinalsLabel = "tuji finali",
         asOf = "na dan",
         showAll = "Pokaži vse ({n})",

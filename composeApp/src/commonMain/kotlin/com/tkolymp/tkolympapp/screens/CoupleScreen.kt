@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.shared.people.CouplePartner
+import com.tkolymp.shared.people.upcomingAgeGroup
 import com.tkolymp.shared.utils.formatShortDate
 import com.tkolymp.shared.utils.parseToLocal
 import com.tkolymp.shared.utils.withImageWidth
@@ -114,7 +115,12 @@ fun CoupleScreen(
                             womanName = couple.woman?.name,
                             manImageUrl = withImageWidth(couple.man?.imageUrl, 240),
                             womanImageUrl = withImageWidth(couple.woman?.imageUrl, 240),
-                            details = listOfNotNull(couple.ageGroup?.takeIf { it.isNotBlank() }?.let { strings.competition.term(it) }, period),
+                            details = listOfNotNull(
+                                couple.ageGroup?.takeIf { it.isNotBlank() }?.let { strings.competition.term(it) },
+                                upcomingAgeGroup(couple.ageGroup, couple.ageGroupNextYear)
+                                    ?.let { "${strings.competition.ageGroupNextYearLabel}: ${strings.competition.term(it)}" },
+                                period
+                            ),
                             meta = listOf(if (isActive) strings.profile.coupleActive else strings.profile.couplePast),
                             onManClick = onOpenPerson?.let { open -> couple.man?.id?.let { id -> { open(id) } } },
                             onWomanClick = onOpenPerson?.let { open -> couple.woman?.id?.let { id -> { open(id) } } }

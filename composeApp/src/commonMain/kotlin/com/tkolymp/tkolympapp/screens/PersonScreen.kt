@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.shared.people.PersonDetails
+import com.tkolymp.shared.people.upcomingAgeGroup
 import com.tkolymp.shared.utils.currentAge
 import com.tkolymp.shared.utils.formatFullCalendarDate
 import com.tkolymp.shared.utils.formatShortDate
@@ -202,6 +203,15 @@ fun PersonScreen(personId: String, onBack: () -> Unit = {}, onOpenCouple: (Strin
                         ProfileValueRow(AppStrings.current.profile.birthDate, "$bdText$ageText")
                         RowDivider()
                         ProfileValueRow(AppStrings.current.profile.gender, genderLabel)
+                        val competition = AppStrings.current.competition
+                        p.ageGroup?.takeIf { it.isNotBlank() }?.let {
+                            RowDivider()
+                            ProfileValueRow(competition.ageGroupLabel, competition.term(it))
+                        }
+                        upcomingAgeGroup(p.ageGroup, p.ageGroupNextYear)?.let {
+                            RowDivider()
+                            ProfileValueRow(competition.ageGroupNextYearLabel, competition.term(it))
+                        }
                         state.lastLessonAt?.let { iso ->
                             parseToLocal(iso)?.date?.let { d ->
                                 RowDivider()

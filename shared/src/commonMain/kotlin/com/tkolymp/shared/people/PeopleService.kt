@@ -129,7 +129,8 @@ data class CoupleDetail(
     val federations: List<CoupleFederation> = emptyList(),
     val progress: List<com.tkolymp.shared.competitions.CstsProgress> = emptyList(),
     val rankings: List<FederationRanking> = emptyList(),
-    val results: List<CoupleResult> = emptyList()
+    val results: List<CoupleResult> = emptyList(),
+    val ageGroupNextYear: String? = null
 )
 
 data class AddressDetails(
@@ -215,8 +216,14 @@ data class PersonDetails(
     val federationProfiles: List<FederationProfile> = emptyList(),
     val federationRankings: List<FederationRanking> = emptyList(),
     val federationCompetitions: List<FederationCompetitionEntry> = emptyList(),
-    val imageUrl: String? = null
+    val imageUrl: String? = null,
+    val ageGroup: String? = null,
+    val ageGroupNextYear: String? = null
 )
+
+/** Next year's age group, only when it is known and differs from the current one. */
+fun upcomingAgeGroup(current: String?, nextYear: String?): String? =
+    nextYear?.takeIf { it.isNotBlank() && !it.equals(current, ignoreCase = true) }
 
 data class ScoreboardEntry(
     val ranking: Int?,
@@ -393,7 +400,8 @@ class PeopleService(private val client: IGraphQlClient = ServiceLocator.graphQlC
             federations = federations,
             progress = progress,
             rankings = rankings,
-            results = results
+            results = results,
+            ageGroupNextYear = obj["ageGroupNextYear"]?.jsonPrimitive?.contentOrNull
         )
         try { cache.put(cacheKey, detail, ttl = 10.minutes) } catch (e: CancellationException) { throw e } catch (_: Exception) {}
         return detail
@@ -595,7 +603,9 @@ class PeopleService(private val client: IGraphQlClient = ServiceLocator.graphQlC
                 federationProfiles = fedProfiles,
                 federationRankings = fedRankings,
                 federationCompetitions = fedCompetitions,
-                imageUrl = personObj.fileUrl()
+                imageUrl = personObj.fileUrl(),
+                ageGroup = personObj?.get("ageGroup")?.jsonPrimitive?.contentOrNull,
+                ageGroupNextYear = personObj?.get("ageGroupNextYear")?.jsonPrimitive?.contentOrNull
             )
             try { cache.put(cacheKey, pd, ttl = 15.minutes) } catch (e: CancellationException) { throw e } catch (_: Exception) {}
             return pd

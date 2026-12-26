@@ -853,6 +853,7 @@ val StringsDe = Strings(
         jury = "Jury",
         officials = "Funktionäre",
         ageGroupLabel = "Altersklasse",
+        ageGroupNextYearLabel = "Altersklasse nächstes Jahr",
         foreignFinalsLabel = "ausländische Finals",
         asOf = "Stand",
         showAll = "Alle anzeigen ({n})",

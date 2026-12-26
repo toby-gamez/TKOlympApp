@@ -854,6 +854,7 @@ val StringsVi = Strings(
         jury = "Ban giám khảo",
         officials = "Ban tổ chức",
         ageGroupLabel = "Nhóm tuổi",
+        ageGroupNextYearLabel = "Nhóm tuổi năm sau",
         foreignFinalsLabel = "chung kết quốc tế",
         asOf = "tính đến",
         showAll = "Xem tất cả ({n})",

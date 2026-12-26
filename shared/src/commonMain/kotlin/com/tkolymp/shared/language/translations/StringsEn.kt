@@ -757,6 +757,7 @@ val StringsEn = Strings(
         jury = "Jury",
         officials = "Officials",
         ageGroupLabel = "Age group",
+        ageGroupNextYearLabel = "Age group next year",
         foreignFinalsLabel = "foreign finals",
         asOf = "as of",
         showAll = "Show all ({n})",

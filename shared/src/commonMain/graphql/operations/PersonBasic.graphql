@@ -3,6 +3,8 @@ query PersonBasic($id: BigInt!) {
         id
         image { url }
         birthDate
+        ageGroup
+        ageGroupNextYear
         cstsId
         email
         firstName

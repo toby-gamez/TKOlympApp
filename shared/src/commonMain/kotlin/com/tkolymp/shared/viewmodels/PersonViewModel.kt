@@ -139,7 +139,9 @@ class PersonViewModel(
                             facebookUrl = blankToNull(obj["facebookUrl"]?.jsonPrimitive?.contentOrNull),
                             websiteUrl = blankToNull(obj["websiteUrl"]?.jsonPrimitive?.contentOrNull),
                             note = blankToNull(obj["note"]?.jsonPrimitive?.contentOrNull),
-                            allCouplesList = allCouples
+                            allCouplesList = allCouples,
+                            ageGroup = blankToNull(obj["ageGroup"]?.jsonPrimitive?.contentOrNull),
+                            ageGroupNextYear = blankToNull(obj["ageGroupNextYear"]?.jsonPrimitive?.contentOrNull)
                         )
                     }.firstOrNull()
 

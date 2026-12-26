@@ -1,6 +1,6 @@
 query CoupleDetail($id: BigInt!) {
   couple(id: $id) {
-    id name ageGroup since until status
+    id name ageGroup ageGroupNextYear since until status
     image { url }
     man { id firstName lastName prefixTitle suffixTitle image { url } }
     woman { id firstName lastName prefixTitle suffixTitle image { url } }

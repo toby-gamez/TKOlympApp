@@ -855,6 +855,7 @@ val StringsSk = Strings(
         jury = "Porota",
         officials = "Funkcionári",
         ageGroupLabel = "Veková skupina",
+        ageGroupNextYearLabel = "Veková skupina budúci rok",
         foreignFinalsLabel = "zahr. finále",
         asOf = "k",
         showAll = "Zobraziť všetko ({n})",

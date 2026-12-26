@@ -326,6 +326,8 @@ class OfflineSyncManager(
                 put("cstsId", JsonPrimitive(details?.cstsId ?: ""))
                 put("email", JsonPrimitive(details?.email ?: ""))
                 put("gender", JsonPrimitive(details?.gender ?: ""))
+                put("ageGroup", JsonPrimitive(details?.ageGroup ?: ""))
+                put("ageGroupNextYear", JsonPrimitive(details?.ageGroupNextYear ?: ""))
                 put("phone", JsonPrimitive(details?.phone ?: ""))
                 put("wdsfId", JsonPrimitive(details?.wdsfId ?: ""))
                 put("instagramUsername", JsonPrimitive(details?.instagramUsername ?: ""))

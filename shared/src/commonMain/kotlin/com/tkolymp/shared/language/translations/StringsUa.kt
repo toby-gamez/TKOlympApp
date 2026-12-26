@@ -855,6 +855,7 @@ val StringsUa = Strings(
         jury = "Журі",
         officials = "Посадові особи",
         ageGroupLabel = "Вікова група",
+        ageGroupNextYearLabel = "Вікова група наступного року",
         foreignFinalsLabel = "іноземні фінали",
         asOf = "станом на",
         showAll = "Показати все ({n})",

@@ -35,6 +35,7 @@ data class CompetitionStrings(
     val jury: String = "Porota",
     val officials: String = "Funkcionáři",
     val ageGroupLabel: String = "Věková skupina",
+    val ageGroupNextYearLabel: String = "Věková skupina příští rok",
     val foreignFinalsLabel: String = "zahr. finále",
     val asOf: String = "k",
     val showAll: String = "Zobrazit vše ({n})",
@@ -50,9 +51,11 @@ data class CompetitionStrings(
         terms[key]?.let { return it }
         ageGroupName(key)?.let { return it }
         AGE_GROUP_WITH_NUMERAL.matchEntire(key)?.let { m ->
-            ageGroupName(m.groupValues[1])?.let { return "$it ${m.groupValues[2]}" }
+            ageGroupName(m.groupValues[1])?.let { return "$it ${m.groupValues[2]}${m.groupValues[3].lowercase()}" }
         }
-        return raw.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
+        return raw.lowercase().replace('_', ' ')
+            .replace(NUMERAL_WORD) { it.groupValues[1].uppercase() + it.groupValues[2] }
+            .replaceFirstChar { it.uppercase() }
     }
 
     private fun ageGroupName(key: String): String? = when (key) {
@@ -80,7 +83,9 @@ data class CompetitionStrings(
 }
 
 private val AGE_GROUP_WORD = Regex("(juvenile|adult|youth|junior|senior)(?: ([ivx]+)\\b)?", RegexOption.IGNORE_CASE)
-private val AGE_GROUP_WITH_NUMERAL = Regex("([A-Z]+)_([IVX]+)")
+// The numeral may carry an age sub-band letter, as in "Senior_IIIb".
+private val AGE_GROUP_WITH_NUMERAL = Regex("([A-Z]+)_([IVX]+)([AB]?)")
+private val NUMERAL_WORD = Regex("\\b([ivx]+)([ab]?)\\b")
 
 private val DEFAULT_TERMS: Map<String, String> = mapOf(
     "ATHLETE" to "Sportovec",
