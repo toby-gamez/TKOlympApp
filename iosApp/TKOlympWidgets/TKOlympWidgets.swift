@@ -27,7 +27,7 @@ private extension View {
 
 struct MyEventsWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "MyEventsWidget", provider: SnapshotProvider()) { entry in
+        StaticConfiguration(kind: "MyEventsWidget", provider: SnapshotProvider(relevance: .trainings)) { entry in
             MyEventsView(entry: entry).tkBackground()
         }
         .configurationDisplayName("My Trainings")
@@ -100,7 +100,7 @@ private struct EventRow: View {
 
 struct NearestEventWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "MyNearestEventWidget", provider: SnapshotProvider()) { entry in
+        StaticConfiguration(kind: "MyNearestEventWidget", provider: SnapshotProvider(relevance: .trainings)) { entry in
             NearestEventView(entry: entry).tkBackground()
         }
         .configurationDisplayName("My Next Training")
@@ -146,7 +146,7 @@ struct NearestEventView: View {
 
 struct BirthdaysWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "BirthdaysWidget", provider: SnapshotProvider()) { entry in
+        StaticConfiguration(kind: "BirthdaysWidget", provider: SnapshotProvider(relevance: .birthdays)) { entry in
             BirthdaysView(entry: entry).tkBackground()
         }
         .configurationDisplayName("Birthdays")
@@ -211,7 +211,7 @@ struct BirthdaysView: View {
 
 struct NextCompetitionWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NextCompetitionWidget", provider: SnapshotProvider()) { entry in
+        StaticConfiguration(kind: "NextCompetitionWidget", provider: SnapshotProvider(relevance: .competition)) { entry in
             NextCompetitionView(entry: entry).tkBackground()
         }
         .configurationDisplayName("Nearest Competition")

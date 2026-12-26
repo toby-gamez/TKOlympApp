@@ -350,6 +350,8 @@ fun AppContent(
             val navController = rememberNavController()
             val currentBackStackEntry by navController.currentBackStackEntryAsState()
             val currentRoute = currentBackStackEntry?.destination?.route
+            // iOS: teach Siri which screens the user opens (no-op on Android)
+            LaunchedEffect(currentRoute) { currentRoute?.let { com.tkolymp.tkolympapp.platform.donateSiriActivity(it) } }
             // The graph is only set once AppNavHost is composed (the final `when` branch);
             // reading navController.graph before that throws "You must call setGraph()...".
             val navReady = currentBackStackEntry != null

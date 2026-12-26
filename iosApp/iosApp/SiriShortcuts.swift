@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import SwiftUI
 
 // Siri / Shortcuts / Spotlight / Action button. Siri has no Czech, so the phrases and the spoken answers are
 // English (the development language). The answering intents run in the app process without opening the app
@@ -204,8 +205,9 @@ struct TodayTrainingsIntent: AppIntent {
     static let title: LocalizedStringResource = "Today's Trainings"
     static let description = IntentDescription("Tells you which trainings you have today in TK Olymp.")
 
-    func perform() async throws -> some IntentResult & ProvidesDialog {
-        .result(dialog: spoken(SiriAnswers.today(SiriSnapshot.load())))
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+        let snapshot = SiriSnapshot.load()
+        return .result(dialog: spoken(SiriAnswers.today(snapshot)), view: SiriSnippetView(card: SiriCards.today(snapshot)))
     }
 }
 
@@ -213,8 +215,9 @@ struct NextTrainingIntent: AppIntent {
     static let title: LocalizedStringResource = "Next Training"
     static let description = IntentDescription("Tells you when your next training in TK Olymp is.")
 
-    func perform() async throws -> some IntentResult & ProvidesDialog {
-        .result(dialog: spoken(SiriAnswers.next(SiriSnapshot.load())))
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+        let snapshot = SiriSnapshot.load()
+        return .result(dialog: spoken(SiriAnswers.next(snapshot)), view: SiriSnippetView(card: SiriCards.next(snapshot)))
     }
 }
 
@@ -222,8 +225,9 @@ struct NextCompetitionIntent: AppIntent {
     static let title: LocalizedStringResource = "Next Competition"
     static let description = IntentDescription("Tells you when the nearest competition in TK Olymp is.")
 
-    func perform() async throws -> some IntentResult & ProvidesDialog {
-        .result(dialog: spoken(SiriAnswers.competition(SiriSnapshot.load())))
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+        let snapshot = SiriSnapshot.load()
+        return .result(dialog: spoken(SiriAnswers.competition(snapshot)), view: SiriSnippetView(card: SiriCards.competition(snapshot)))
     }
 }
 
@@ -231,8 +235,9 @@ struct UpcomingBirthdaysIntent: AppIntent {
     static let title: LocalizedStringResource = "Upcoming Birthdays"
     static let description = IntentDescription("Tells you who in the club has a birthday soon.")
 
-    func perform() async throws -> some IntentResult & ProvidesDialog {
-        .result(dialog: spoken(SiriAnswers.birthdays(SiriSnapshot.load())))
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+        let snapshot = SiriSnapshot.load()
+        return .result(dialog: spoken(SiriAnswers.birthdays(snapshot)), view: SiriSnippetView(card: SiriCards.birthdays(snapshot)))
     }
 }
 
@@ -274,6 +279,25 @@ struct SiriAddTrainingIntent: OpenRouteIntent {
     static let description = IntentDescription("Opens the form for a new self-training in TK Olymp.")
     static let route = "personal_event_edit"
     static let openAppWhenRun = true
+}
+
+// MARK: - Donations
+
+/// Called through SiriShortcutsBridge.donate when the user opens the matching screen (SiriShortcuts.ios.kt).
+enum SiriDonations {
+    static func donate(kind: String) {
+        let manager = IntentDonationManager.shared
+        switch kind {
+        case "today": _ = manager.donate(intent: TodayTrainingsIntent())
+        case "next": _ = manager.donate(intent: NextTrainingIntent())
+        case "competition": _ = manager.donate(intent: NextCompetitionIntent())
+        case "cstsId": _ = manager.donate(intent: SiriOpenCstsIdIntent())
+        case "board": _ = manager.donate(intent: SiriOpenBoardIntent())
+        case "payments": _ = manager.donate(intent: SiriOpenPaymentsIntent())
+        case "newTraining": _ = manager.donate(intent: SiriAddTrainingIntent())
+        default: break
+        }
+    }
 }
 
 // MARK: - App Shortcuts

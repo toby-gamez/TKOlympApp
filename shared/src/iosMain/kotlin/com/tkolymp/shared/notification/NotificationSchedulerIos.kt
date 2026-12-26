@@ -19,6 +19,7 @@ import platform.UserNotifications.UNAuthorizationStatusEphemeral
 import platform.UserNotifications.UNAuthorizationStatusNotDetermined
 import platform.UserNotifications.UNAuthorizationStatusProvisional
 import platform.UserNotifications.UNMutableNotificationContent
+import platform.UserNotifications.UNNotificationInterruptionLevel
 import platform.UserNotifications.UNNotificationRequest
 import platform.UserNotifications.UNTimeIntervalNotificationTrigger
 import platform.UserNotifications.UNUserNotificationCenter
@@ -50,7 +51,7 @@ class NotificationSchedulerIos : INotificationScheduler {
         // Ask in context: the first reminder the user sets triggers the system prompt.
         if (!ensureAuthorized()) return null
 
-        val content = content(title, text, eventId, tab)
+        val content = content(title, text, eventId, tab, startsSoon = minutesBefore > 0)
 
         // Measured after the permission prompt, which can stay open for a while.
         val delaySeconds = (triggerEpochMillis - time(null).toLong() * 1000L).toDouble() / 1000.0
@@ -70,11 +71,20 @@ class NotificationSchedulerIos : INotificationScheduler {
         return if (add(request)) triggerEpochMillis else null
     }
 
-    private fun content(title: String?, text: String?, eventId: Long?, tab: Int) = UNMutableNotificationContent().apply {
+    /**
+     * [startsSoon]: a "starts in N minutes" reminder (training, event, camp block, own training). Those are
+     * time-sensitive, so they break through Focus and stay on the Lock Screen for an hour; birthday greetings
+     * (minutesBefore = 0) stay ordinary. iOSApp.swift's notification delegate opens the event on a tap.
+     */
+    private fun content(title: String?, text: String?, eventId: Long?, tab: Int, startsSoon: Boolean) = UNMutableNotificationContent().apply {
         if (title != null) setTitle(title)
         if (text != null) setBody(text)
         setSound(platform.UserNotifications.UNNotificationSound.defaultSound())
         if (eventId != null) setUserInfo(mapOf("eventId" to eventId.toString(), "tab" to tab.toString()))
+        if (startsSoon) {
+            setInterruptionLevel(UNNotificationInterruptionLevel.UNNotificationInterruptionLevelTimeSensitive)
+            setRelevanceScore(1.0)
+        }
     }
 
     private suspend fun add(request: UNNotificationRequest): Boolean = suspendCancellableCoroutine { cont ->
@@ -107,7 +117,7 @@ class NotificationSchedulerIos : INotificationScheduler {
                 }
                 val request = UNNotificationRequest.requestWithIdentifier(
                     identifier = notificationId,
-                    content = content(title, text, null, 0),
+                    content = content(title, text, null, 0, startsSoon = minutesBefore > 0),
                     trigger = UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(components, repeats = true)
                 )
                 if (add(request)) triggerAt.toEpochMilliseconds() else null

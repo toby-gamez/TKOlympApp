@@ -15,3 +15,9 @@ expect fun enableSiriShortcuts()
 
 /** Opens the Shortcuts app, where the app's shortcuts are listed. */
 expect fun openShortcutsApp()
+
+/**
+ * Tells iOS the user opened [route], so Siri learns habits (e.g. the schedule before trainings, the ČSTS ID at
+ * competitions) and suggests the matching shortcut on the Lock Screen and in Spotlight.
+ */
+expect fun donateSiriActivity(route: String)

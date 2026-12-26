@@ -1,5 +1,6 @@
 import SwiftUI
 import WidgetKit
+import UserNotifications
 import ComposeApp
 import FirebaseCore
 import FirebaseAnalytics
@@ -18,6 +19,8 @@ struct iOSApp: App {
         LiveActivities.shared.sync = { json in Task { @MainActor in LiveTrainingActivities.sync(json: json) } }
         // The Profile tip's "Turn on" (SiriShortcuts.ios.kt); the shortcuts themselves are in SiriShortcuts.swift.
         SiriShortcutsBridge.shared.updateParameters = { TKOlympShortcuts.updateAppShortcutParameters() }
+        // Screens the user opens teach Siri when to suggest a shortcut (donateSiriActivity in SiriShortcuts.ios.kt).
+        SiriShortcutsBridge.shared.donate = { kind in SiriDonations.donate(kind: kind) }
     }
 
     @Environment(\.scenePhase) private var scenePhase
@@ -56,6 +59,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         AnalyticsConsent.start()
+        // Must be set before launch finishes so a tap that launched the app is delivered too.
+        UNUserNotificationCenter.current().delegate = NotificationTapHandler.shared
         return true
     }
 
@@ -83,6 +88,31 @@ final class QuickActionSceneDelegate: NSObject, UIWindowSceneDelegate {
         completionHandler: @escaping (Bool) -> Void
     ) {
         completionHandler(DeepLinks.shared.open(route: shortcutItem.type))
+    }
+}
+
+// MARK: - Local notifications
+
+/// Reminders scheduled by NotificationSchedulerIos.kt: a tap opens the event (same route as Android's
+/// NotificationReceiver), and a reminder that fires while the app is open is still shown as a banner.
+final class NotificationTapHandler: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = NotificationTapHandler()
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
+    }
+
+    @MainActor
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        let info = response.notification.request.content.userInfo
+        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+              let eventId = info["eventId"] as? String, Int64(eventId) != nil else { return }
+        let tab = (info["tab"] as? String).flatMap { Int($0) } ?? 0
+        // DeepLinks keeps the route until navigation is up, so a cold launch works too.
+        _ = DeepLinks.shared.open(route: "event/\(eventId)?tab=\(tab)")
     }
 }
 

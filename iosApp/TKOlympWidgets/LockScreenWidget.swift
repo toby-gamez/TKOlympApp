@@ -8,7 +8,7 @@ import WidgetKit
 /// slot start, so a training drops off as soon as it begins.
 struct LockScreenNextTrainingWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "LockScreenNextTrainingWidget", provider: SnapshotProvider()) { entry in
+        StaticConfiguration(kind: "LockScreenNextTrainingWidget", provider: SnapshotProvider(relevance: .trainings)) { entry in
             LockScreenNextTrainingView(entry: entry)
                 .containerBackground(.clear, for: .widget)
         }

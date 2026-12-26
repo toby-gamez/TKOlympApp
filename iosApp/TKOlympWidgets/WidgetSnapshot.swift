@@ -94,11 +94,56 @@ struct WidgetSnapshot: Codable {
 struct SnapshotEntry: TimelineEntry {
     let date: Date
     let snapshot: WidgetSnapshot
+    /// How strongly iOS should surface this widget in a Smart Stack / StandBy at [date].
+    var relevance: TimelineEntryRelevance? = nil
 }
 
-/// Entries at "now", at every upcoming slot start (so passed trainings drop off) and at each of the next
-/// midnights (day counters). The data itself only changes when the app writes a new snapshot.
-func snapshotTimeline(now: Date = Date()) -> Timeline<SnapshotEntry> {
+/// What makes a widget worth rotating to the top of a Smart Stack.
+enum SnapshotRelevance {
+    /// From an hour before a training until half an hour after it starts.
+    case trainings
+    /// All day on a day with a birthday.
+    case birthdays
+    /// The day before and the day of the nearest competition.
+    case competition
+
+    static let leadTime: TimeInterval = 60 * 60
+    static let afterStart: TimeInterval = 30 * 60
+
+    func relevance(at date: Date, snapshot: WidgetSnapshot) -> TimelineEntryRelevance? {
+        guard snapshot.loggedIn else { return nil }
+        let calendar = Calendar.current
+        let endOfDay = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: date))!
+        switch self {
+        case .trainings:
+            // The training in progress or the next one starting within the lead time.
+            let window = snapshot.slotDates
+                .filter { $0.addingTimeInterval(Self.afterStart) > date && $0.addingTimeInterval(-Self.leadTime) <= date }
+                .min()
+            guard let start = window else { return nil }
+            return TimelineEntryRelevance(score: 1, duration: start.addingTimeInterval(Self.afterStart).timeIntervalSince(date))
+        case .birthdays:
+            let today = snapshot.birthdays.contains { b in parseDate(b.nextBirthday).map { calendar.isDate($0, inSameDayAs: date) } ?? false }
+            return today ? TimelineEntryRelevance(score: 0.5, duration: endOfDay.timeIntervalSince(date)) : nil
+        case .competition:
+            guard let c = snapshot.competition, let day = parseDate(c.date) else { return nil }
+            let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: day).day ?? -1
+            guard days == 0 || days == 1 else { return nil }
+            return TimelineEntryRelevance(score: days == 0 ? 0.8 : 0.4, duration: endOfDay.timeIntervalSince(date))
+        }
+    }
+}
+
+extension WidgetSnapshot {
+    var slotDates: [Date] {
+        events.flatMap { $0.slotsEpochMs }.map { Date(timeIntervalSince1970: TimeInterval($0) / 1000) }
+    }
+}
+
+/// Entries at "now", at every upcoming slot start (so passed trainings drop off), an hour before each slot
+/// (when it becomes relevant) and at each of the next midnights (day counters). The data itself only
+/// changes when the app writes a new snapshot.
+func snapshotTimeline(now: Date = Date(), relevance: SnapshotRelevance? = nil) -> Timeline<SnapshotEntry> {
     let snapshot = WidgetSnapshot.load() ?? .placeholder
     let calendar = Calendar.current
     var dates: Set<Date> = [now]
@@ -108,23 +153,28 @@ func snapshotTimeline(now: Date = Date()) -> Timeline<SnapshotEntry> {
         dates.insert(midnight)
     }
     let horizon = midnight
-    for event in snapshot.events {
-        for ms in event.slotsEpochMs {
-            let d = Date(timeIntervalSince1970: TimeInterval(ms) / 1000)
-            if d > now && d < horizon { dates.insert(d) }
+    for d in snapshot.slotDates {
+        if d > now && d < horizon { dates.insert(d) }
+        if relevance == .trainings {
+            let before = d.addingTimeInterval(-SnapshotRelevance.leadTime)
+            if before > now && before < horizon { dates.insert(before) }
         }
     }
-    let entries = dates.sorted().prefix(60).map { SnapshotEntry(date: $0, snapshot: snapshot) }
+    let entries = dates.sorted().prefix(60).map {
+        SnapshotEntry(date: $0, snapshot: snapshot, relevance: relevance?.relevance(at: $0, snapshot: snapshot))
+    }
     return Timeline(entries: Array(entries), policy: .atEnd)
 }
 
 struct SnapshotProvider: TimelineProvider {
+    var relevance: SnapshotRelevance? = nil
+
     func placeholder(in context: Context) -> SnapshotEntry { SnapshotEntry(date: Date(), snapshot: .placeholder) }
     func getSnapshot(in context: Context, completion: @escaping (SnapshotEntry) -> Void) {
         completion(SnapshotEntry(date: Date(), snapshot: WidgetSnapshot.load() ?? .placeholder))
     }
     func getTimeline(in context: Context, completion: @escaping (Timeline<SnapshotEntry>) -> Void) {
-        completion(snapshotTimeline())
+        completion(snapshotTimeline(relevance: relevance))
     }
 }
 
