@@ -1,5 +1,6 @@
 package com.tkolymp.shared.language.translations
 
+import com.tkolymp.shared.language.SiriStrings
 import com.tkolymp.shared.language.LabelStrings
 import com.tkolymp.shared.language.PaymentHintStrings
 import com.tkolymp.shared.language.AboutStrings
@@ -1313,5 +1314,24 @@ val StringsUa = Strings(
         oneDayLeft = "залишився 1 день",
         fewDaysLeft = "залишилося днів: {n}",
         manyDaysLeft = "залишилося днів: {n}",
+    ),
+    siri = SiriStrings(
+        tipLabel = "Порада",
+        tipTitle = "Запитай Siri про тренування",
+        tipText = "Скажи „When is my training today in TK Olymp?“, і Siri відповість за твоїм розкладом.",
+        hideTip = "Сховати пораду",
+        sheetTitle = "Siri і Швидкі команди",
+        sheetIntro = "Siri скаже, коли в тебе тренування, без відкриття застосунку. Просто запитай.",
+        englishNote = "Siri не розуміє ці запитання українською, тому питай англійською. Мову Siri можна змінити в Параметрах › Siri.",
+        askHeading = "Що можна запитати",
+        openHeading = "Що відкриє Siri",
+        todayTrainings = "Сьогоднішні тренування",
+        nextTraining = "Наступне тренування",
+        newTraining = "Нове тренування",
+        elsewhere = "Ті самі дії є в застосунку Швидкі команди, у Spotlight і на кнопці дії.",
+        enable = "Увімкнути",
+        enabledTitle = "Siri готова",
+        enabledText = "Готово. Спробуй сказати „Hey Siri, when is my next training in TK Olymp?“",
+        openShortcuts = "Відкрити Швидкі команди",
     ),
 )

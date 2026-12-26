@@ -1,5 +1,6 @@
 package com.tkolymp.shared.language.translations
 
+import com.tkolymp.shared.language.SiriStrings
 import com.tkolymp.shared.language.LabelStrings
 import com.tkolymp.shared.language.PaymentHintStrings
 import com.tkolymp.shared.language.AboutStrings
@@ -1296,5 +1297,24 @@ val StringsVi = Strings(
         oneDayLeft = "còn 1 ngày",
         fewDaysLeft = "còn {n} ngày",
         manyDaysLeft = "còn {n} ngày",
+    ),
+    siri = SiriStrings(
+        tipLabel = "Mẹo",
+        tipTitle = "Hỏi Siri về buổi tập",
+        tipText = "Nói “When is my training today in TK Olymp?” và Siri trả lời theo lịch của bạn.",
+        hideTip = "Ẩn mẹo",
+        sheetTitle = "Siri và Phím tắt",
+        sheetIntro = "Siri cho bạn biết khi nào có buổi tập mà không cần mở ứng dụng. Chỉ cần hỏi.",
+        englishNote = "Siri chỉ hiểu các câu hỏi này bằng tiếng Anh. Đổi ngôn ngữ Siri trong Cài đặt › Siri.",
+        askHeading = "Bạn có thể hỏi gì",
+        openHeading = "Siri mở được gì",
+        todayTrainings = "Buổi tập hôm nay",
+        nextTraining = "Buổi tập tiếp theo",
+        newTraining = "Buổi tập mới",
+        elsewhere = "Các thao tác này cũng có trong ứng dụng Phím tắt, Spotlight và nút Tác vụ.",
+        enable = "Bật",
+        enabledTitle = "Siri đã sẵn sàng",
+        enabledText = "Xong. Hãy thử nói “Hey Siri, when is my next training in TK Olymp?”",
+        openShortcuts = "Mở Phím tắt",
     ),
 )

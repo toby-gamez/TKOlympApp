@@ -1,5 +1,6 @@
 package com.tkolymp.shared.language.translations
 
+import com.tkolymp.shared.language.SiriStrings
 import com.tkolymp.shared.language.LabelStrings
 import com.tkolymp.shared.language.PaymentHintStrings
 import com.tkolymp.shared.language.AboutStrings
@@ -1313,5 +1314,24 @@ val StringsSk = Strings(
         oneDayLeft = "zostáva 1 deň",
         fewDaysLeft = "zostávajú {n} dni",
         manyDaysLeft = "zostáva {n} dní",
+    ),
+    siri = SiriStrings(
+        tipLabel = "Tip",
+        tipTitle = "Opýtaj sa Siri na tréningy",
+        tipText = "Napríklad „When is my training today in TK Olymp?“ a Siri odpovie z tvojho rozpisu.",
+        hideTip = "Skryť tip",
+        sheetTitle = "Siri a Skratky",
+        sheetIntro = "Siri ti povie, kedy máš tréning, bez otvárania aplikácie. Stačí sa opýtať.",
+        englishNote = "Siri po slovensky nevie, preto sa pýtaj po anglicky. Jazyk Siri zmeníš v Nastaveniach › Siri.",
+        askHeading = "Na čo sa môžeš opýtať",
+        openHeading = "Čo ti Siri otvorí",
+        todayTrainings = "Dnešné tréningy",
+        nextTraining = "Ďalší tréning",
+        newTraining = "Nový tréning",
+        elsewhere = "Rovnaké akcie nájdeš aj v aplikácii Skratky, v Spotlighte a na tlačidle Akcia.",
+        enable = "Zapnúť",
+        enabledTitle = "Siri je pripravená",
+        enabledText = "Hotovo. Skús teraz povedať „Hey Siri, when is my next training in TK Olymp?“",
+        openShortcuts = "Otvoriť Skratky",
     ),
 )

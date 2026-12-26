@@ -16,6 +16,8 @@ struct iOSApp: App {
         ControlRouteHandler.open = { route in _ = DeepLinks.shared.open(route: route) }
         // ActivityKit is Swift-only too: the shared code hands over the live training plan as JSON.
         LiveActivities.shared.sync = { json in Task { @MainActor in LiveTrainingActivities.sync(json: json) } }
+        // The Profile tip's "Turn on" (SiriShortcuts.ios.kt); the shortcuts themselves are in SiriShortcuts.swift.
+        SiriShortcutsBridge.shared.updateParameters = { TKOlympShortcuts.updateAppShortcutParameters() }
     }
 
     @Environment(\.scenePhase) private var scenePhase

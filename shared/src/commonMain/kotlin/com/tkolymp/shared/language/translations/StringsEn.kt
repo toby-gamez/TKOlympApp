@@ -1,5 +1,6 @@
 package com.tkolymp.shared.language.translations
 
+import com.tkolymp.shared.language.SiriStrings
 import com.tkolymp.shared.language.LabelStrings
 import com.tkolymp.shared.language.PaymentHintStrings
 import com.tkolymp.shared.language.AboutStrings
@@ -1244,5 +1245,24 @@ val StringsEn = Strings(
         oneDayLeft = "1 day left",
         fewDaysLeft = "{n} days left",
         manyDaysLeft = "{n} days left",
+    ),
+    siri = SiriStrings(
+        tipLabel = "Tip",
+        tipTitle = "Ask Siri about your trainings",
+        tipText = "Say “When is my training today in TK Olymp?” and Siri answers from your schedule.",
+        hideTip = "Hide tip",
+        sheetTitle = "Siri & Shortcuts",
+        sheetIntro = "Siri tells you when your training is without opening the app. Just ask.",
+        englishNote = "Siri understands these questions in English. Change the Siri language in Settings › Siri.",
+        askHeading = "What you can ask",
+        openHeading = "What Siri opens",
+        todayTrainings = "Today's trainings",
+        nextTraining = "Next training",
+        newTraining = "New training",
+        elsewhere = "The same actions are in the Shortcuts app, in Spotlight and on the Action button.",
+        enable = "Turn on",
+        enabledTitle = "Siri is ready",
+        enabledText = "Done. Now try saying “Hey Siri, when is my next training in TK Olymp?”",
+        openShortcuts = "Open Shortcuts",
     ),
 )

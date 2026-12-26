@@ -1,5 +1,6 @@
 package com.tkolymp.shared.language.translations
 
+import com.tkolymp.shared.language.SiriStrings
 import com.tkolymp.shared.language.LabelStrings
 import com.tkolymp.shared.language.PaymentHintStrings
 import com.tkolymp.shared.language.AboutStrings
@@ -1311,5 +1312,24 @@ val StringsDe = Strings(
         oneDayLeft = "noch 1 Tag",
         fewDaysLeft = "noch {n} Tage",
         manyDaysLeft = "noch {n} Tage",
+    ),
+    siri = SiriStrings(
+        tipLabel = "Tipp",
+        tipTitle = "Frag Siri nach deinen Trainings",
+        tipText = "Sag „When is my training today in TK Olymp?“ und Siri antwortet aus deinem Plan.",
+        hideTip = "Tipp ausblenden",
+        sheetTitle = "Siri & Kurzbefehle",
+        sheetIntro = "Siri sagt dir, wann dein Training ist, ohne dass du die App öffnest. Frag einfach.",
+        englishNote = "Siri versteht diese Fragen nur auf Englisch. Die Sprache von Siri änderst du unter Einstellungen › Siri.",
+        askHeading = "Was du fragen kannst",
+        openHeading = "Was Siri öffnet",
+        todayTrainings = "Heutige Trainings",
+        nextTraining = "Nächstes Training",
+        newTraining = "Neues Training",
+        elsewhere = "Dieselben Aktionen findest du in der Kurzbefehle-App, in Spotlight und auf der Aktionstaste.",
+        enable = "Einschalten",
+        enabledTitle = "Siri ist bereit",
+        enabledText = "Fertig. Sag jetzt „Hey Siri, when is my next training in TK Olymp?“",
+        openShortcuts = "Kurzbefehle öffnen",
     ),
 )

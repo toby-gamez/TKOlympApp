@@ -11,6 +11,7 @@ import com.tkolymp.tkolympapp.components.QuickTile
 import com.tkolymp.tkolympapp.components.RowDivider
 import com.tkolymp.tkolympapp.components.ScheduleCard
 import com.tkolymp.tkolympapp.components.SectionLabel
+import com.tkolymp.tkolympapp.components.SiriTip
 import com.tkolymp.tkolympapp.components.cardLineBorder
 import com.tkolymp.tkolympapp.components.pressClickable
 import com.tkolymp.tkolympapp.components.surfaceCardColors
@@ -356,6 +357,9 @@ fun OtherScreen(
                 QuickTile(Icons.Filled.FitnessCenter, AppStrings.current.personalEvents.myTrainings, onPersonalEventsClick, Modifier.weight(1f))
                 QuickTile(Icons.Filled.WorkspacePremium, AppStrings.current.achievements.profilePreviewTitle, onAchievementsClick, Modifier.weight(1f))
             }
+
+            // iOS only: Siri shortcuts tip, hidden once turned on or dismissed
+            SiriTip(Modifier.padding(horizontal = Spacing.default))
 
             // První sekce - Členové a klub
             Column(

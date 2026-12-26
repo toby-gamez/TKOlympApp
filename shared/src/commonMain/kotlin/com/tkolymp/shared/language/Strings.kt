@@ -52,6 +52,7 @@ data class Strings(
     val attendanceFill: AttendanceFillStrings = AttendanceFillStrings(),
     val labels: LabelStrings,
     val paymentHints: PaymentHintStrings,
+    val siri: SiriStrings,
 ) {
     // Backwards-compatible flat accessors for code that still expects
     // `AppStrings.current.someKey` instead of grouped access like
