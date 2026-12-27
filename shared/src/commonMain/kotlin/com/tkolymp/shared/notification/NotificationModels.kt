@@ -27,7 +27,11 @@ data class ScheduledNotification(
     val notificationId: String,
     val eventId: Long?,
     val eventName: String?,
-    val triggerEpochMs: Long
+    val triggerEpochMs: Long,
+    /** Start of the event instance; decides which fetched range replaces this reminder. Null in entries saved before it existed. */
+    val eventStartEpochMs: Long? = null,
+    /** Which reminder settings planned it (see NotificationService.reminderSettingsKey); a change re-plans every reminder. */
+    val settingsKey: Int? = null,
 )
 
 @kotlinx.serialization.Serializable

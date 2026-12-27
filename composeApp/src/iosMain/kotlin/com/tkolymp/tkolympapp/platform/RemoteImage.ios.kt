@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import coil3.ImageLoader
 import coil3.PlatformContext
+import coil3.memory.MemoryCache
 import coil3.compose.LocalPlatformContext
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
@@ -42,12 +43,33 @@ private var lastToken: String? = null
 private var plainLoader: ImageLoader? = null
 
 /**
+ * Decoded images for both loaders. Coil's default sizes each loader's cache as a share of the device RAM (so two
+ * loaders could hold gigabytes); one bounded cache is plenty for avatars and announcement pictures.
+ */
+private var memoryCache: MemoryCache? = null
+private const val IMAGE_MEMORY_CACHE_BYTES = 64L * 1024 * 1024
+
+private fun sharedMemoryCache(): MemoryCache =
+    memoryCache ?: MemoryCache.Builder().maxSizeBytes(IMAGE_MEMORY_CACHE_BYTES).build().also { memoryCache = it }
+
+/**
+ * Gives decoded images back to the system: all of them on a memory warning ([all]), half when the app goes to
+ * the background, so returning to the app still shows the most recent pictures at once. Main thread only.
+ */
+internal fun trimImageMemory(all: Boolean) {
+    val cache = memoryCache ?: return
+    if (all) cache.clear() else cache.trimToSize(cache.maxSize / 2)
+}
+
+/**
  * One loader per kind for the whole app, so images share Coil's memory and disk cache (same split as
  * Android). Authenticated requests go through the certificate-pinned client that never follows redirects.
  * Only touched from composition, i.e. the main thread.
  */
 private fun sharedLoader(context: PlatformContext, pinned: Boolean): ImageLoader =
     (if (pinned) pinnedLoader else plainLoader) ?: ImageLoader.Builder(context)
+        // Created here, on the main thread: Coil may call the factory lazily from a background thread.
+        .memoryCache(sharedMemoryCache())
         .components {
             add(KtorNetworkFetcherFactory(httpClient = { if (pinned) pinnedDarwinHttpClient() else HttpClient(Darwin) }))
         }
@@ -60,7 +82,7 @@ private fun sharedLoader(context: PlatformContext, pinned: Boolean): ImageLoader
  */
 internal fun clearImageCaches() {
     lastToken = null
-    listOfNotNull(pinnedLoader, plainLoader).forEach { it.memoryCache?.clear() }
+    memoryCache?.clear()
     ImageLoader.Builder(PlatformContext.INSTANCE).build().diskCache?.clear()
     // HTTP caches: NSURLSession (Ktor) and WebKit (full-screen viewer, also sends the login).
     NSURLCache.sharedURLCache.removeAllCachedResponses()

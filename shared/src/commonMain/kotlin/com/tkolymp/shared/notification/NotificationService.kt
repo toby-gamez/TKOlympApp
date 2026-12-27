@@ -158,16 +158,39 @@ class NotificationService(
         scheduler.syncLiveTrainings(planned)
     }
 
-    suspend fun processEvents(instances: List<EventInstance>) {
+    private val reminderMutex = Mutex()
+
+    /**
+     * Re-plans training reminders from the user's own [instances], fetched for [rangeStart]..[rangeEnd].
+     * Only reminders of events starting inside that range are replaced; the others stay, so fetching one week
+     * (calendar paging, the offline download's week-by-week fetches) no longer wipes every other week's
+     * reminders. Without a range, every earlier reminder is replaced. Reminders that already fired are dropped.
+     * Calls are serialised: concurrent week fetches would otherwise each save their own list over the other's.
+     */
+    suspend fun processEvents(
+        instances: List<EventInstance>,
+        rangeStart: Instant? = null,
+        rangeEnd: Instant? = null,
+    ) = reminderMutex.withLock {
         try { updateLiveTrainings(instances) } catch (e: CancellationException) { throw e } catch (e: Exception) {
             Logger.w("NotificationService", "live training update failed: ${e.message}")
         }
-        val settings = storage.getSettings() ?: return
-        if (!settings.globalEnabled) return
+        val settings = storage.getSettings() ?: return@withLock
+        if (!settings.globalEnabled) return@withLock
 
-        // Cancel previously scheduled notifications
+        val nowMs = Clock.System.now().toEpochMilliseconds()
+        val startMs = rangeStart?.toEpochMilliseconds()
+        val endMs = rangeEnd?.toEpochMilliseconds()
+        val key = reminderSettingsKey(settings)
         val prev = storage.getScheduledNotifications()
-        prev.forEach { try { scheduler.cancelNotification(it.notificationId) } catch (e: CancellationException) { throw e } catch (_: Exception) {} }
+        // Kept: still upcoming, outside the fetched range, and planned with the current rules (a changed rule
+        // must reach every reminder, as it did when each fetch replaced them all).
+        val (kept, replaced) = prev.partition { n ->
+            val eventStart = n.eventStartEpochMs ?: legacyEventStart(n)
+            startMs != null && endMs != null && n.settingsKey == key && n.triggerEpochMs > nowMs &&
+                (eventStart < startMs || eventStart > endMs)
+        }
+        replaced.forEach { try { scheduler.cancelNotification(it.notificationId) } catch (e: CancellationException) { throw e } catch (_: Exception) {} }
 
         val scheduled = mutableListOf<ScheduledNotification>()
 
@@ -219,14 +242,28 @@ class NotificationService(
 
                     val trigger = try { scheduler.scheduleNotificationAt(nid, titleToShow, AppStrings.current.notifications.notificationEventStartsIn.replace("{0}", minutesBefore.toString()), since, minutesBefore, eventId = ev.id) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
                     if (trigger != null) {
-                        scheduled += ScheduledNotification(nid, ev.id, titleToShow, trigger)
+                        val eventStart = try { Instant.parse(since).toEpochMilliseconds() } catch (_: Exception) { trigger + minutesBefore * 60_000L }
+                        scheduled += ScheduledNotification(nid, ev.id, titleToShow, trigger, eventStart, key)
                     }
                 }
             }
         }
 
-        storage.saveScheduledNotifications(scheduled)
+        // A kept entry with the same id was just re-scheduled (same identifier replaces it in the system).
+        val newIds = scheduled.mapTo(HashSet()) { it.notificationId }
+        storage.saveScheduledNotifications(kept.filter { it.notificationId !in newIds } + scheduled)
     }
+
+    /**
+     * Stable across launches and platforms (built from the JSON, not hashCode(): enum hash codes differ per run on
+     * the JVM). The live training switch doesn't affect reminders, so it is left out.
+     */
+    private fun reminderSettingsKey(settings: NotificationSettings): Int =
+        com.tkolymp.shared.json.AppJson.encodeToString(NotificationSettings.serializer(), settings.copy(liveTrainingEnabled = false)).hashCode()
+
+    /** Entries saved before [ScheduledNotification.eventStartEpochMs]: the id ends with the minutes before the start. */
+    private fun legacyEventStart(n: ScheduledNotification): Long =
+        n.triggerEpochMs + (n.notificationId.substringAfterLast('_').toLongOrNull() ?: 0L) * 60_000L
 
     suspend fun getReminders(): List<EventReminder> = pruneFiredReminders()
 

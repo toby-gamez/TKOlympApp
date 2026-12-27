@@ -7,6 +7,9 @@ object AppConstants {
 
     const val SYNC_DEBOUNCE_SECONDS = 300L
 
+    /** An automatic (app start) full offline download runs only when the last completed one is older than this. */
+    const val FULL_DOWNLOAD_MAX_AGE_SECONDS = 12 * 60 * 60L
+
     const val FETCH_LIMIT_WEEK   = 200
     const val FETCH_LIMIT_PERIOD = 500
     const val FETCH_LIMIT_FULL   = 1_000

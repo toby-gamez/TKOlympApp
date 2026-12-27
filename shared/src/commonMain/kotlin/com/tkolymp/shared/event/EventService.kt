@@ -252,7 +252,10 @@ class EventService(
             try {
                 val allInstances = instances.toList()
                 try {
-                    ServiceLocator.notificationService.processEvents(allInstances)
+                    // The fetched range limits which reminders are re-planned (see processEvents).
+                    val rangeStart = try { kotlin.time.Instant.parse(startRangeIso) } catch (_: Exception) { null }
+                    val rangeEnd = try { kotlin.time.Instant.parse(endRangeIso) } catch (_: Exception) { null }
+                    ServiceLocator.notificationService.processEvents(allInstances, rangeStart, rangeEnd)
                 } catch (e: CancellationException) { throw e } catch (e: Exception) {
                     // ignore notification scheduling errors
                 }

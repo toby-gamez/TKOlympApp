@@ -30,6 +30,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -249,6 +250,8 @@ fun <T> SkeletonCrossfade(
     content: @Composable (T) -> Unit
 ) {
     val reduceMotion = rememberReduceMotion()
+    // `false` = the skeleton is off: the screen shows its content (see FirstContent).
+    if (targetState == false && !FirstContent.shown.value) SideEffect { FirstContent.markShown() }
     Crossfade(
         targetState = targetState,
         modifier = modifier,
@@ -291,3 +294,12 @@ fun EmptyStateFade(visible: Boolean, content: @Composable () -> Unit) {
     }
 }
 
+/**
+ * Set the first time any screen shows content instead of its loading skeleton. Startup work that isn't needed
+ * for the first screen (the iOS native-control prewarm) waits for it, so it doesn't compete with that screen.
+ */
+object FirstContent {
+    private val _shown = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val shown: kotlinx.coroutines.flow.StateFlow<Boolean> = _shown
+    fun markShown() { _shown.value = true }
+}

@@ -165,11 +165,30 @@ object WidgetSnapshotBuilder {
     /**
      * Builds a fresh snapshot from the services (cache/offline copy where the services fall back to it).
      * [previous] fills in a section whose fetch failed, so a flaky network doesn't blank a widget.
+     * With [includeSlowSections] false, birthdays and the nearest competition are copied from [previous] instead of
+     * fetched (birthdays need the whole member list); only the user's own events are fetched. Ignored without a
+     * logged-in [previous].
      */
-    suspend fun build(previous: WidgetSnapshot?, accentLight: String?, accentDark: String?): WidgetSnapshot {
+    suspend fun build(
+        previous: WidgetSnapshot?,
+        accentLight: String?,
+        accentDark: String?,
+        includeSlowSections: Boolean = true,
+    ): WidgetSnapshot {
         val loggedIn = try { ServiceLocator.authService.hasToken() } catch (e: CancellationException) { throw e } catch (_: Exception) { false }
         if (!loggedIn) return loggedOut(accentLight, accentDark)
         val keep = previous?.takeIf { it.loggedIn }
+        if (!includeSlowSections && keep != null) {
+            return keep.copy(
+                generatedAtEpochMs = Clock.System.now().toEpochMilliseconds(),
+                accentLight = accentLight,
+                accentDark = accentDark,
+                strings = strings(),
+                events = attempt { upcomingEvents() } ?: keep.events,
+                nearest = attempt { Fetched(nearestDay()) }.let { if (it != null) it.value else keep.nearest },
+                toolbox = toolbox(),
+            )
+        }
         return WidgetSnapshot(
             generatedAtEpochMs = Clock.System.now().toEpochMilliseconds(),
             loggedIn = true,
@@ -185,6 +204,10 @@ object WidgetSnapshotBuilder {
     }
 
     fun encode(snapshot: WidgetSnapshot): String = AppJsonWithDefaults.encodeToString(WidgetSnapshot.serializer(), snapshot)
+
+    /** True when the widgets would show the same: everything but the generation time is equal. */
+    fun sameContent(a: WidgetSnapshot?, b: WidgetSnapshot?): Boolean =
+        a != null && b != null && a.copy(generatedAtEpochMs = 0) == b.copy(generatedAtEpochMs = 0)
 
     fun decode(raw: String): WidgetSnapshot? =
         try { AppJson.decodeFromString(WidgetSnapshot.serializer(), raw) } catch (_: Exception) { null }

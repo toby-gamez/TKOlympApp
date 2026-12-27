@@ -140,11 +140,15 @@ private fun legalDocUrl(page: String): String {
     return "${com.tkolymp.shared.legal.LEGAL_DOCS_BASE_URL}/$page/?lang=$langCode"
 }
 
+/**
+ * App start and accepted consent: a full offline download only when the last one is stale (see downloadAllIfStale),
+ * otherwise just the user's own upcoming weeks. Login and person switch still download everything.
+ */
 private fun startOfflineSync() {
     try {
         if (ServiceLocator.networkMonitor.isConnected()) {
             kotlinx.coroutines.CoroutineScope(Dispatchers.Default).launch {
-                try { ServiceLocator.offlineSyncManager.downloadAll() } catch (_: Exception) {} catch (_: OutOfMemoryError) {}
+                try { ServiceLocator.offlineSyncManager.downloadAllIfStale() } catch (_: Exception) {} catch (_: OutOfMemoryError) {}
             }
         }
     } catch (_: Exception) {}

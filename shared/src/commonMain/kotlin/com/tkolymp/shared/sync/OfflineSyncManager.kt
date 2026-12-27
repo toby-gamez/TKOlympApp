@@ -25,6 +25,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
 import com.tkolymp.shared.json.AppJson
 import kotlinx.serialization.json.JsonArray
@@ -49,6 +50,8 @@ private const val EVENT_FETCH_CONCURRENCY = 12
 private const val EVENT_SAVE_BATCH = 150
 /** Week offset from which the "all events" bucket also keeps full event details (earlier weeks keep only the summary). */
 private const val DETAIL_MIN_WEEK_OFFSET = -1
+/** Weeks after the current one that [OfflineSyncManager.downloadAllIfStale] refreshes when a full download isn't due. */
+private const val OWN_REFRESH_WEEKS_AHEAD = 2
 
 /** Steps of [OfflineSyncManager.downloadAll] in execution order; the ids are what `onProgress` reports as the stage. */
 val OFFLINE_DOWNLOAD_STAGES = listOf("calendar", "user", "announcements", "people", "couples", "payments", "scoreboard", "club", "events", "competitions", "achievements")
@@ -66,7 +69,8 @@ class OfflineSyncManager(
     private val competitionService: ICompetitionService,
     private val competitiveDataService: com.tkolymp.shared.competitivedata.ICompetitiveDataService? = null,
     // Lazy: the service reads ServiceLocator, which is only initialised after this manager is constructed.
-    private val achievementServiceProvider: (() -> com.tkolymp.shared.achievements.AchievementService)? = null
+    private val achievementServiceProvider: (() -> com.tkolymp.shared.achievements.AchievementService)? = null,
+    private val now: () -> Instant = { Clock.System.now() },
 ) {
     
 
@@ -542,6 +546,59 @@ class OfflineSyncManager(
     }
 
     private val downloadMutex = kotlinx.coroutines.sync.Mutex()
+
+    /**
+     * Automatic trigger (app start, consent accepted). Runs the full [downloadAll] only when the last completed
+     * one is older than [AppConstants.FULL_DOWNLOAD_MAX_AGE_SECONDS] or unknown. Otherwise it only refreshes the
+     * user's own upcoming weeks, which also re-plans their reminders and live training status. A full download
+     * costs ~5 MB of traffic and several seconds of CPU, which every app start used to pay.
+     */
+    suspend fun downloadAllIfStale() {
+        migrateIfNeeded()
+        if (!networkMonitor.isConnected()) return
+        val last = try { getLastSyncTime()?.let { Instant.parse(it) } } catch (_: Exception) { null }
+        val age = last?.let { now().epochSeconds - it.epochSeconds }
+        if (age == null || age < 0 || age >= AppConstants.FULL_DOWNLOAD_MAX_AGE_SECONDS) {
+            downloadAll()
+            return
+        }
+        Logger.d("OfflineSyncManager", "downloadAllIfStale: last full download ${age}s ago, refreshing own weeks only")
+        if (!downloadMutex.tryLock()) return
+        try { refreshOwnUpcomingWeeks() } finally { downloadMutex.unlock() }
+    }
+
+    /**
+     * The user's own events for this week and the next [OWN_REFRESH_WEEKS_AHEAD], fetched as ONE range: every
+     * own-events fetch re-plans the reminders from exactly the events it returned, so the whole upcoming window
+     * has to arrive in a single call. Stored per week under the same keys [downloadAll] uses.
+     */
+    private suspend fun refreshOwnUpcomingWeeks() = withContext(Dispatchers.Default) {
+        val today = now().toLocalDateTime(systemTimeZone()).date
+        val firstWeek = today.minus(today.dayOfWeek.ordinal, DateTimeUnit.DAY)
+        val lastDay = firstWeek.plus(OWN_REFRESH_WEEKS_AHEAD * 7 + 6, DateTimeUnit.DAY)
+        val grouped = try {
+            withRetry {
+                eventService.fetchEventsGroupedByDay(
+                    "${firstWeek}T00:00:00Z", "${lastDay}T23:59:59Z", onlyMine = true,
+                    first = AppConstants.FETCH_LIMIT_PERIOD, offset = 0, onlyType = null, cacheNamespace = null,
+                )
+            }
+        } catch (ex: Exception) {
+            Logger.d("OfflineSyncManager", "refreshOwnUpcomingWeeks failed: ${ex.message}")
+            return@withContext
+        }
+        val entries = HashMap<String, String>()
+        for (week in 0..OWN_REFRESH_WEEKS_AHEAD) {
+            val weekStart = firstWeek.plus(week * 7, DateTimeUnit.DAY)
+            val days = (0..6).map { weekStart.plus(it, DateTimeUnit.DAY).toString() }.toSet()
+            val weekDays = grouped.filterKeys { it in days }
+            if (weekDays.isNotEmpty()) {
+                entries[OfflineKeys.calendarWeek(CalendarBucket.MINE, weekStart.toString())] =
+                    AppJson.encodeToString(JsonObject.serializer(), buildCalendarWeekJson(weekDays))
+            }
+        }
+        try { offlineDataStorage.saveAll(entries) } catch (ex: Exception) { Logger.d("OfflineSyncManager", "refreshOwnUpcomingWeeks save failed: ${ex.message}") }
+    }
 
     /**
      * Only one full download runs at a time: startup, login and person switch each start one, and

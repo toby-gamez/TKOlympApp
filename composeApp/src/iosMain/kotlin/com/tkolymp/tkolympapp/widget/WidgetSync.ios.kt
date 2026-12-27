@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.todayIn
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSString
 import platform.Foundation.NSURL
@@ -56,7 +57,19 @@ object WidgetSync {
             hex(withClubAccent(DarkColorScheme, true, club.accentDark).primary)
     }
 
-    /** Rebuilds the snapshot from the services and reloads the widgets. Collapses overlapping calls. */
+    /** When birthdays and the competition were last fetched (this process), and on which local day. */
+    private var slowSectionsAtMs: Long = 0
+    private var slowSectionsDay: kotlinx.datetime.LocalDate? = null
+    private const val SLOW_SECTIONS_MAX_AGE_MS = 6 * 60 * 60 * 1000L
+    /** An unchanged snapshot is still rewritten this often, so Siri's "older than 24 h" check stays right. */
+    private const val REWRITE_UNCHANGED_AFTER_MS = 60 * 60 * 1000L
+
+    /**
+     * Rebuilds the snapshot from the services and reloads the widgets. Collapses overlapping calls.
+     * Runs on every move to the background, so it stays cheap: birthdays and the competition (the member list)
+     * are fetched only every [SLOW_SECTIONS_MAX_AGE_MS] or after midnight, and an unchanged snapshot neither
+     * reloads the widgets nor, within [REWRITE_UNCHANGED_AFTER_MS], rewrites the file.
+     */
     fun refresh() {
         if (!ServiceLocator.isInitialized || running?.isActive == true) return
         running = scope.launch {
@@ -65,7 +78,17 @@ object WidgetSync {
             try {
                 mutex.withLock {
                     val (light, dark) = accents()
-                    write(WidgetSnapshotBuilder.build(read(), light, dark))
+                    val previous = read()
+                    val nowMs = kotlin.time.Clock.System.now().toEpochMilliseconds()
+                    val today = kotlin.time.Clock.System.todayIn(com.tkolymp.shared.utils.systemTimeZone())
+                    val slowDue = nowMs - slowSectionsAtMs >= SLOW_SECTIONS_MAX_AGE_MS || slowSectionsDay != today
+                    val next = WidgetSnapshotBuilder.build(previous, light, dark, includeSlowSections = slowDue)
+                    if (slowDue) { slowSectionsAtMs = nowMs; slowSectionsDay = today }
+                    when {
+                        !WidgetSnapshotBuilder.sameContent(previous, next) -> write(next)
+                        nowMs - (previous?.generatedAtEpochMs ?: 0) >= REWRITE_UNCHANGED_AFTER_MS -> write(next, reload = false)
+                        else -> Unit
+                    }
                 }
             } catch (e: Exception) {
                 Logger.d("WidgetSync", "refresh failed: ${e.message}")
@@ -94,11 +117,12 @@ object WidgetSync {
     }
 
     @OptIn(ExperimentalForeignApi::class, kotlinx.cinterop.BetaInteropApi::class)
-    private fun write(snapshot: WidgetSnapshot) {
+    private fun write(snapshot: WidgetSnapshot, reload: Boolean = true) {
         val url = fileUrl() ?: run { Logger.d("WidgetSync", "no App Group container"); return }
         val json = WidgetSnapshotBuilder.encode(snapshot)
         NSString.create(string = json).writeToURL(url, atomically = true, encoding = NSUTF8StringEncoding, error = null)
-        val reload = reloadTimelines ?: return
-        scope.launch(Dispatchers.Main) { reload() }
+        if (!reload) return
+        val reloadAll = reloadTimelines ?: return
+        scope.launch(Dispatchers.Main) { reloadAll() }
     }
 }
