@@ -45,6 +45,8 @@ import com.tkolymp.shared.sync.OfflineKeys
 import com.tkolymp.shared.utils.systemTimeZone
 import com.tkolymp.shared.utils.safeLong
 
+private const val MAX_LOADED_RANGES = 14
+
 /**
  * ViewModel for CalendarView screen
  * Manages state, loads events, and calculates layouts
@@ -70,7 +72,41 @@ class CalendarViewViewModel(
     private var lastShowOnlyMine: Boolean? = null
     // Stale-load guard: discard results from superseded loadEvents() calls
     private var loadRevision = 0
+
+    /** What a set of loaded events belongs to: first visible day, day/3 days/week, and the My/All filter. */
+    private data class RangeKey(val start: LocalDate, val viewMode: ViewMode, val onlyMine: Boolean)
+    private class LoadedRange(val key: RangeKey, val events: List<TimelineEvent>, val layoutData: Map<Long, EventLayoutData>)
+
+    /** Recently loaded ranges, newest last. Going back to one shows it at once while it is refreshed. */
+    private val loadedRanges = MutableStateFlow<List<LoadedRange>>(emptyList())
+
+    private fun CalendarViewState.rangeKey() =
+        RangeKey(CalendarUtils.calculateTimeRange(selectedDate, viewMode).start.date, viewMode, showOnlyMine)
+
+    private fun keepLoaded(range: LoadedRange) =
+        loadedRanges.update { list -> (list.filter { it.key != range.key } + range).takeLast(MAX_LOADED_RANGES) }
+
+    /**
+     * Changes what is shown (date, view mode, filter). The events always change together with it: the already loaded
+     * ones of the new range, or none. Keeping the old ones showed the previous day's events under the new date.
+     */
+    private fun show(change: (CalendarViewState) -> CalendarViewState) = _state.update { old ->
+        val next = change(old)
+        val key = next.rangeKey()
+        if (key == old.rangeKey()) next
+        else {
+            val known = loadedRanges.value.firstOrNull { it.key == key }
+            next.copy(events = known?.events.orEmpty(), layoutData = known?.layoutData.orEmpty(), isLoading = true, error = null)
+        }
+    }
     
+    /** Shows the events loaded for [loadedFor], unless the user has moved to another range in the meantime. */
+    private fun publish(loadedFor: CalendarViewState, events: List<TimelineEvent>, layoutData: Map<Long, EventLayoutData>, isOffline: Boolean) =
+        _state.update {
+            if (it.rangeKey() != loadedFor.rangeKey()) it
+            else it.copy(events = events, layoutData = layoutData, isLoading = false, isOffline = isOffline)
+        }
+
     /**
      * Load cached user information (lazy loading)
      */
@@ -95,14 +131,14 @@ class CalendarViewViewModel(
     /**
      * Load events for the current date range and view mode
      */
-    suspend fun loadEvents() {
+    suspend fun loadEvents(forceRefresh: Boolean = false) {
         // Bumped on the caller's thread so that concurrent calls get distinct revisions.
         val revision = ++loadRevision
-        withContext(Dispatchers.Default) { loadEventsInternal(revision) }
+        withContext(Dispatchers.Default) { loadEventsInternal(revision, forceRefresh) }
     }
 
-    private suspend fun loadEventsInternal(revision: Int) {
-        _state.value = _state.value.copy(isLoading = true, error = null)
+    private suspend fun loadEventsInternal(revision: Int, forceRefresh: Boolean) {
+        _state.update { it.copy(isLoading = true, error = null) }
         var isOfflineUsed = false
         
         // Ensure user info is loaded first
@@ -192,7 +228,7 @@ class CalendarViewViewModel(
                         }
 
                         if (revision != loadRevision) return
-                        _state.update { it.copy(events = allTimelineEvents, layoutData = layoutData, isLoading = false, isOffline = true) }
+                        publish(currentState, allTimelineEvents, layoutData, isOffline = true)
 
                         lastRangeStartIso = startIso
                         lastShowOnlyMine = currentState.showOnlyMine
@@ -201,20 +237,24 @@ class CalendarViewViewModel(
                 } catch (_: Exception) {}
             }
 
-            // If the visible range changed (or first load), invalidate related cache entries when online
-            if (rangeChanged) {
-                try {
-                    if (isCurrentlyOnline) {
-                        try { cache.invalidatePrefix("calendar_") } catch (_: Exception) {}
-                    }
-                } catch (_: Exception) {}
+            // Only an explicit refresh drops the cached weeks; they expire on their own after a few minutes, and
+            // every change of a registration or an event invalidates them.
+            if (forceRefresh && isCurrentlyOnline) {
+                try { cache.invalidatePrefix("calendar_") } catch (_: Exception) {}
             }
+
+            // Whole weeks are fetched even for one day, so stepping through the days of a week needs one request.
+            // The events are filtered to the visible days below.
+            val fetchStart = timeRange.start.date.let { it.minus(it.dayOfWeek.ordinal, DateTimeUnit.DAY) }
+            val fetchEnd = timeRange.end.date.let { it.plus(6 - it.dayOfWeek.ordinal, DateTimeUnit.DAY) }
+            val fetchRange = CalendarUtils.calculateTimeRange(fetchStart, ViewMode.DAY).start to
+                CalendarUtils.calculateTimeRange(fetchEnd, ViewMode.DAY).end
 
             // Try fetching from API; on failure, fall back to offline cached week data
             var eventsGrouped: Map<String, List<com.tkolymp.shared.event.EventInstance>> = try {
                 eventService.fetchEventsGroupedByDay(
-                    startRangeIso = startIso,
-                    endRangeIso = endIso,
+                    startRangeIso = fetchRange.first.toInstant(systemTimeZone()).toString(),
+                    endRangeIso = fetchRange.second.toInstant(systemTimeZone()).toString(),
                     onlyMine = currentState.showOnlyMine,
                     first = AppConstants.FETCH_LIMIT_PERIOD,
                     offset = 0,
@@ -333,7 +373,9 @@ class CalendarViewViewModel(
             }
 
             if (revision != loadRevision) return
-            _state.update { it.copy(events = allTimelineEvents, layoutData = layoutData, isLoading = false, isOffline = isOfflineUsed) }
+            // Offline copies can lack registrations, so only complete online results are worth showing again.
+            if (!isOfflineUsed && isCurrentlyOnline) keepLoaded(LoadedRange(currentState.rangeKey(), allTimelineEvents, layoutData))
+            publish(currentState, allTimelineEvents, layoutData, isOffline = isOfflineUsed)
 
             lastRangeStartIso = startIso
             lastShowOnlyMine = currentState.showOnlyMine
@@ -551,7 +593,7 @@ class CalendarViewViewModel(
      */
     suspend fun setViewMode(mode: ViewMode) {
         if (_state.value.viewMode != mode) {
-            _state.value = _state.value.copy(viewMode = mode)
+            show { it.copy(viewMode = mode) }
             loadEvents()
         }
     }
@@ -561,7 +603,7 @@ class CalendarViewViewModel(
      */
     suspend fun setSelectedDate(date: LocalDate) {
         if (_state.value.selectedDate != date) {
-            _state.value = _state.value.copy(selectedDate = date, isLoading = true)
+            show { it.copy(selectedDate = date, isLoading = true) }
             loadEvents()
         }
     }
@@ -604,7 +646,7 @@ class CalendarViewViewModel(
      * Toggle between "My events" and "All events"
      */
     suspend fun toggleShowOnlyMine() {
-        _state.update { it.copy(showOnlyMine = !it.showOnlyMine) }
+        show { it.copy(showOnlyMine = !it.showOnlyMine) }
         loadEvents()
     }
     

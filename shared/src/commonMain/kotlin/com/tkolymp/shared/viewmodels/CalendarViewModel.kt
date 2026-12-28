@@ -68,6 +68,7 @@ data class CalendarState(
 
 /** Revisiting the already-loaded week within this window reuses the kept state instead of reloading. */
 private const val FRESH_WINDOW_MS = 60_000L
+private const val MAX_LOADED_WEEKS = 8
 
 class CalendarViewModel(
     private val eventService: com.tkolymp.shared.event.IEventService = ServiceLocator.eventService,
@@ -84,6 +85,18 @@ class CalendarViewModel(
     private var lastWeekStart: kotlinx.datetime.LocalDate? = null
     private var lastOnlyMine: Boolean? = null
     private var lastLoadedAtMs: Long = 0L
+
+    /** Events of one loaded week and filter, ready to show. */
+    private class LoadedWeek(
+        val weekStart: kotlinx.datetime.LocalDate,
+        val onlyMine: Boolean,
+        val eventsByDay: Map<String, List<EventInstance>>,
+        val lessonsByTrainerByDay: Map<String, Map<String, List<EventInstance>>>,
+        val otherEventsByDay: Map<String, List<EventInstance>>
+    )
+
+    /** Recently loaded weeks, newest last. Going back to one shows it at once while it is refreshed. */
+    private var loadedWeeks: List<LoadedWeek> = emptyList()
 
     private fun isFresh(weekStart: kotlinx.datetime.LocalDate, onlyMine: Boolean, todayString: String): Boolean {
         val st = _state.value
@@ -123,35 +136,44 @@ class CalendarViewModel(
         val isFirstLoad = lastWeekStart == null
         val weekChanged = weekStart != lastWeekStart
         val onlyMineChanged = onlyMine != lastOnlyMine
-        // only invalidate cache when explicitly forced or when the week changed
-        val shouldInvalidate = forceRefresh || weekChanged
+        // Only an explicit refresh drops the cached weeks; they expire on their own after a few minutes, and every
+        // change of a registration or an event invalidates them.
+        val shouldInvalidate = forceRefresh
 
         // Determine online status before touching state so we don't incorrectly clear isOffline.
         val isCurrentlyOnline = try { ServiceLocator.networkMonitor.isConnected() } catch (_: Exception) { true }
 
         // Tab switches clear stale data immediately (online) so the wrong tab's events don't
         // linger while the new tab's data loads. Pull-to-refresh keeps current data visible.
-        val showLoadingIndicator = forceRefresh || isFirstLoad || weekChanged || (onlyMineChanged && isCurrentlyOnline)
         val clearEvents = weekChanged || onlyMineChanged
+        val known = if (clearEvents) loadedWeeks.firstOrNull { it.weekStart == weekStart && it.onlyMine == onlyMine } else null
+        val showLoadingIndicator = forceRefresh || (known == null && (isFirstLoad || weekChanged || (onlyMineChanged && isCurrentlyOnline)))
 
         // preload cached user ids (used later in state)
         val pid = try { userService.getCachedPersonId() } catch (e: CancellationException) { throw e } catch (e: Exception) { Logger.d("CalendarViewModel", "getCachedPersonId failed: ${e.message}"); null }
         val cids = try { userService.getCachedCoupleIds() } catch (e: CancellationException) { throw e } catch (e: Exception) { Logger.d("CalendarViewModel", "getCachedCoupleIds failed: ${e.message}"); emptyList() }
 
-        if (clearEvents) { competitionJob?.cancel(); competitionsFor = null }
+        if (clearEvents) {
+            competitionJob?.cancel()
+            competitionsFor = null
+            // Until this load finishes, the state belongs to no completed load: if it is cancelled by a quick return
+            // to the previous week, that week must be loaded again, not taken for already shown.
+            lastWeekStart = null
+            lastOnlyMine = null
+        }
         _state.value = _state.value.copy(
             isLoading = showLoadingIndicator,
             error = null,
-            eventsByDay = if (clearEvents) emptyMap() else _state.value.eventsByDay,
-            lessonsByTrainerByDay = if (clearEvents) emptyMap() else _state.value.lessonsByTrainerByDay,
-            otherEventsByDay = if (clearEvents) emptyMap() else _state.value.otherEventsByDay,
+            eventsByDay = if (clearEvents) known?.eventsByDay.orEmpty() else _state.value.eventsByDay,
+            lessonsByTrainerByDay = if (clearEvents) known?.lessonsByTrainerByDay.orEmpty() else _state.value.lessonsByTrainerByDay,
+            otherEventsByDay = if (clearEvents) known?.otherEventsByDay.orEmpty() else _state.value.otherEventsByDay,
             // Competitions of the previous tab/week must not linger under the new one.
             competitionsByDay = if (clearEvents) emptyMap() else _state.value.competitionsByDay,
             // The week itself is known up front, so the day strip stays put while events reload.
             visibleDates = visibleDates,
             // Only reset isOffline when we're about to do a fresh online load; preserve it otherwise
             // to avoid the screen-level offline cache flickering away and back.
-            isOffline = if (showLoadingIndicator && isCurrentlyOnline) false else _state.value.isOffline
+            isOffline = if ((showLoadingIndicator || known != null) && isCurrentlyOnline) false else _state.value.isOffline
         )
 
         // If only the filter changed (My/All) and we're not forcing refresh, try offline bucket first —
@@ -241,7 +263,7 @@ class CalendarViewModel(
                 // If we reach here and the server map is empty and we have existing data,
                 // avoid overwriting the current non-empty state with an empty result.
                 // But still re-merge personal events so newly saved ones appear.
-                if (map.isEmpty() && _state.value.eventsByDay.isNotEmpty() && !onlyMineChanged && !forceRefresh) {
+                if (map.isEmpty() && _state.value.eventsByDay.isNotEmpty() && !weekChanged && !onlyMineChanged && !forceRefresh) {
                     val currentMap = _state.value.eventsByDay
                     val (remerged, lessons, other) = withContext(Dispatchers.Default) {
                         val r = try { mergePersonalEventsIntoMap(currentMap, startIso, endIso) } catch (_: Exception) { currentMap }
@@ -270,6 +292,11 @@ class CalendarViewModel(
             lastWeekStart = weekStart
             lastOnlyMine = onlyMine
             lastLoadedAtMs = Clock.System.now().toEpochMilliseconds()
+            // Offline copies can lack registrations, so only complete online results are worth showing again.
+            if (isCurrentlyOnline && !_state.value.isOffline) {
+                loadedWeeks = (loadedWeeks.filter { it.weekStart != weekStart || it.onlyMine != onlyMine } +
+                    LoadedWeek(weekStart, onlyMine, mergedMap, lessons, other)).takeLast(MAX_LOADED_WEEKS)
+            }
 
             val hasCancelledMineToShow = if (onlyMine) {
                 val dismissedIds = loadDismissedIds()
