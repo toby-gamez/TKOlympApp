@@ -18,6 +18,7 @@ query TrainerAttendanceEvents(
             id
             parentRegistrationId
             status
+            attendanceNote
             registrationStatus
             person { id firstName lastName }
             couple { id man { firstName lastName } woman { firstName lastName } }

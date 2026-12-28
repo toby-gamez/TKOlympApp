@@ -33,6 +33,8 @@ private val materialToSfSymbol = mapOf(
     "Edit" to "pencil",
     "Delete" to "trash",
     "Share" to "square.and.arrow.up",
+    "Comment" to "text.bubble",
+    "AttachFile" to "paperclip",
     "ContentCopy" to "doc.on.doc",
     "Download" to "arrow.down.circle",
     "SaveAlt" to "square.and.arrow.down",
@@ -142,7 +144,7 @@ private val materialToSfSymbol = mapOf(
 private val fillWhenFilled = setOf(
     "house", "person", "person.2", "person.3", "bell", "calendar", "megaphone", "trophy", "creditcard",
     "info.circle", "exclamationmark.triangle", "exclamationmark.circle", "questionmark.circle",
-    "lock", "lock.shield", "mappin.and.ellipse", "camera", "trash", "pencil", "gearshape", "tray", "doc.text",
+    "lock", "lock.shield", "mappin.and.ellipse", "camera", "trash", "pencil", "gearshape", "tray", "doc.text", "text.bubble",
     "lightbulb", "sun.max", "moon", "graduationcap", "medal", "ladybug", "person.crop.circle", "hand.raised",
 )
 

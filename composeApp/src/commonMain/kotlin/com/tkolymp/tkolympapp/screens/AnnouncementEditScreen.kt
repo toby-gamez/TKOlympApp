@@ -1,5 +1,16 @@
 package com.tkolymp.tkolympapp.screens
 
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.LocalDateTime
+import com.tkolymp.tkolympapp.platform.rememberFilePicker
+import com.tkolymp.tkolympapp.platform.rememberAvatarPicker
+import com.tkolymp.tkolympapp.components.DateTimeFields
+import com.tkolymp.tkolympapp.components.TextButton
+import com.tkolymp.tkolympapp.components.CircularProgressIndicator
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import com.tkolymp.tkolympapp.components.SegmentedToggle
 import com.tkolymp.tkolympapp.ui.theme.isAppleStyle
 import com.tkolymp.tkolympapp.components.BarAction
@@ -69,6 +80,16 @@ fun AnnouncementEditScreen(
     val currentOnSaved by rememberUpdatedState(onSaved)
 
     val bodyEditor = rememberRichHtmlEditorState()
+    val scrollState = rememberScrollState()
+    // Messages are shown at the top; without this a save from further down would seem to do nothing.
+    LaunchedEffect(state.validationError, state.error) {
+        if (state.validationError != null || state.error != null) scrollState.animateScrollTo(0)
+    }
+    val pickFile = rememberFilePicker { file ->
+        val bytes = file.bytes
+        if (bytes != null) viewModel.addAttachment(bytes, file.contentType, file.name) else viewModel.attachmentUnreadable(file.name)
+    }
+    val photoPicker = rememberAvatarPicker { bytes -> viewModel.addAttachment(bytes, "image/jpeg", "foto.jpg") }
 
     LaunchedEffect(announcementId) { viewModel.load(announcementId, sticky = initialSticky) }
     // Seed the editor once the stored body has been loaded.
@@ -83,7 +104,7 @@ fun AnnouncementEditScreen(
                 title = if (state.isEditing) strings.editAnnouncement else strings.newAnnouncement,
                 onBack = onBack,
                 actions = listOf(
-                    BarAction(Icons.Filled.Check, AppStrings.current.commonActions.save, enabled = !state.isLoading && !state.isSaving) { viewModel.save(bodyEditor.currentHtml()) }
+                    BarAction(Icons.Filled.Check, AppStrings.current.commonActions.save, enabled = !state.isLoading && !state.isSaving && state.uploading == 0) { viewModel.save(bodyEditor.editedHtml(state.draft.body)) }
                 )
             )
         },
@@ -98,7 +119,7 @@ fun AnnouncementEditScreen(
                 .fillMaxSize()
                 .padding(top = padding.calculateTopPadding(), bottom = bottomPadding)
                 .imePadding()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -114,7 +135,7 @@ fun AnnouncementEditScreen(
                         onValueChange = { v -> viewModel.updateDraft { it.copy(title = v) } },
                         label = { Text(strings.title) },
                         singleLine = true,
-                        isError = state.validationError != null,
+                        isError = state.validationError == strings.titleRequired,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     RichHtmlEditor(state = bodyEditor, label = strings.body, minLines = 8)
@@ -161,6 +182,34 @@ fun AnnouncementEditScreen(
                         }
                     }
                     SwitchRow(strings.isSticky, draft.isSticky, { v -> viewModel.updateDraft { it.copy(isSticky = v) } })
+                    if (draft.status == ManagedAnnouncementStatus.PUBLISHED) {
+                        // A start in the past is just when it came out; only a future one can still be planned.
+                        val later = state.publishesLater
+                        SwitchRow(strings.publishLater, later, viewModel::setPublishLater)
+                        if (later) MomentFields(strings.publishAt, state.scheduledSince, viewModel::setScheduledSince)
+                        SwitchRow(strings.archiveLater, draft.scheduledUntilIso != null, viewModel::setArchiveLater)
+                        if (draft.scheduledUntilIso != null) MomentFields(strings.archiveAt, state.scheduledUntil, viewModel::setScheduledUntil)
+                    }
+                }
+            }
+
+            Card(modifier = Modifier.fillMaxWidth(), colors = surfaceCardColors(), border = cardLineBorder()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(strings.attachments, style = MaterialTheme.typography.titleSmall)
+                    draft.attachments.forEach { file ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.AttachFile, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                            Text(file.name, modifier = Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium)
+                            IconButton(onClick = { viewModel.removeAttachment(file.id) }) {
+                                Icon(Icons.Filled.Close, contentDescription = "${AppStrings.current.commonActions.remove}: ${file.name}")
+                            }
+                        }
+                    }
+                    if (state.uploading > 0) CircularProgressIndicator(modifier = Modifier.padding(vertical = 8.dp).size(20.dp), strokeWidth = 2.dp)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        photoPicker?.let { picker -> TextButton(onClick = picker.pickFromGallery) { Text(strings.addPhoto) } }
+                        TextButton(onClick = pickFile) { Text(strings.addFile) }
+                    }
                 }
             }
 
@@ -181,4 +230,15 @@ fun AnnouncementEditScreen(
         }
         }
     }
+}
+
+/** Date and time of one moment, handed back whole. */
+@Composable
+private fun MomentFields(label: String, value: LocalDateTime?, onChange: (LocalDateTime) -> Unit) {
+    DateTimeFields(
+        label = label,
+        value = value,
+        onDateChange = { d -> value?.let { onChange(LocalDateTime(d, it.time)) } },
+        onTimeChange = { h, m -> value?.let { onChange(LocalDateTime(it.date, LocalTime(h, m))) } },
+    )
 }

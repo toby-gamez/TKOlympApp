@@ -24,6 +24,7 @@ import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.shared.registration.RegMode
 import com.tkolymp.shared.registration.RegistrationInput
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
@@ -50,7 +51,6 @@ fun RegistrationRoute(
     modeStr: String?,
     onClose: () -> Unit
 ) {
-    val coroutineScope = rememberCoroutineScope()
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var evJson by remember { mutableStateOf<JsonObject?>(null) }
@@ -104,8 +104,6 @@ fun RegistrationRoute(
                 else -> RegMode.Register
             }
 
-            val regResultMessage = remember { mutableStateOf<String?>(null) }
-
             Column {
                 RegistrationScreen(
                     eventId = eventId ?: 0L,
@@ -137,41 +135,27 @@ fun RegistrationRoute(
                         }
                         result ?: throw Exception(AppStrings.current.errorMessages.networkError)
                     },
-                    onSetLessonDemand = { registrationId, trainerId, lessonCount ->
-                        coroutineScope.launch {
-                            try {
-                                val success = withContext(Dispatchers.Default) {
-                                    ServiceLocator.eventService.setLessonDemand(registrationId, trainerId.toLong(), lessonCount)
+                    onSaveEdit = { registrationId, note, lessons ->
+                        // Finishes even when the user goes back meanwhile.
+                        withContext(Dispatchers.Default + NonCancellable) {
+                            lessons.forEach { (trainerId, count) ->
+                                if (!ServiceLocator.eventService.setLessonDemand(registrationId, trainerId.toLong(), count)) {
+                                    throw Exception(AppStrings.current.errorMessages.networkError)
                                 }
-                                regResultMessage.value = if (success) {
-                                    AppStrings.current.dialogs.dataSaved
-                                } else {
-                                    AppStrings.current.dialogs.saveFailed
-                                }
-                            } catch (_: Exception) {}
-                        }
-                    },
-                    onSetNote = { registrationId, note ->
-                        coroutineScope.launch {
-                            try {
-                                val iid = eventId ?: return@launch
+                            }
+                            if (note != null) {
+                                val iid = eventId ?: throw Exception(AppStrings.current.errorMessages.unknownError)
                                 val reg = registrations.firstOrNull {
                                     (it as? JsonObject)?.get("id")?.strContent() == registrationId
                                 } as? JsonObject
-                                val pid = (reg?.get("person") as? JsonObject)?.get("id")?.longContent()
-                                    ?: reg?.get("personId")?.longContent()
-                                val cid = (reg?.get("couple") as? JsonObject)?.get("id")?.longContent()
-                                    ?: reg?.get("coupleId")?.longContent()
-                                withContext(Dispatchers.Default) {
-                                    ServiceLocator.eventService.setEventInstanceRegistration(
-                                        instanceId = iid,
-                                        personId = pid,
-                                        coupleId = cid,
-                                        isRegistered = true,
-                                        note = note
-                                    )
-                                }
-                            } catch (_: Exception) {}
+                                ServiceLocator.eventService.setEventInstanceRegistration(
+                                    instanceId = iid,
+                                    personId = (reg?.get("person") as? JsonObject)?.get("id")?.longContent() ?: reg?.get("personId")?.longContent(),
+                                    coupleId = (reg?.get("couple") as? JsonObject)?.get("id")?.longContent() ?: reg?.get("coupleId")?.longContent(),
+                                    isRegistered = true,
+                                    note = note
+                                ) ?: throw Exception(AppStrings.current.errorMessages.networkError)
+                            }
                         }
                     },
                     onDelete = { registrationId ->
@@ -194,10 +178,6 @@ fun RegistrationRoute(
                         } ?: throw Exception(AppStrings.current.errorMessages.networkError)
                     }
                 )
-
-                regResultMessage.value?.let { msg ->
-                    Text(msg, modifier = Modifier.padding(8.dp), color = MaterialTheme.colorScheme.error)
-                }
             }
         }
     }

@@ -87,6 +87,18 @@ private fun firstImageUrl(obj: JsonObject): String? {
     }
 }
 
+private fun attachedFiles(obj: JsonObject): List<AttachedFile> {
+    val nodes = ((obj["attachments"] as? JsonObject)?.get("nodes") as? JsonArray) ?: return emptyList()
+    return nodes.mapNotNull { n ->
+        val row = n as? JsonObject ?: return@mapNotNull null
+        if ((row["inline"] as? JsonPrimitive)?.booleanOrNull == true) return@mapNotNull null
+        val file = row["file"] as? JsonObject ?: return@mapNotNull null
+        fun text(key: String) = (file[key] as? JsonPrimitive)?.contentOrNull
+        val url = resolveFileUrl(text("url")) ?: return@mapNotNull null
+        AttachedFile(text("name") ?: url.substringAfterLast('/'), url, text("contentType")?.startsWith("image/") == true)
+    }
+}
+
 /** Photo of the first person linked to the author's user account that has one. */
 private fun authorImageUrl(author: JsonObject): String? =
     (author["userProxiesList"] as? kotlinx.serialization.json.JsonArray)
@@ -137,7 +149,9 @@ class AnnouncementServiceImpl(
                         updatedAt = updatedAt,
                         isSticky = isSticky,
                         isVisible = isVisible,
-                        author = author
+                        author = author,
+                        status = (obj["status"] as? JsonPrimitive)?.contentOrNull,
+                        scheduledSince = (obj["scheduledSince"] as? JsonPrimitive)?.contentOrNull
                     )
                 } catch (e: CancellationException) { throw e } catch (t: Exception) {
                     null
@@ -156,7 +170,7 @@ class AnnouncementServiceImpl(
 
     override suspend fun getAnnouncementById(id: Long, forceRefresh: Boolean): DataResult<Announcement> {
         return try {
-            val cacheKey = "announcement_${'$'}id"
+            val cacheKey = "announcement_$id"
             if (!forceRefresh) cache.get<Announcement>(cacheKey)?.let { return DataResult.Success(it) }
             val variables = buildJsonObject { put("id", JsonPrimitive(id)) }
             val resp = client.post(singleQuery, variables)
@@ -189,7 +203,10 @@ class AnnouncementServiceImpl(
                     isSticky = isSticky,
                     isVisible = isVisible,
                     author = author,
-                    imageUrl = firstImageUrl(obj)
+                    imageUrl = firstImageUrl(obj),
+                    status = (obj["status"] as? JsonPrimitive)?.contentOrNull,
+                    scheduledSince = (obj["scheduledSince"] as? JsonPrimitive)?.contentOrNull,
+                    files = attachedFiles(obj)
                 )
                 try { cache.put(cacheKey, announcement, ttl = 5.minutes) } catch (e: CancellationException) { throw e } catch (_: Exception) {}
                 DataResult.Success(announcement)

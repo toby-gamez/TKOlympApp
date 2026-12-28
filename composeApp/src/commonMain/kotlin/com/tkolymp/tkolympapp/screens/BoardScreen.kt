@@ -253,7 +253,7 @@ fun BoardScreen(bottomPadding: Dp = 0.dp, onOpenNotice: (Long) -> Unit = {}, onC
                                     NoticeCard(
                                         authorName = authorName,
                                         authorImageUrl = a.author?.imageUrl,
-                                        meta = listOfNotNull(authorName.takeIf { it.isNotBlank() }, ago).joinToString(" · "),
+                                        meta = listOfNotNull(a.unpublishedLabel(), authorName.takeIf { it.isNotBlank() }, ago).joinToString(" · "),
                                         title = a.title ?: strings.dialogs.noName,
                                         body = previews[a.id] ?: remember(a.id, a.body) { formatHtmlContent(a.body ?: "") },
                                         onClick = { a.id.toLongOrNull()?.let { nid -> onOpenNotice(nid) } },

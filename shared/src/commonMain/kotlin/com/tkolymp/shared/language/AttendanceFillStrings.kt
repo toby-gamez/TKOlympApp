@@ -17,6 +17,8 @@ data class AttendanceFillStrings(
     val allFilledHint: String = "Events of this season you train will appear here as soon as they start.",
     val saveFailed: String = "Some attendance could not be saved",
     val untitledEvent: String = "Lesson",
+    /** Trainer's note on one person's attendance. */
+    val note: String = "Attendance note",
     /** Trainer marks someone else as present: not stats.attendanceAttended ("I attended"). */
     val attended: String = "Present",
     val summaryTitle: String = "Your season",

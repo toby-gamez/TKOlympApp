@@ -242,24 +242,30 @@ fun AttendancePersonRow(
             if (wide) {
                 AttendanceStatusChips(row.status, onSetStatus)
             } else {
-                Row {
-                    AttendanceStatusToggle(
-                        selected = row.status == AttendanceStatus.ATTENDED,
-                        icon = Icons.Filled.Check,
-                        label = "${row.name}: ${AppStrings.current.attendanceFill.attended}",
-                        selectedFill = if (isAppleStyle) successColor() else MaterialTheme.colorScheme.primaryContainer,
-                        onClick = { onSetStatus(AttendanceStatus.ATTENDED) }
-                    )
-                    AttendanceStatusToggle(
-                        selected = row.status == AttendanceStatus.NOT_EXCUSED,
-                        icon = Icons.Filled.Close,
-                        label = "${row.name}: ${AppStrings.current.stats.attendanceNotExcused}",
-                        selectedFill = if (isAppleStyle) BrandPrimary() else MaterialTheme.colorScheme.errorContainer,
-                        onClick = { onSetStatus(AttendanceStatus.NOT_EXCUSED) }
-                    )
-                }
+                AttendanceStatusToggles(row, onSetStatus)
             }
         }
+    }
+}
+
+/** The two icon toggles (present / absent) of one person, 48 dp targets each. */
+@Composable
+fun AttendanceStatusToggles(row: AttendanceRow, onSetStatus: (AttendanceStatus) -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier) {
+        AttendanceStatusToggle(
+            selected = row.status == AttendanceStatus.ATTENDED,
+            icon = Icons.Filled.Check,
+            label = "${row.name}: ${AppStrings.current.attendanceFill.attended}",
+            selectedFill = if (isAppleStyle) successColor() else MaterialTheme.colorScheme.primaryContainer,
+            onClick = { onSetStatus(AttendanceStatus.ATTENDED) }
+        )
+        AttendanceStatusToggle(
+            selected = row.status == AttendanceStatus.NOT_EXCUSED,
+            icon = Icons.Filled.Close,
+            label = "${row.name}: ${AppStrings.current.stats.attendanceNotExcused}",
+            selectedFill = if (isAppleStyle) BrandPrimary() else MaterialTheme.colorScheme.errorContainer,
+            onClick = { onSetStatus(AttendanceStatus.NOT_EXCUSED) }
+        )
     }
 }
 

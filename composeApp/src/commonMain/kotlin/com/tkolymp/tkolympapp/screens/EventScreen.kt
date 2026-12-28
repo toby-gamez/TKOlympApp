@@ -1,6 +1,21 @@
 package com.tkolymp.tkolympapp.screens
 
+import androidx.compose.ui.platform.LocalFocusManager
+import com.tkolymp.tkolympapp.components.OutlinedTextField
+import androidx.compose.material.icons.automirrored.outlined.Comment
+import androidx.compose.material.icons.automirrored.filled.Comment
 import com.tkolymp.tkolympapp.components.readableColumn
+import androidx.compose.ui.tooling.preview.Preview
+import com.tkolymp.tkolympapp.components.CircularProgressIndicator
+import com.tkolymp.tkolympapp.ui.theme.AppTheme
+import com.tkolymp.shared.attendance.AttendanceRow
+import com.tkolymp.shared.attendance.AttendanceStatus
+import com.tkolymp.shared.attendance.PendingAttendanceEvent
+import com.tkolymp.shared.viewmodels.EventAttendanceState
+import com.tkolymp.shared.viewmodels.EventAttendanceViewModel
+import com.tkolymp.tkolympapp.components.AttendanceStatusToggles
+import com.tkolymp.tkolympapp.components.platform.DialogActionStyle
+import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.tkolymp.tkolympapp.util.failure
 import com.tkolymp.tkolympapp.util.success
@@ -188,6 +203,10 @@ private fun boldTimes(text: String) = buildAnnotatedString {
 fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? = null, onOpenRegistration: ((String, String?) -> Unit)? = null, onOpenPerson: ((String) -> Unit)? = null, onOpenCouple: ((String) -> Unit)? = null, onOpenCohort: ((String) -> Unit)? = null, onOpenReminders: (() -> Unit)? = null, initialTab: Int = 0, onEdit: ((Long) -> Unit)? = null) {
     val viewModel = viewModel { EventViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val attendanceViewModel = viewModel { EventAttendanceViewModel() }
+    val attendance by attendanceViewModel.state.collectAsStateWithLifecycle()
+    var confirmRestAttended by remember { mutableStateOf(false) }
+    var noteFor by remember { mutableStateOf<AttendanceRow?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
@@ -200,6 +219,17 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
 
     LaunchedEffect(eventId) {
         viewModel.loadEvent(eventId, instanceId = instanceId, forceRefresh = true)
+    }
+
+    // Keyed by isLoading too: a refresh that brings the same event still has to re-read the attendance.
+    LaunchedEffect(state.isLoading, state.eventJson, state.isOffline) {
+        if (!state.isLoading && !state.isOffline && state.eventJson != null) attendanceViewModel.load(eventId, state.eventJson)
+    }
+    LaunchedEffect(attendance.saveFailed) {
+        if (attendance.saveFailed) {
+            snackbarHostState.showSnackbar(AppStrings.current.attendanceFill.saveFailed)
+            attendanceViewModel.dismissSaveError()
+        }
     }
 
     val haptics = LocalHapticFeedback.current
@@ -471,6 +501,12 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
 
                                 // Přihlášení účastníci
                                 DetailSectionLabel(AppStrings.current.registration.participants, trailing = participants.size.toString())
+                                attendance.event?.takeIf { it.pendingCount > 0 }?.let { event ->
+                                    AttendanceRestRow(
+                                        event = event,
+                                        onMarkRest = { if (event.isLesson) attendanceViewModel.markRestAttended() else confirmRestAttended = true }
+                                    )
+                                }
                                 if (participants.isEmpty()) {
                                     Text(
                                         AppStrings.current.registration.noParticipants,
@@ -485,7 +521,7 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
                                     ScheduleCard(Modifier.padding(horizontal = Spacing.default)) {
                                         participants.take(shownParticipants).forEachIndexed { i, item ->
                                             if (i > 0) RowDivider()
-                                            ParticipantRowView(item, onOpenPerson, onOpenCouple)
+                                            ParticipantRowView(item, onOpenPerson, onOpenCouple, attendance, attendanceViewModel::setStatus, onEditNote = { noteFor = it })
                                         }
                                     }
                                 }
@@ -533,6 +569,23 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
                 scope.launch { viewModel.deleteOnlyRegistration(eventId) }
             },
             dismiss = DialogAction(AppStrings.current.commonActions.cancel) { showDeleteConfirm = false }
+        )
+    }
+
+    noteFor?.let { row ->
+        AttendanceNoteDialog(row, onSave = { attendanceViewModel.setNote(row.registrationId, it); noteFor = null }, onDismiss = { noteFor = null })
+    }
+
+    attendance.event?.takeIf { confirmRestAttended }?.let { event ->
+        val s = AppStrings.current.attendanceFill
+        PlatformAlertDialog(
+            onDismissRequest = { confirmRestAttended = false },
+            title = s.confirmDayTitle.replace("{n}", event.pendingCount.toString()),
+            text = s.confirmEventText.replace("{event}", event.name.ifBlank { s.untitledEvent }),
+            confirm = DialogAction(AppStrings.current.commonActions.confirm, prominent = true) {
+                attendanceViewModel.markRestAttended(); confirmRestAttended = false
+            },
+            dismiss = DialogAction(AppStrings.current.commonActions.cancel, style = DialogActionStyle.Cancel) { confirmRestAttended = false }
         )
     }
 
@@ -584,12 +637,17 @@ private data class ParticipantItem(
     val manImageUrl: String? = null,
     val personId: String? = null,
     val coupleId: String? = null,
+    val registrationId: String? = null,
+    /** A couple's per-person registrations: attendance is kept on them, not on the couple's own. */
+    val childRegistrationIds: List<String> = emptyList(),
 )
 
 /** Registered participants, couples first, child registrations skipped (same rules as before the redesign). */
 private fun buildParticipants(state: EventState): List<ParticipantItem> {
     val coupleItems = mutableListOf<ParticipantItem>()
     val singleItems = mutableListOf<ParticipantItem>()
+    val childIds = state.registrations.mapNotNull { it.asJsonObjectOrNull() }
+        .groupBy({ it.str("parentRegistrationId") }, { it.str("id") })
     state.registrations.forEach { regEl ->
         val reg = regEl.asJsonObjectOrNull() ?: return@forEach
         if (reg.str("parentRegistrationId") != null) return@forEach
@@ -640,7 +698,8 @@ private fun buildParticipants(state: EventState): List<ParticipantItem> {
             if (!note.isNullOrBlank()) add("${AppStrings.current.registration.notePrefix}$note")
         }
 
-        val item = ParticipantItem(nameText, isMe, subItems, womanName, manName, personImage, womanImage, manImage, personId = if (couple == null) personId else null, coupleId = coupleId)
+        val item = ParticipantItem(nameText, isMe, subItems, womanName, manName, personImage, womanImage, manImage, personId = if (couple == null) personId else null, coupleId = coupleId,
+            registrationId = reg.str("id"), childRegistrationIds = reg.str("id")?.let { childIds[it] }.orEmpty().filterNotNull())
         if (couple != null) coupleItems.add(item) else singleItems.add(item)
     }
     return coupleItems + singleItems
@@ -679,7 +738,16 @@ private fun DetailInfoRowView(row: DetailInfoRow) {
 }
 
 @Composable
-private fun ParticipantRowView(item: ParticipantItem, onOpenPerson: ((String) -> Unit)? = null, onOpenCouple: ((String) -> Unit)? = null) {
+private fun ParticipantRowView(
+    item: ParticipantItem,
+    onOpenPerson: ((String) -> Unit)? = null,
+    onOpenCouple: ((String) -> Unit)? = null,
+    attendance: EventAttendanceState = EventAttendanceState(),
+    onSetStatus: (String, AttendanceStatus) -> Unit = { _, _ -> },
+    onEditNote: (AttendanceRow) -> Unit = {}
+) {
+    val ownRow = attendance.rowsById[item.registrationId]
+    val childRows = item.childRegistrationIds.mapNotNull { attendance.rowsById[it] }
     val open: (() -> Unit)? = when {
         item.coupleId != null && onOpenCouple != null -> { { onOpenCouple(item.coupleId) } }
         item.personId != null && onOpenPerson != null -> { { onOpenPerson(item.personId) } }
@@ -700,8 +768,117 @@ private fun ParticipantRowView(item: ParticipantItem, onOpenPerson: ((String) ->
             item.subItems.forEach { sub ->
                 Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            if (ownRow != null) AttendanceNote(ownRow)
         }
         if (item.isMe) Text(AppStrings.current.calendarView.youTag.lowercase(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.secondary)
+        if (ownRow != null) ParticipantAttendance(ownRow, attendance, onSetStatus, onEditNote)
+    }
+    childRows.forEach { row ->
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 58.dp, end = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.medium)
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(row.name, style = MaterialTheme.typography.bodyMedium)
+                AttendanceNote(row)
+            }
+            ParticipantAttendance(row, attendance, onSetStatus, onEditNote)
+        }
+    }
+}
+
+@Composable
+private fun ParticipantAttendance(row: AttendanceRow, attendance: EventAttendanceState, onSetStatus: (String, AttendanceStatus) -> Unit, onEditNote: (AttendanceRow) -> Unit) {
+    if (row.registrationId in attendance.saving) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { onEditNote(row) }) {
+            Icon(
+                if (row.note == null) Icons.AutoMirrored.Outlined.Comment else Icons.AutoMirrored.Filled.Comment,
+                contentDescription = "${row.name}: ${AppStrings.current.attendanceFill.note}",
+                tint = if (row.note == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        AttendanceStatusToggles(row, { onSetStatus(row.registrationId, it) })
+    }
+}
+
+@Composable
+private fun AttendanceNote(row: AttendanceRow) {
+    row.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+}
+
+/** Edits the trainer's note on one person's attendance; an empty text removes it. */
+@Composable
+private fun AttendanceNoteDialog(row: AttendanceRow, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var text by remember(row.registrationId) { mutableStateOf(row.note.orEmpty()) }
+    // iOS leaves the keyboard up when the focused field disappears with its dialog.
+    val focusManager = LocalFocusManager.current
+    val close = { focusManager.clearFocus(); onDismiss() }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(row.name) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                label = { Text(AppStrings.current.attendanceFill.note) },
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = { TextButton(onClick = { focusManager.clearFocus(); onSave(text) }) { Text(AppStrings.current.commonActions.save) } },
+        dismissButton = { TextButton(onClick = close) { Text(AppStrings.current.commonActions.cancel) } }
+    )
+}
+
+/** Above the participants while someone's attendance is missing: how many, and the bulk "rest attended". */
+@Composable
+private fun AttendanceRestRow(event: PendingAttendanceEvent, onMarkRest: () -> Unit) {
+    val s = AppStrings.current.attendanceFill
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = Spacing.default, end = Spacing.small),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            s.pendingPeople.replace("{n}", event.pendingCount.toString()),
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error
+        )
+        TextButton(onClick = onMarkRest, modifier = Modifier.heightIn(min = 48.dp)) {
+            Icon(Icons.Default.DoneAll, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(if (event.isLesson) s.markEventAttended else s.markRestAttended, modifier = Modifier.padding(start = Spacing.xs))
+        }
+    }
+}
+
+@Preview(name = "ParticipantAttendance — Light")
+@Composable
+private fun ParticipantAttendancePreviewLight() {
+    AppTheme(darkTheme = false) { ParticipantAttendancePreviewContent() }
+}
+
+@Preview(name = "ParticipantAttendance — Dark")
+@Composable
+private fun ParticipantAttendancePreviewDark() {
+    AppTheme(darkTheme = true) { ParticipantAttendancePreviewContent() }
+}
+
+@Composable
+private fun ParticipantAttendancePreviewContent() {
+    val event = PendingAttendanceEvent(
+        id = 1, name = "Vedený trénink", type = "GROUP", since = null, until = null, location = null,
+        rows = listOf(AttendanceRow("1", "Adam Novák", AttendanceStatus.ATTENDED), AttendanceRow("2", "Eva Nováková", AttendanceStatus.UNKNOWN))
+    )
+    Column {
+        AttendanceRestRow(event, {})
+        ScheduleCard {
+            ParticipantRowView(
+                ParticipantItem("Adam Novák - Eva Nováková", false, emptyList(), "Eva Nováková", "Adam Novák", childRegistrationIds = listOf("1", "2")),
+                attendance = EventAttendanceState(event)
+            )
+        }
     }
 }
 

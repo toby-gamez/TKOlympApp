@@ -75,7 +75,8 @@ fun SocialLinksRow(person: PersonDetails, modifier: Modifier = Modifier) {
     val uriHandler = LocalUriHandler.current
     FlowRow(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = ChipRowArrangement
     ) {
         links.forEach { link ->
             SuggestionChip(

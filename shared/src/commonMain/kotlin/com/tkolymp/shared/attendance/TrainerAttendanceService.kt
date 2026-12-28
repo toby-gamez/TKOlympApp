@@ -28,6 +28,7 @@ data class AttendanceRow(
     val registrationId: String,
     val name: String,
     val status: AttendanceStatus,
+    val note: String? = null,
 )
 
 /** A past event the trainer trains that still has attendance to fill. */
@@ -78,8 +79,14 @@ interface ITrainerAttendanceService {
         forceRefresh: Boolean = false
     ): List<PendingAttendanceEvent>
 
-    /** Sets the attendance of one registration; throws when the server rejects it. */
-    suspend fun setAttendance(registrationId: String, status: AttendanceStatus)
+    /**
+     * Attendance of one event, filled values included; null when it is cancelled, has not started or does not exist.
+     * Never cached. Throws when the server cannot be reached.
+     */
+    suspend fun fetchEventAttendance(eventId: Long, now: Instant): PendingAttendanceEvent? = null
+
+    /** Sets the attendance of one registration; throws when the server rejects it. The server replaces both values: pass the current [note] to keep it. */
+    suspend fun setAttendance(registrationId: String, status: AttendanceStatus, note: String?)
 }
 
 class TrainerAttendanceService(
@@ -160,11 +167,18 @@ class TrainerAttendanceService(
         return result
     }
 
-    override suspend fun setAttendance(registrationId: String, status: AttendanceStatus) {
+    override suspend fun fetchEventAttendance(eventId: Long, now: Instant): PendingAttendanceEvent? {
+        val resp = client.post(GraphQlOperations.EventAttendance, buildJsonObject { put("id", JsonPrimitive(eventId)) })
+        val event = ((resp as? JsonObject)?.get("data") as? JsonObject)?.get("event") as? JsonObject ?: return null
+        return TrainerAttendanceParser.parseStarted(event, now)
+    }
+
+    override suspend fun setAttendance(registrationId: String, status: AttendanceStatus, note: String?) {
         val variables = buildJsonObject {
             put("input", buildJsonObject {
                 put("eirId", registrationId.toLongOrNull()?.let(::JsonPrimitive) ?: JsonPrimitive(registrationId))
                 put("status", JsonPrimitive(status.name))
+                put("note", JsonPrimitive(note))
             })
         }
         val resp = client.post(GraphQlOperations.UpdateAttendance, variables)
@@ -217,29 +231,31 @@ object TrainerAttendanceParser {
         return regs
             .filter { it.str("registrationStatus") != "CANCELLED" }
             .filter { r -> r.str("id")?.let { it !in parentIds } == true }
-            .map { r -> AttendanceRow(r.str("id")!!, registrationName(r), AttendanceStatus.parse(r.str("status"))) }
+            .map { r -> AttendanceRow(r.str("id")!!, registrationName(r), AttendanceStatus.parse(r.str("status")), r.str("attendanceNote")?.takeIf { it.isNotBlank() }) }
             .sortedBy { it.name }
     }
 
-    fun parsePending(events: List<JsonObject>, now: Instant): List<PendingAttendanceEvent> = events.mapNotNull { e ->
-        val id = e.str("id")?.toLongOrNull() ?: return@mapNotNull null
-        if (e.str("isCancelled") == "true") return@mapNotNull null
+    /** The event with all its attendance, or null when it is cancelled or has not started yet. */
+    fun parseStarted(e: JsonObject, now: Instant): PendingAttendanceEvent? {
+        val id = e.str("id")?.toLongOrNull() ?: return null
+        if (e.str("isCancelled") == "true") return null
         val until = e.str("until")
         // Open from the start: many trainers fill attendance during the training.
         val started = (e.str("since") ?: until)?.let { runCatching { Instant.parse(it) }.getOrNull() }?.let { it <= now } ?: false
-        if (!started) return@mapNotNull null
-        val unknownStat = (e.obj("stats")?.get("unknown") as? JsonPrimitive)?.safeInt
-        if (unknownStat == 0) return@mapNotNull null
-        val rows = rowsOf(e)
-        if (rows.none { it.status == AttendanceStatus.UNKNOWN }) return@mapNotNull null
-        PendingAttendanceEvent(
+        if (!started) return null
+        return PendingAttendanceEvent(
             id = id,
             name = e.str("name")?.takeIf { it.isNotBlank() } ?: "",
             type = e.str("type"),
             since = e.str("since"),
             until = until,
             location = e.obj("location")?.str("name") ?: e.str("locationText")?.takeIf { it.isNotBlank() },
-            rows = rows,
+            rows = rowsOf(e),
         )
+    }
+
+    fun parsePending(events: List<JsonObject>, now: Instant): List<PendingAttendanceEvent> = events.mapNotNull { e ->
+        val unknownStat = (e.obj("stats")?.get("unknown") as? JsonPrimitive)?.safeInt
+        if (unknownStat == 0) null else parseStarted(e, now)?.takeIf { it.pendingCount > 0 }
     }.sortedByDescending { it.since }
 }

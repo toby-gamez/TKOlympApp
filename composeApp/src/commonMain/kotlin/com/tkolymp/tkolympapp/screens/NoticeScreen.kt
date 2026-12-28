@@ -1,4 +1,9 @@
 package com.tkolymp.tkolympapp.screens
+import com.tkolymp.shared.announcements.Announcement
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.foundation.layout.heightIn
 import com.tkolymp.shared.utils.withImageWidth
 import com.tkolymp.tkolympapp.components.announcementManageBarActions
 import com.tkolymp.tkolympapp.components.PlatformTopBar
@@ -107,6 +112,7 @@ fun NoticeScreen(announcementId: Long, onBack: (() -> Unit)? = null, onEdit: ((L
     val shareText = remember(a?.title, a?.body) { HtmlPlainText.shareText(a?.title, a?.body) }
     val shareAction = if (shareText.isNotEmpty()) BarAction(Icons.Filled.Share, shareLabel) { share(shareText) } else null
 
+    val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val showMessage: (String) -> Unit = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
@@ -178,7 +184,7 @@ fun NoticeScreen(announcementId: Long, onBack: (() -> Unit)? = null, onEdit: ((L
                         Column {
                             Text(authorName.ifBlank { "–" }, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                             Text(
-                                listOfNotNull(createdFormatted, ago).joinToString(" · "),
+                                listOfNotNull(a.unpublishedLabel(), createdFormatted, ago).joinToString(" · "),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -242,6 +248,23 @@ fun NoticeScreen(announcementId: Long, onBack: (() -> Unit)? = null, onEdit: ((L
                         }
                     }
 
+                    if (a.files.isNotEmpty()) {
+                        Text(strings.management.attachments, modifier = Modifier.padding(top = Spacing.large, bottom = Spacing.xs), style = MaterialTheme.typography.titleSmall)
+                        a.files.forEach { file ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) {
+                                    if (file.isImage) fullScreenImageUrl.value = file.url
+                                    else try { uriHandler.openUri(file.url) } catch (_: Exception) { showMessage(strings.commonActions.error) }
+                                },
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.small)
+                            ) {
+                                Icon(Icons.Filled.AttachFile, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                                Text(file.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                    }
+
                     // No ready QR: a draft read from the text
                     state.paymentDraft?.let { draft ->
                         PaymentDraftCard(
@@ -270,5 +293,16 @@ fun NoticeScreen(announcementId: Long, onBack: (() -> Unit)? = null, onEdit: ((L
                 confirm = DialogAction(AppStrings.current.commonActions.ok) { viewModel.clearError() }
             )
         }
+    }
+}
+
+/** What an editor sees on an announcement that members do not: "Scheduled 4. 1. 18:00", "Draft", "Archived"; null once it is out. */
+internal fun Announcement.unpublishedLabel(): String? {
+    val strings = AppStrings.current.management
+    return when (status) {
+        "SCHEDULED" -> listOfNotNull(strings.statusScheduled, scheduledSince?.let { parseToLocal(it) }?.let { formatShortDateTime(it.date, it.hour, it.minute) }).joinToString(" ")
+        "DRAFT" -> strings.statusDraft
+        "ARCHIVED" -> strings.statusArchived
+        else -> null
     }
 }
