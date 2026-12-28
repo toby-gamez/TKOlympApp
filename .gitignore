@@ -64,4 +64,36 @@ tools/graphql/node_modules/
 # Claude Code local settings (holds TASKINO_API_KEY)
 .claude/settings.local.json
 .claude/taskino.sh
-iosApp/iosApp.xcodeproj/project.xcworkspace/xcuserdata/Mac.xcuserdatad/UserInterfaceState.xcuserstate
+
+# macOS
+.DS_Store
+
+# Xcode (per-user state and build output; shared schemes and Package.resolved stay tracked)
+xcuserdata/
+*.xcuserstate
+*.xccheckout
+*.xcscmblueprint
+DerivedData/
+*.xcresult
+*.xcarchive
+*.ipa
+*.dSYM/
+*.dSYM.zip
+.swiftpm/
+
+# iOS signing
+*.p8
+*.p12
+*.mobileprovision
+
+# Kotlin / Gradle / Android output
+.kotlin/
+.gradle/
+.cxx/
+.externalNativeBuild/
+composeApp/release/
+*.apk
+*.aab
+*.iml
+*.hprof
+*.log
