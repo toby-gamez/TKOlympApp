@@ -154,6 +154,19 @@ class ManagementServiceTest {
     }
 
     @Test
+    fun editingKeepsTheRegistrationPeriodUnlessTheLockIsChanged() {
+        fun loaded(open: Boolean) = ManagementGraphQl.parseEventDraft(
+            obj("""{"id":"1","name":"A","registrationInfo":{"registrationOpen":$open}}""")
+        )
+        for (open in listOf(true, false)) {
+            assertFalse(ManagementGraphQl.eventPatch(loaded(open).copy(name = "B")).containsKey("registrationPeriod"))
+        }
+        assertEquals(JsonNull, ManagementGraphQl.eventPatch(loaded(true).copy(isLocked = true))["registrationPeriod"])
+        val unbounded = buildJsonObject { put("start", JsonNull); put("end", JsonNull) }
+        assertEquals(unbounded, ManagementGraphQl.eventPatch(loaded(false).copy(isLocked = false))["registrationPeriod"])
+    }
+
+    @Test
     fun createEvent_setsDescriptionOnCreatedInstance() = runTest {
         val client = RoutingGraphQlClient(
             mapOf(
