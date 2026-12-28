@@ -350,11 +350,10 @@ class EventService(
             ?.get("setEventInstanceRegistration")?.jsonObject
             ?.get("eventInstanceRegistration") as? JsonObject
 
-        if (reg != null) {
-            try { cache.invalidatePrefix("calendar_") } catch (_: Exception) {}
-            try { cache.invalidatePrefix("overview_") } catch (_: Exception) {}
-            try { cache.invalidate("event_$instanceId") } catch (_: Exception) {}
-        }
+        // Also without a returned registration (signing out can answer with none): the change went through.
+        try { cache.invalidatePrefix("calendar_") } catch (_: Exception) {}
+        try { cache.invalidatePrefix("overview_") } catch (_: Exception) {}
+        try { cache.invalidate("event_$instanceId") } catch (_: Exception) {}
         return reg
     }
 

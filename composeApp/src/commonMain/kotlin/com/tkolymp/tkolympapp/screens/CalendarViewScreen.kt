@@ -84,7 +84,11 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -148,7 +152,6 @@ fun CalendarViewScreen(
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
     val resumeSeen = remember { mutableStateOf(false) }
-    val cachedLayout = remember { mutableStateOf<List<EventLayoutData>?>(null) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -206,10 +209,17 @@ fun CalendarViewScreen(
 
         SwipeToReload(
             isRefreshing = state.isLoading,
-            onRefresh = { scope.launch { viewModel.loadEvents() } },
+            onRefresh = { scope.launch { viewModel.loadEvents(forceRefresh = true) } },
             modifier = Modifier.weight(1f)
         ) {
-            SkeletonCrossfade(state.error == null && state.isLoading && state.layoutData.isEmpty()) { showSkeleton ->
+            // Only for the first load: a day or week change keeps the axis (and its scroll position) and fills it in.
+            var loadStarted by remember { mutableStateOf(false) }
+            var loadedOnce by remember { mutableStateOf(false) }
+            LaunchedEffect(state.isLoading, state.layoutData.isEmpty()) {
+                if (state.layoutData.isNotEmpty() || (loadStarted && !state.isLoading)) loadedOnce = true
+                if (state.isLoading) loadStarted = true
+            }
+            SkeletonCrossfade(state.error == null && state.isLoading && state.layoutData.isEmpty() && !loadedOnce) { showSkeleton ->
             if (state.error != null) {
                 Box(
                     modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -237,10 +247,8 @@ fun CalendarViewScreen(
             } else {
                 when (state.viewMode) {
                     ViewMode.DAY -> {
-                        val layoutListToRender = if (state.layoutData.isEmpty() && state.isOffline && cachedLayout.value != null) cachedLayout.value.orEmpty() else state.layoutData.values.toList()
-                        LaunchedEffect(state.layoutData) { if (state.layoutData.isNotEmpty()) cachedLayout.value = state.layoutData.values.toList() }
                         SingleDayTimelineView(
-                            events = layoutListToRender,
+                            events = state.layoutData.values.toList(),
                             selectedDate = state.selectedDate,
                             onEventClick = onEventClick
                         )
@@ -545,16 +553,7 @@ internal fun SingleDayTimelineView(
                 }
                 
                 // Render events
-                events.forEach { layoutData ->
-                    TimelineEventCard(
-                        layoutData = layoutData,
-                        minuteHeight = minuteHeight,
-                        onClick = {
-                            val evId = layoutData.event.event?.id ?: return@TimelineEventCard
-                            onEventClick(evId, layoutData.event.id)
-                        }
-                    )
-                }
+                TimelineDayEvents(events, minuteHeight, onEventClick, Modifier.fillMaxSize())
 
                 // Now line (on top of events)
                 NowLine(
@@ -578,6 +577,13 @@ internal fun MultiDayTimelineView(
     modifier: Modifier = Modifier
 ) {
     val eventsByDate = remember(events) { events.groupBy { it.event.startTime.date } }
+    // A whole week of cards in one frame froze the screen for a moment. The first days (all a phone shows) come at
+    // once, the others one per frame. Only when a range gets its first events, so a refresh never blanks a day.
+    val hasEvents = events.isNotEmpty()
+    var composedDays by remember(dates, hasEvents) { mutableIntStateOf(DAYS_IN_FIRST_FRAME) }
+    LaunchedEffect(dates, hasEvents) {
+        while (hasEvents && composedDays < dates.size) withFrameNanos { composedDays++ }
+    }
     val verticalScrollState = rememberScrollState()
     val horizontalScrollState = rememberScrollState()
     val minuteHeight = 0.8.dp // Slightly compressed for multi-day view
@@ -665,7 +671,7 @@ internal fun MultiDayTimelineView(
                     .horizontalScroll(horizontalScrollState)
                     .height(totalHeight)
             ) {
-                dates.forEach { date ->
+                dates.forEachIndexed { dayIndex, date ->
                     Column(
                         modifier = Modifier.width(dayWidth)
                     ) {
@@ -690,17 +696,9 @@ internal fun MultiDayTimelineView(
                             }
                             
                             // Events for this day
-                            (eventsByDate[date] ?: emptyList()).forEach { layoutData ->
-                                TimelineEventCard(
-                                    layoutData = layoutData,
-                                    minuteHeight = minuteHeight,
-                                    compact = true,
-                                    onClick = {
-                                        val evId = layoutData.event.event?.id ?: return@TimelineEventCard
-                                        onEventClick(evId, layoutData.event.id)
-                                    }
-                                )
-                            }
+                            if (dayIndex < composedDays) TimelineDayEvents(
+                                eventsByDate[date].orEmpty(), minuteHeight, onEventClick, Modifier.fillMaxSize(), compact = true
+                            )
                             
                             // Now line on top of events (only for today)
                             if (date == today) {
@@ -799,29 +797,67 @@ internal fun NowLine(
     )
 }
 
+private const val DAYS_IN_FIRST_FRAME = 2
+
 /**
- * Individual event card in timeline
+ * One day's event cards, placed by start time and collision column. A single layout places them all; a
+ * BoxWithConstraints per card composed every card a second time during measurement.
+ */
+@Composable
+internal fun TimelineDayEvents(
+    events: List<EventLayoutData>,
+    minuteHeight: Dp,
+    onEventClick: (Long, Long?) -> Unit,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
+) {
+    val club by com.tkolymp.shared.club.ClubSettings.state.collectAsStateWithLifecycle()
+    Layout(
+        modifier = modifier,
+        content = {
+            events.forEach { layoutData ->
+                TimelineEventCard(
+                    layoutData = layoutData,
+                    useTrainerInitials = club.useTrainerInitials,
+                    compact = compact,
+                    onClick = {
+                        val evId = layoutData.event.event?.id ?: return@TimelineEventCard
+                        onEventClick(evId, layoutData.event.id)
+                    }
+                )
+            }
+        }
+    ) { measurables, constraints ->
+        val placeables = measurables.mapIndexed { i, measurable ->
+            val data = events[i]
+            val height = (minuteHeight * data.durationMinutes).coerceAtLeast(20.dp).roundToPx()
+            measurable.measure(Constraints.fixed(constraints.maxWidth / data.totalColumns, height))
+        }
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            placeables.forEachIndexed { i, placeable ->
+                val data = events[i]
+                placeable.placeRelative(
+                    x = constraints.maxWidth * data.column / data.totalColumns,
+                    y = (minuteHeight * data.startMinute).roundToPx()
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Individual event card in timeline; [TimelineDayEvents] sizes and places it.
  */
 @Composable
 internal fun TimelineEventCard(
     layoutData: EventLayoutData,
-    minuteHeight: Dp,
-    compact: Boolean = false,
+    useTrainerInitials: Boolean,
     onClick: () -> Unit,
+    compact: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val event = layoutData.event
-    val offsetDp = minuteHeight * layoutData.startMinute
-    val heightDp = minuteHeight * layoutData.durationMinutes
-    
-    // Calculate width and offset based on collision columns
-    val totalColumns = layoutData.totalColumns
-    val column = layoutData.column
-    
-    // Calculate fractions for positioning
-    val widthFraction = 1f / totalColumns
-    val leftFraction = column.toFloat() / totalColumns
-    
+
     val isLesson = event.type?.equals("lesson", ignoreCase = true) == true
     
     // For lessons, get couple name or "VOLNO"
@@ -842,10 +878,9 @@ internal fun TimelineEventCard(
     
     val isFreeLesson = coupleInfo?.isFree == true
     
-    val club by com.tkolymp.shared.club.ClubSettings.state.collectAsStateWithLifecycle()
-    val trainerName = remember(event.event, isLesson, club.useTrainerInitials) {
+    val trainerName = remember(event.event, isLesson, useTrainerInitials) {
         val name = if (isLesson) event.event?.eventTrainersList?.firstOrNull() else null
-        if (club.useTrainerInitials && name != null) com.tkolymp.shared.club.trainerInitials(name) else name
+        if (useTrainerInitials && name != null) com.tkolymp.shared.club.trainerInitials(name) else name
     }
     val isMine = event.isMyEvent
     val cancelled = event.isCancelled
@@ -875,85 +910,76 @@ internal fun TimelineEventCard(
         else -> 3
     }
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val totalWidth = maxWidth
-        val cardWidth = totalWidth * widthFraction
-        val leftOffset = totalWidth * leftFraction
-
-        Box(
-            modifier = Modifier
-                .width(cardWidth)
-                .offset(x = leftOffset, y = offsetDp)
-                .height(heightDp.coerceAtLeast(20.dp))
-                .padding(horizontal = 3.dp, vertical = 1.dp)
-                .clip(shape)
-                .background(background)
-                .then(
-                    when {
-                        isGroup -> Modifier.drawBehind {
-                            drawRect(accent, size = androidx.compose.ui.geometry.Size(size.width, with(density) { 3.dp.toPx() }))
-                            if (isMine) {
-                                val w = with(density) { 1.5.dp.toPx() }
-                                drawRoundRect(
-                                    BrandLightPrimary,
-                                    topLeft = Offset(w / 2, w / 2),
-                                    size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
-                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(with(density) { 8.dp.toPx() }),
-                                    style = androidx.compose.ui.graphics.drawscope.Stroke(w)
-                                )
-                            }
-                        }
-                        isFreeLesson && !cancelled -> Modifier.drawBehind {
+    Box(
+        modifier = modifier
+            .padding(horizontal = 3.dp, vertical = 1.dp)
+            .clip(shape)
+            .background(background)
+            .then(
+                when {
+                    isGroup -> Modifier.drawBehind {
+                        drawRect(accent, size = androidx.compose.ui.geometry.Size(size.width, with(density) { 3.dp.toPx() }))
+                        if (isMine) {
                             val w = with(density) { 1.5.dp.toPx() }
                             drawRoundRect(
-                                ok,
+                                BrandLightPrimary,
                                 topLeft = Offset(w / 2, w / 2),
                                 size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
                                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(with(density) { 8.dp.toPx() }),
-                                style = androidx.compose.ui.graphics.drawscope.Stroke(
-                                    w,
-                                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(14f, 10f))
-                                )
+                                style = androidx.compose.ui.graphics.drawscope.Stroke(w)
                             )
                         }
-                        !isMine && !cancelled -> Modifier.border(1.dp, outline, shape)
-                        else -> Modifier
                     }
-                )
-                .clickable(onClick = onClick)
-                .padding(horizontal = 6.dp, vertical = 3.dp)
-        ) {
-            Column {
-                if (!compact && layoutData.durationMinutes >= 30) {
-                    Text(
-                        text = "${CalendarUtils.formatTime(event.startTime)}–${CalendarUtils.formatTime(event.endTime)}",
-                        fontSize = 10.sp,
-                        lineHeight = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = foreground.copy(alpha = 0.85f),
-                        maxLines = 1
-                    )
+                    isFreeLesson && !cancelled -> Modifier.drawBehind {
+                        val w = with(density) { 1.5.dp.toPx() }
+                        drawRoundRect(
+                            ok,
+                            topLeft = Offset(w / 2, w / 2),
+                            size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(with(density) { 8.dp.toPx() }),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(
+                                w,
+                                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(14f, 10f))
+                            )
+                        )
+                    }
+                    !isMine && !cancelled -> Modifier.border(1.dp, outline, shape)
+                    else -> Modifier
                 }
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 3.dp)
+    ) {
+        Column {
+            if (!compact && layoutData.durationMinutes >= 30) {
                 Text(
-                    text = displayTitle,
-                    fontSize = 11.5.sp,
-                    lineHeight = 14.sp,
+                    text = "${CalendarUtils.formatTime(event.startTime)}–${CalendarUtils.formatTime(event.endTime)}",
+                    fontSize = 10.sp,
+                    lineHeight = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    textDecoration = if (cancelled) TextDecoration.LineThrough else null,
-                    maxLines = titleMaxLines,
-                    overflow = TextOverflow.Ellipsis,
-                    color = foreground
+                    color = foreground.copy(alpha = 0.85f),
+                    maxLines = 1
                 )
-                if (!compact && layoutData.durationMinutes >= 60 && isLesson && !trainerName.isNullOrBlank()) {
-                    Text(
-                        text = trainerName,
-                        fontSize = 10.sp,
-                        lineHeight = 13.sp,
-                        color = foreground.copy(alpha = 0.85f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+            }
+            Text(
+                text = displayTitle,
+                fontSize = 11.5.sp,
+                lineHeight = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                textDecoration = if (cancelled) TextDecoration.LineThrough else null,
+                maxLines = titleMaxLines,
+                overflow = TextOverflow.Ellipsis,
+                color = foreground
+            )
+            if (!compact && layoutData.durationMinutes >= 60 && isLesson && !trainerName.isNullOrBlank()) {
+                Text(
+                    text = trainerName,
+                    fontSize = 10.sp,
+                    lineHeight = 13.sp,
+                    color = foreground.copy(alpha = 0.85f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }
