@@ -265,6 +265,9 @@ internal object ManagementGraphQl {
             event("first") ?: return@mapNotNull null, event("second") ?: return@mapNotNull null)
     }.sortedBy { it.first.since.orEmpty() }
 
+    private fun isLocked(inst: JsonObject): Boolean =
+        inst.obj("registrationInfo")?.bool("registrationOpen")?.not() ?: inst.bool("isLocked") ?: false
+
     fun parseEventDraft(inst: JsonObject): EventDraft = EventDraft(
         name = inst.str("name").orEmpty(),
         type = inst.str("type")?.let { t -> ManagedEventType.entries.firstOrNull { it.name == t } } ?: ManagedEventType.LESSON,
@@ -275,7 +278,8 @@ internal object ManagementGraphQl {
         capacity = (inst["capacity"] as? JsonPrimitive)?.safeInt,
         isVisible = inst.bool("isVisible") ?: true,
         isPublic = inst.bool("isPublic") ?: false,
-        isLocked = inst.obj("registrationInfo")?.bool("registrationOpen")?.not() ?: inst.bool("isLocked") ?: false,
+        isLocked = isLocked(inst),
+        wasLocked = isLocked(inst),
         enableNotes = inst.bool("enableNotes") ?: false,
         isCancelled = inst.bool("isCancelled") ?: false,
         description = inst.str("description").orEmpty(),
@@ -339,7 +343,8 @@ internal object ManagementGraphQl {
         put("capacity", draft.capacity?.let { JsonPrimitive(it) } ?: JsonNull)
         put("isVisible", draft.isVisible)
         put("isPublic", draft.isPublic)
-        put("registrationPeriod", registrationPeriod(draft.isLocked))
+        // The web can set exact registration dates; keep them unless the switch was really flipped here.
+        if (draft.isLocked != draft.wasLocked) put("registrationPeriod", registrationPeriod(draft.isLocked))
         put("enableNotes", draft.enableNotes)
         put("isCancelled", draft.isCancelled)
         put("description", draft.description)
