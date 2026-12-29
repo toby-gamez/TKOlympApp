@@ -20,8 +20,16 @@ data class Announcement(
     val isSticky: Boolean = false,
     val isVisible: Boolean = false,
     val author: Author? = null,
-    val imageUrl: String? = null
+    val imageUrl: String? = null,
+    /** Backend status (DRAFT, SCHEDULED, PUBLISHED, ARCHIVED); editors also see announcements that are not out yet. */
+    val status: String? = null,
+    val scheduledSince: String? = null,
+    /** Files attached on purpose, without the pictures placed in the text. */
+    val files: List<AttachedFile> = emptyList()
 )
+
+@Serializable
+data class AttachedFile(val name: String, val url: String, val isImage: Boolean = false)
 
 /** Newest first by creation time (the date the cards show); `updatedAt` only breaks ties. */
 fun List<Announcement>.sortedNewestFirst(): List<Announcement> =

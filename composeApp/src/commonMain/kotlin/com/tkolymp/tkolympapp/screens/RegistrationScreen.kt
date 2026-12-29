@@ -123,9 +123,9 @@ fun RegistrationScreen(
     eventType: String? = null,
     onClose: () -> Unit,
     onRegister: suspend (List<RegistrationInput>) -> Unit,
-    onSetLessonDemand: (String, Int, Int) -> Unit,
-    onDelete: suspend (String) -> Unit,
-    onSetNote: ((String, String) -> Unit)? = null
+    /** Saves the changes of an own registration (null note = unchanged, trainer id to lesson count); throws when it fails. */
+    onSaveEdit: suspend (registrationId: String, note: String?, lessons: List<Pair<Int, Int>>) -> Unit,
+    onDelete: suspend (String) -> Unit
 ) {
     Scaffold(
         topBar = {
@@ -547,20 +547,29 @@ fun RegistrationScreen(
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                             }
-                            Button(onClick = {
+                            val isSavingEdit = remember { mutableStateOf(false) }
+                            Button(enabled = !isSavingEdit.value, onClick = {
                                 showEditError.value = null
-                                try {
-                                    // call onSetLessonDemand for each trainer using countsState (only for camp/rezervation)
-                                    val regId = selectedId
-                                    if (showLessonSelection) countsState.forEachIndexed { i, cnt ->
-                                        val trainerId = (trainers[i] as? JsonObject)?.get("id")?.jsonPrimitive?.safeInt ?: i
-                                        onSetLessonDemand(regId, trainerId, cnt)
+                                // Only what changed: an untouched trainer or note is not sent again.
+                                val before = computeInitCountsFor(ownedRegistrations, trainers, selectedId)
+                                val lessons = if (!showLessonSelection) emptyList() else countsState.mapIndexedNotNull { i, cnt ->
+                                    if (cnt == before.getOrNull(i)) null
+                                    else ((trainers[i] as? JsonObject)?.get("id")?.jsonPrimitive?.safeInt ?: i) to cnt
+                                }
+                                val oldNote = (ownedRegistrations.firstOrNull { (it as? JsonObject)?.get("id")?.jsonPrimitive?.contentOrNull == selectedId } as? JsonObject)
+                                    ?.get("note")?.jsonPrimitive?.contentOrNull.orEmpty()
+                                val note = editNoteState.value.takeIf { enableNotes && it != oldNote }
+                                isSavingEdit.value = true
+                                scope.launch {
+                                    try {
+                                        onSaveEdit(selectedId, note, lessons)
+                                        onClose()
+                                    } catch (e: CancellationException) { throw e } catch (t: Exception) {
+                                        Logger.d("RegScreen", "saving the registration failed: ${t.message}")
+                                        showEditError.value = t.message ?: AppStrings.current.errorMessages.errorUpdating
+                                    } finally {
+                                        isSavingEdit.value = false
                                     }
-                                    if (enableNotes) onSetNote?.invoke(selectedId, editNoteState.value)
-                                    onClose()
-                                } catch (e: CancellationException) { throw e } catch (t: Exception) {
-                                    Logger.d("RegScreen", "SetLessonDemand failed: ${t.message}")
-                                    showEditError.value = t.message ?: AppStrings.current.errorMessages.errorUpdating
                                 }
                             }, modifier = Modifier.fillMaxWidth()) { Text(AppStrings.current.commonActions.saveChanges) }
                             if (!showEditError.value.isNullOrBlank()) {

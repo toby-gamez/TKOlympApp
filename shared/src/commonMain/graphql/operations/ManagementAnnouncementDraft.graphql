@@ -1,6 +1,7 @@
 query ManagementAnnouncementDraft($id: BigInt!) {
   announcement(id: $id) {
-    id title body isSticky status authorId
-    announcementAudiences { nodes { cohortId } }
+    id title body isSticky status authorId scheduledSince scheduledUntil
+    announcementAudiences { nodes { id cohortId audienceRole } }
+    attachments { nodes { inline file { id name displayName } } }
   }
 }

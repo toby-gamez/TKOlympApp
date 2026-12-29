@@ -40,6 +40,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.tkolymp.shared.language.AppStrings
+import com.tkolymp.shared.management.EventOccurrence
+import com.tkolymp.shared.management.EventRepeat
 import com.tkolymp.shared.management.ManagementOption
 import com.tkolymp.shared.utils.formatShortDate
 import com.tkolymp.tkolympapp.ui.theme.AppTheme
@@ -88,17 +90,10 @@ fun DateTimeFields(
     modifier: Modifier = Modifier,
 ) {
     val strings = AppStrings.current.management
-    var showDate by remember { mutableStateOf(false) }
     var showTime by remember { mutableStateOf(false) }
 
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PickerField(
-            label = "$label – ${strings.date}",
-            value = value?.date?.let { formatShortDate(it) }.orEmpty(),
-            icon = Icons.Filled.Event,
-            onClick = { showDate = true },
-            modifier = Modifier.weight(1.4f),
-        )
+        DateField(label = "$label – ${strings.date}", value = value?.date, onDateChange = onDateChange, modifier = Modifier.weight(1.4f))
         PickerField(
             label = label,
             value = value?.let { formatTime(it.hour, it.minute) }.orEmpty(),
@@ -106,31 +101,6 @@ fun DateTimeFields(
             onClick = { showTime = true },
             modifier = Modifier.weight(1f),
         )
-    }
-
-    if (showDate) {
-        PlatformDatePickerDialog(
-            initialDate = value?.date,
-            onConfirm = { onDateChange(it); showDate = false },
-            onDismiss = { showDate = false },
-        ) {
-            // DatePicker works in UTC-midnight milliseconds.
-            val pickerState = rememberDatePickerState(
-                initialSelectedDateMillis = value?.date?.atStartOfDayIn(TimeZone.UTC)?.toEpochMilliseconds()
-            )
-            DatePickerDialog(
-                onDismissRequest = { showDate = false },
-                confirmButton = {
-                    TextButton(onClick = {
-                        pickerState.selectedDateMillis?.let { ms ->
-                            onDateChange(Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.UTC).date)
-                        }
-                        showDate = false
-                    }) { Text(AppStrings.current.commonActions.ok) }
-                },
-                dismissButton = { TextButton(onClick = { showDate = false }) { Text(AppStrings.current.commonActions.cancel) } },
-            ) { DatePicker(state = pickerState) }
-        }
     }
 
     if (showTime) {
@@ -153,6 +123,98 @@ fun DateTimeFields(
                 dismissButton = { TextButton(onClick = { showTime = false }) { Text(AppStrings.current.commonActions.cancel) } },
                 text = { TimePicker(state = timeState) },
             )
+        }
+    }
+}
+
+/** Date picker for a day without a time. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DateField(label: String, value: LocalDate?, onDateChange: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
+    var showDate by remember { mutableStateOf(false) }
+    PickerField(
+        label = label,
+        value = value?.let { formatShortDate(it) }.orEmpty(),
+        icon = Icons.Filled.Event,
+        onClick = { showDate = true },
+        modifier = modifier,
+    )
+    if (showDate) {
+        PlatformDatePickerDialog(
+            initialDate = value,
+            onConfirm = { onDateChange(it); showDate = false },
+            onDismiss = { showDate = false },
+        ) {
+            // DatePicker works in UTC-midnight milliseconds.
+            val pickerState = rememberDatePickerState(
+                initialSelectedDateMillis = value?.atStartOfDayIn(TimeZone.UTC)?.toEpochMilliseconds()
+            )
+            DatePickerDialog(
+                onDismissRequest = { showDate = false },
+                confirmButton = {
+                    TextButton(onClick = {
+                        pickerState.selectedDateMillis?.let { ms ->
+                            onDateChange(Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.UTC).date)
+                        }
+                        showDate = false
+                    }) { Text(AppStrings.current.commonActions.ok) }
+                },
+                dismissButton = { TextButton(onClick = { showDate = false }) { Text(AppStrings.current.commonActions.cancel) } },
+            ) { DatePicker(state = pickerState) }
+        }
+    }
+}
+
+/** Repetition of a new event: how often, until when, and the resulting dates, each of which can be left out. */
+@Composable
+fun RepeatFields(
+    repeat: EventRepeat,
+    until: LocalDate?,
+    occurrences: List<EventOccurrence>,
+    skippedDates: Set<LocalDate>,
+    onRepeatChange: (EventRepeat) -> Unit,
+    onUntilChange: (LocalDate) -> Unit,
+    onToggleDate: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val strings = AppStrings.current.management
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(strings.repeat, style = MaterialTheme.typography.titleSmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = ChipRowArrangement) {
+            EventRepeat.entries.forEach { option ->
+                FilterChip(
+                    selected = option == repeat,
+                    onClick = { onRepeatChange(option) },
+                    label = {
+                        Text(
+                            when (option) {
+                                EventRepeat.NONE -> strings.repeatNone
+                                EventRepeat.WEEKLY -> strings.repeatWeekly
+                                EventRepeat.BIWEEKLY -> strings.repeatBiweekly
+                            }
+                        )
+                    },
+                )
+            }
+        }
+        if (repeat != EventRepeat.NONE) {
+            DateField(label = strings.repeatUntil, value = until, onDateChange = onUntilChange, modifier = Modifier.fillMaxWidth())
+            Column {
+                Text(
+                    strings.repeatCount.replace("{n}", occurrences.count { it.date !in skippedDates }.toString()),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(strings.repeatHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = ChipRowArrangement) {
+                occurrences.forEach { o ->
+                    FilterChip(
+                        selected = o.date !in skippedDates,
+                        onClick = { onToggleDate(o.date) },
+                        label = { Text(formatShortDate(o.date)) },
+                    )
+                }
+            }
         }
     }
 }
@@ -188,7 +250,7 @@ fun OptionChips(
         if (hint != null) {
             Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = ChipRowArrangement) {
             visible.forEach { option ->
                 val selected = option.id in selectedIds
                 FilterChip(
@@ -228,6 +290,13 @@ private fun ManagementFormFieldsPreviewContent() {
             value = LocalDateTime(2026, 9, 26, 17, 30),
             onDateChange = {},
             onTimeChange = { _, _ -> },
+        )
+        RepeatFields(
+            repeat = EventRepeat.WEEKLY,
+            until = LocalDate(2026, 10, 10),
+            occurrences = listOf(LocalDate(2026, 9, 26), LocalDate(2026, 10, 3), LocalDate(2026, 10, 10)).map { EventOccurrence(it, "", "") },
+            skippedDates = setOf(LocalDate(2026, 10, 3)),
+            onRepeatChange = {}, onUntilChange = {}, onToggleDate = {},
         )
         SwitchRow(label = "Visible to members", checked = true, onCheckedChange = {})
         OptionChips(

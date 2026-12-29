@@ -90,6 +90,7 @@ class RichHtmlEditorState internal constructor(
     private val sourceModeState: MutableState<Boolean>,
     private val sourceState: MutableState<String>,
     private val loadedState: MutableState<Boolean>,
+    private val initialState: MutableState<String?>,
 ) {
     var isSourceMode: Boolean
         get() = sourceModeState.value
@@ -113,6 +114,7 @@ class RichHtmlEditorState internal constructor(
             source = html
             isSourceMode = true
         }
+        initialState.value = currentHtml()
     }
 
     fun toggleSourceMode() {
@@ -128,6 +130,9 @@ class RichHtmlEditorState internal constructor(
     /** HTML to store; an empty editor yields "". */
     fun currentHtml(): String = if (isSourceMode) source.trim() else richHtml()
 
+    /** [stored] itself while nothing was edited: the editor writes the same content slightly differently. */
+    fun editedHtml(stored: String): String = currentHtml().let { if (it == initialState.value) stored else it }
+
     private fun richHtml(): String = RichTextBody.normalizeForStorage(rich.toHtml(), rich.toText())
 }
 
@@ -137,7 +142,8 @@ fun rememberRichHtmlEditorState(): RichHtmlEditorState {
     val sourceMode = rememberSaveable { mutableStateOf(false) }
     val source = rememberSaveable { mutableStateOf("") }
     val loaded = rememberSaveable { mutableStateOf(false) }
-    return remember(rich) { RichHtmlEditorState(rich, sourceMode, source, loaded) }
+    val initial = rememberSaveable { mutableStateOf<String?>(null) }
+    return remember(rich) { RichHtmlEditorState(rich, sourceMode, source, loaded, initial) }
 }
 
 /** Text colors offered by the toolbar. They are content colors saved into the HTML, not theme colors. */

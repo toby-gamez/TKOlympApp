@@ -269,6 +269,12 @@ private fun AppleIconButtonFrame(modifier: Modifier, enabled: Boolean, onClick: 
 
 // ---------------------------------------------------------------- Chips
 
+/**
+ * Gap between the lines of wrapping chips. Material chips already bring it as part of their 48 dp touch target;
+ * the iOS capsules have no such margin and would touch.
+ */
+val ChipRowArrangement: Arrangement.Vertical get() = if (isAppleStyle) Arrangement.spacedBy(8.dp) else Arrangement.Top
+
 /** Filter chip. iOS: Apple toggle capsule (grey, red when selected), no checkmark or outline. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

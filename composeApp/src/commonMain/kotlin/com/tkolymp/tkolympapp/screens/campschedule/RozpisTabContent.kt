@@ -1,5 +1,6 @@
 package com.tkolymp.tkolympapp.screens.campschedule
 
+import com.tkolymp.tkolympapp.components.ChipRowArrangement
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -192,7 +193,7 @@ fun RozpisTabContent(
                 if (state.myGroupNumber == null && state.availableGroupNumbers.isNotEmpty()) {
                     Text(AppStrings.current.campSchedule.selectGroupsTitle, style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(6.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = ChipRowArrangement) {
                         state.availableGroupNumbers.forEach { number ->
                             FilterChip(
                                 selected = false,

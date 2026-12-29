@@ -177,7 +177,7 @@ class ManagementServiceTest {
         val id = ManagementService(client, CacheService()).createEvent(
             EventDraft(name = "Lekce", sinceIso = "2026-10-01T16:00:00Z", untilIso = "2026-10-01T17:00:00Z", description = "<p>Hi</p>")
         )
-        assertEquals(555L, id)
+        assertEquals(listOf(555L), id.ids)
         assertEquals(2, client.calls.size)
         val update = client.calls[1].second!!["input"]!!.jsonObject
         assertEquals("555", update["id"]!!.jsonPrimitive.content)
@@ -261,7 +261,7 @@ class ManagementServiceTest {
 
     @Test
     fun updateAnnouncement_patchesOnlyOwnColumns() {
-        val input = ManagementGraphQl.updateAnnouncementVariables(3, AnnouncementDraft(title = "T", body = "B"))["input"]!!.jsonObject
+        val input = ManagementGraphQl.updateAnnouncementVariables(3, AnnouncementDraft(title = "T", body = "B"), AnnouncementDraft(), kotlin.time.Instant.fromEpochSeconds(0))["input"]!!.jsonObject
         assertEquals("3", input["id"]!!.jsonPrimitive.content)
         assertEquals(setOf("title", "body", "isSticky", "status"), input["patch"]!!.jsonObject.keys)
     }

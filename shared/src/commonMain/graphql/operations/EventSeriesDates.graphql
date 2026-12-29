@@ -1,0 +1,10 @@
+query EventSeriesDates($id: BigInt!) {
+    event(id: $id) {
+        id
+        since
+        series {
+            id
+            eventsList(orderBy: SINCE_ASC) { id since isCancelled }
+        }
+    }
+}

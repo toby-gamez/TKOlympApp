@@ -32,5 +32,7 @@ expect fun PlatformAlertDialog(
     title: String?,
     text: String?,
     confirm: DialogAction,
-    dismiss: DialogAction? = null
+    dismiss: DialogAction? = null,
+    /** A second choice next to [confirm]; the buttons are then stacked. */
+    alternative: DialogAction? = null
 )
