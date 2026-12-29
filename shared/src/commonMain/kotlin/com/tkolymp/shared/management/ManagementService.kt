@@ -1,5 +1,17 @@
 package com.tkolymp.shared.management
 
+import kotlin.time.Clock
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.plus
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.NonCancellable
+import com.tkolymp.shared.utils.systemTimeZone
+import com.tkolymp.shared.files.IFileUploader
 import com.tkolymp.shared.utils.isAdminPerson
 import com.tkolymp.shared.utils.isTrainerPerson
 import com.tkolymp.shared.graphql.GraphQlOperations
@@ -21,6 +33,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import com.tkolymp.shared.utils.safeInt
 
 /**
@@ -33,11 +46,26 @@ interface IManagementService {
     suspend fun getOptions(forceRefresh: Boolean = false): ManagementOptions
 
     suspend fun loadEventDraft(instanceId: Long): EventDraft?
-    /** Creates a single-instance event and returns the new instance id. */
-    suspend fun createEvent(draft: EventDraft): Long
-    suspend fun updateEvent(instanceId: Long, draft: EventDraft)
-    suspend fun setEventCancelled(instanceId: Long, cancelled: Boolean)
+    /**
+     * Creates one event, or a series with one event per item of [occurrences], in a single request. Once the events
+     * exist it no longer throws, so that saving again cannot create them twice.
+     */
+    suspend fun createEvent(draft: EventDraft, occurrences: List<EventOccurrence> = emptyList()): CreatedEvents
+    /**
+     * Saves what changed between [original] and [draft], for [following] dates of the series too: only the changed
+     * fields, so what differs between the dates stays. Returns the following dates that could not be saved; throws,
+     * with nothing else touched, when the event itself could not.
+     */
+    suspend fun updateEvent(instanceId: Long, draft: EventDraft, original: EventDraft, following: List<SeriesDate> = emptyList()): List<SeriesDate>
+    /** Cancels or restores [events] one by one and returns those that failed; throws when all did. */
+    suspend fun setEventsCancelled(events: List<SeriesDate>, cancelled: Boolean): List<SeriesDate>
     suspend fun deleteEvent(instanceId: Long)
+
+    /** Later events of the same series that have not started by [now], soonest first; empty outside a series. */
+    suspend fun getFollowingInSeries(instanceId: Long, now: Instant): List<SeriesDate> = emptyList()
+
+    /** Deletes [events] one by one and returns those that could not be deleted; throws when none could. */
+    suspend fun deleteEvents(events: List<SeriesDate>): List<SeriesDate> { events.forEach { deleteEvent(it.id) }; return emptyList() }
 
     /** Overlapping events of one person between two ISO-8601 instants; offered to trainers and administrators. Throws on failure. */
     suspend fun getEventConflicts(startIso: String, endIso: String): List<EventConflict>
@@ -45,13 +73,18 @@ interface IManagementService {
     suspend fun loadAnnouncementDraft(id: Long): AnnouncementDraft?
     /** Creates an announcement and returns its id. */
     suspend fun createAnnouncement(draft: AnnouncementDraft): Long
-    suspend fun updateAnnouncement(id: Long, draft: AnnouncementDraft)
+    suspend fun updateAnnouncement(id: Long, draft: AnnouncementDraft, original: AnnouncementDraft)
+    /** Stores a file on the club site; attached once the announcement is saved. */
+    suspend fun uploadAttachment(bytes: ByteArray, contentType: String, fileName: String): AnnouncementFile
     suspend fun deleteAnnouncement(id: Long)
 }
 
 class ManagementService(
     private val client: IGraphQlClient,
     private val cache: CacheService,
+    private val fileUploader: IFileUploader? = null,
+    private val clock: Clock = Clock.System,
+    private val timeZone: TimeZone = systemTimeZone(),
 ) : IManagementService {
 
     override suspend fun getPermissions(forceRefresh: Boolean): UserPermissions {
@@ -94,29 +127,74 @@ class ManagementService(
         return ManagementGraphQl.parseEventDraft(inst)
     }
 
-    override suspend fun createEvent(draft: EventDraft): Long {
-        val resp = client.post(ManagementGraphQl.SAVE_EVENTS_MUTATION, ManagementGraphQl.saveEventsVariables(draft))
+    override suspend fun createEvent(draft: EventDraft, occurrences: List<EventOccurrence>): CreatedEvents {
+        val resp = client.post(ManagementGraphQl.SAVE_EVENTS_MUTATION, ManagementGraphQl.saveEventsVariables(draft, occurrences))
         val ids = (resp.dataObject()?.obj("saveEvents")?.get("eventInstances") as? JsonArray)
             ?.mapNotNull { (it as? JsonObject)?.str("id")?.toLongOrNull() }
             .orEmpty()
-        val id = ids.firstOrNull() ?: throw IllegalStateException("saveEvents returned no event instance")
-        // saveEvents has no description field; set it on the created instance.
-        if (draft.description.isNotBlank()) {
-            client.post(ManagementGraphQl.UPDATE_EVENT_INSTANCE_MUTATION, ManagementGraphQl.updateEventVariables(id, ManagementGraphQl.textPatch(draft)))
+        if (ids.isEmpty()) throw IllegalStateException("saveEvents returned no event instance")
+        invalidateEvents(ids.first())
+        // saveEvents has no description field; set it on each created event.
+        val withoutDescription = if (draft.description.isBlank()) 0 else ids.count { id ->
+            try {
+                client.post(ManagementGraphQl.UPDATE_EVENT_INSTANCE_MUTATION, ManagementGraphQl.updateEventVariables(id, ManagementGraphQl.textPatch(draft)))
+                false
+            } catch (e: CancellationException) { throw e } catch (ex: Exception) {
+                Logger.d("ManagementService", "description of created event $id not saved: ${ex.message}")
+                true
+            }
         }
-        invalidateEvents(id)
-        return id
+        return CreatedEvents(ids, withoutDescription)
     }
 
-    override suspend fun updateEvent(instanceId: Long, draft: EventDraft) {
-        client.post(ManagementGraphQl.UPDATE_EVENT_INSTANCE_MUTATION, ManagementGraphQl.updateEventVariables(instanceId, ManagementGraphQl.eventPatch(draft)))
-        invalidateEvents(instanceId)
+    override suspend fun updateEvent(instanceId: Long, draft: EventDraft, original: EventDraft, following: List<SeriesDate>): List<SeriesDate> {
+        val patch = ManagementGraphQl.changedPatch(draft, original)
+        val assignments = AssignmentChange.between(original, draft)
+        saveChanges(instanceId, patch, assignments)
+        return failedOf(following) { date ->
+            saveChanges(date.id, ManagementGraphQl.followingPatch(patch, draft, original, date, timeZone), assignments)
+        }
     }
 
-    override suspend fun setEventCancelled(instanceId: Long, cancelled: Boolean) {
-        val patch = buildJsonObject { put("isCancelled", cancelled) }
-        client.post(ManagementGraphQl.UPDATE_EVENT_INSTANCE_MUTATION, ManagementGraphQl.updateEventVariables(instanceId, patch))
-        invalidateEvents(instanceId)
+    private suspend fun saveChanges(id: Long, patch: JsonObject, assignments: AssignmentChange) {
+        try {
+            if (patch.isNotEmpty()) patchEvent(id, patch)
+            // After the patch: this one reads the event and sends it back whole.
+            if (!assignments.isEmpty) {
+                val data = client.post(GraphQlOperations.ManagementEventAssignments, buildJsonObject { put("id", id.toString()) }).dataObject()
+                    ?: throw IllegalStateException("event missing in the response")
+                client.post(ManagementGraphQl.SAVE_EVENTS_MUTATION, EventAssignments.variables(data, assignments, clock.now()))
+            }
+        } finally {
+            withContext(NonCancellable) { invalidateEvents(id) }
+        }
+    }
+
+    private suspend fun patchEvent(id: Long, patch: JsonObject) {
+        client.post(ManagementGraphQl.UPDATE_EVENT_INSTANCE_MUTATION, ManagementGraphQl.updateEventVariables(id, patch))
+    }
+
+    override suspend fun setEventsCancelled(events: List<SeriesDate>, cancelled: Boolean): List<SeriesDate> =
+        failedOf(events, throwWhenAll = true) { e ->
+            patchEvent(e.id, buildJsonObject { put("isCancelled", cancelled) })
+            invalidateEvents(e.id)
+        }
+
+    /** Runs [action] for each of [events], carrying on after a failure; returns the failed ones. */
+    private suspend fun failedOf(events: List<SeriesDate>, throwWhenAll: Boolean = false, action: suspend (SeriesDate) -> Unit): List<SeriesDate> {
+        var firstError: Exception? = null
+        val failed = events.filter { e ->
+            try {
+                action(e)
+                false
+            } catch (ex: CancellationException) { throw ex } catch (ex: Exception) {
+                Logger.d("ManagementService", "changing event ${e.id} failed: ${ex.message}")
+                if (firstError == null) firstError = ex
+                true
+            }
+        }
+        firstError?.let { if (throwWhenAll && failed.size == events.size) throw it }
+        return failed
     }
 
     override suspend fun deleteEvent(instanceId: Long) {
@@ -124,6 +202,14 @@ class ManagementService(
         client.post(ManagementGraphQl.DELETE_EVENT_INSTANCE_MUTATION, vars)
         invalidateEvents(instanceId)
     }
+
+    override suspend fun getFollowingInSeries(instanceId: Long, now: Instant): List<SeriesDate> {
+        val vars = buildJsonObject { put("id", JsonPrimitive(instanceId)) }
+        val event = client.post(GraphQlOperations.EventSeriesDates, vars).dataObject()?.obj("event") ?: return emptyList()
+        return ManagementGraphQl.parseFollowing(event, now)
+    }
+
+    override suspend fun deleteEvents(events: List<SeriesDate>): List<SeriesDate> = failedOf(events, throwWhenAll = true) { deleteEvent(it.id) }
 
     override suspend fun getEventConflicts(startIso: String, endIso: String): List<EventConflict> {
         val out = mutableListOf<EventConflict>()
@@ -149,16 +235,26 @@ class ManagementService(
     }
 
     override suspend fun createAnnouncement(draft: AnnouncementDraft): Long {
-        val resp = client.post(ManagementGraphQl.UPSERT_ANNOUNCEMENT_MUTATION, ManagementGraphQl.upsertAnnouncementVariables(draft))
+        val resp = client.post(ManagementGraphQl.UPSERT_ANNOUNCEMENT_MUTATION, ManagementGraphQl.upsertAnnouncementVariables(draft, clock.now()))
         val id = resp.dataObject()?.obj("upsertAnnouncement")?.obj("announcement")?.str("id")?.toLongOrNull()
             ?: throw IllegalStateException("upsertAnnouncement returned no announcement")
         invalidateAnnouncements(id)
         return id
     }
 
-    override suspend fun updateAnnouncement(id: Long, draft: AnnouncementDraft) {
-        client.post(ManagementGraphQl.UPDATE_ANNOUNCEMENT_MUTATION, ManagementGraphQl.updateAnnouncementVariables(id, draft))
+    override suspend fun updateAnnouncement(id: Long, draft: AnnouncementDraft, original: AnnouncementDraft) {
+        // Attachments can only be changed by the whole-announcement mutation; without them the narrower patch is enough.
+        if (draft.attachments != original.attachments) {
+            client.post(ManagementGraphQl.UPSERT_ANNOUNCEMENT_MUTATION, ManagementGraphQl.upsertAnnouncementVariables(draft, clock.now(), id))
+        } else {
+            client.post(ManagementGraphQl.UPDATE_ANNOUNCEMENT_MUTATION, ManagementGraphQl.updateAnnouncementVariables(id, draft, original, clock.now()))
+        }
         invalidateAnnouncements(id)
+    }
+
+    override suspend fun uploadAttachment(bytes: ByteArray, contentType: String, fileName: String): AnnouncementFile {
+        val uploader = fileUploader ?: throw IllegalStateException("File upload is not available")
+        return AnnouncementFile(uploader.upload(bytes, contentType, fileName), fileName)
     }
 
     override suspend fun deleteAnnouncement(id: Long) {
@@ -169,7 +265,7 @@ class ManagementService(
 
     private suspend fun invalidateEvents(instanceId: Long) {
         // Event lists are cached under several namespaces (calendar, overview, events tab, widgets).
-        for (prefix in listOf("events", "calendar", "cal_", "overview", "camps", "timeline", "free_lessons", "widget")) {
+        for (prefix in listOf("events", "calendar", "cal_", "overview", "camps", "timeline", "free_lessons", "widget", "trainer_attendance_", "cohort_trainings_")) {
             try { cache.invalidatePrefix(prefix) } catch (e: CancellationException) { throw e } catch (_: Exception) {}
         }
         try { cache.invalidate("event_$instanceId") } catch (e: CancellationException) { throw e } catch (_: Exception) {}
@@ -265,6 +361,9 @@ internal object ManagementGraphQl {
             event("first") ?: return@mapNotNull null, event("second") ?: return@mapNotNull null)
     }.sortedBy { it.first.since.orEmpty() }
 
+    private fun isLocked(inst: JsonObject): Boolean =
+        inst.obj("registrationInfo")?.bool("registrationOpen")?.not() ?: inst.bool("isLocked") ?: false
+
     fun parseEventDraft(inst: JsonObject): EventDraft = EventDraft(
         name = inst.str("name").orEmpty(),
         type = inst.str("type")?.let { t -> ManagedEventType.entries.firstOrNull { it.name == t } } ?: ManagedEventType.LESSON,
@@ -275,7 +374,8 @@ internal object ManagementGraphQl {
         capacity = (inst["capacity"] as? JsonPrimitive)?.safeInt,
         isVisible = inst.bool("isVisible") ?: true,
         isPublic = inst.bool("isPublic") ?: false,
-        isLocked = inst.obj("registrationInfo")?.bool("registrationOpen")?.not() ?: inst.bool("isLocked") ?: false,
+        isLocked = isLocked(inst),
+        wasLocked = isLocked(inst),
         enableNotes = inst.bool("enableNotes") ?: false,
         isCancelled = inst.bool("isCancelled") ?: false,
         description = inst.str("description").orEmpty(),
@@ -284,19 +384,41 @@ internal object ManagementGraphQl {
         disciplines = com.tkolymp.shared.event.parseDisciplines(inst["disciplines"]),
     )
 
+    fun parseFollowing(event: JsonObject, now: Instant): List<SeriesDate> {
+        fun start(o: JsonObject) = o.str("since")?.let { runCatching { Instant.parse(it) }.getOrNull() }
+        val own = start(event) ?: return emptyList()
+        val dates = (event.obj("series")?.get("eventsList") as? JsonArray).objects()
+        val cancelled = dates.filter { it.bool("isCancelled") == true }.mapNotNull { it.str("id")?.toLongOrNull() }.toSet()
+        return dates
+            .mapNotNull { e -> e.str("id")?.toLongOrNull()?.let { id -> start(e)?.let { id to it } } }
+            .filter { (id, since) -> id.toString() != event.str("id") && since > own && since > now }
+            .sortedBy { it.second }
+            .map { (id, since) -> SeriesDate(id, since.toString(), isCancelled = id in cancelled) }
+    }
+
     fun parseAnnouncementDraft(a: JsonObject): AnnouncementDraft = AnnouncementDraft(
         title = a.str("title").orEmpty(),
         body = a.str("body").orEmpty(),
         isSticky = a.bool("isSticky") ?: false,
         status = a.str("status")?.let { s -> ManagedAnnouncementStatus.entries.firstOrNull { it.name == s } } ?: ManagedAnnouncementStatus.PUBLISHED,
         cohortIds = (a.obj("announcementAudiences")?.get("nodes") as? JsonArray).objects().mapNotNull { it.str("cohortId") },
+        scheduledSinceIso = a.str("scheduledSince"),
+        scheduledUntilIso = a.str("scheduledUntil"),
+        // Pictures inside the text are attachments too ("inline"); the server keeps track of those by itself.
+        attachments = (a.obj("attachments")?.get("nodes") as? JsonArray).objects().filter { it.bool("inline") != true }.mapNotNull { n ->
+            n.obj("file")?.let { f -> f.str("id")?.let { AnnouncementFile(it, f.str("displayName") ?: f.str("name").orEmpty()) } }
+        },
+        audiences = (a.obj("announcementAudiences")?.get("nodes") as? JsonArray).objects().mapNotNull { n ->
+            n.str("id")?.let { AnnouncementAudience(it, n.str("cohortId"), n.str("audienceRole")) }
+        },
     )
 
     /** Locked registration is a null period, open registration an unbounded one (matches what the API reads back). */
     private fun registrationPeriod(locked: Boolean): JsonElement =
         if (locked) JsonNull else buildJsonObject { put("start", JsonNull); put("end", JsonNull) }
 
-    fun saveEventsVariables(draft: EventDraft): JsonObject = buildJsonObject {
+    /** Without [occurrences] a single event at the draft's own time; two or more are tied together as a series. */
+    fun saveEventsVariables(draft: EventDraft, occurrences: List<EventOccurrence> = emptyList()): JsonObject = buildJsonObject {
         put("input", buildJsonObject {
             put("details", buildJsonObject {
                 put("name", draft.name.trim())
@@ -312,13 +434,16 @@ internal object ManagementGraphQl {
                 if (draft.disciplines.isNotEmpty()) put("disciplines", buildJsonArray { draft.disciplines.distinct().forEach { add(JsonPrimitive(it)) } })
             })
             put("events", buildJsonArray {
-                add(buildJsonObject {
-                    put("since", draft.sinceIso)
-                    put("until", draft.untilIso)
-                    put("isCancelled", draft.isCancelled)
-                    put("registrations", JsonArray(emptyList()))
-                })
+                occurrences.map { it.sinceIso to it.untilIso }.ifEmpty { listOf(draft.sinceIso to draft.untilIso) }.forEach { (since, until) ->
+                    add(buildJsonObject {
+                        put("since", since)
+                        put("until", until)
+                        put("isCancelled", draft.isCancelled)
+                        put("registrations", JsonArray(emptyList()))
+                    })
+                }
             })
+            if (occurrences.size > 1) put("series", buildJsonObject { put("name", draft.name.trim()) })
             put("trainers", buildJsonArray {
                 draft.trainerPersonIds.distinct().forEach { pid ->
                     add(buildJsonObject { put("personId", pid) })
@@ -339,11 +464,35 @@ internal object ManagementGraphQl {
         put("capacity", draft.capacity?.let { JsonPrimitive(it) } ?: JsonNull)
         put("isVisible", draft.isVisible)
         put("isPublic", draft.isPublic)
-        put("registrationPeriod", registrationPeriod(draft.isLocked))
+        // The web can set exact registration dates; keep them unless the switch was really flipped here.
+        if (draft.isLocked != draft.wasLocked) put("registrationPeriod", registrationPeriod(draft.isLocked))
         put("enableNotes", draft.enableNotes)
         put("isCancelled", draft.isCancelled)
         put("description", draft.description)
         put("disciplines", buildJsonArray { draft.disciplines.distinct().forEach { add(JsonPrimitive(it)) } })
+    }
+
+    /** Only the fields whose value differs between [original] and [draft]. */
+    fun changedPatch(draft: EventDraft, original: EventDraft): JsonObject {
+        val before = eventPatch(original)
+        return JsonObject(eventPatch(draft).filter { (key, value) -> before[key] != value })
+    }
+
+    /** [patch] for another [date] of the series: its day is kept (or moved by as many days), the new time of day is taken over. */
+    fun followingPatch(patch: JsonObject, draft: EventDraft, original: EventDraft, date: SeriesDate, timeZone: TimeZone): JsonObject {
+        if ("since" !in patch && "until" !in patch) return patch
+        val start = Instant.parse(draft.sinceIso)
+        val oldStart = Instant.parse(original.sinceIso)
+        val newLocal = start.toLocalDateTime(timeZone)
+        val moved = Instant.parse(date.sinceIso).let { own ->
+            if (start == oldStart) own
+            else {
+                val days = oldStart.toLocalDateTime(timeZone).date.daysUntil(newLocal.date)
+                LocalDateTime(own.toLocalDateTime(timeZone).date.plus(days, DateTimeUnit.DAY), newLocal.time).toInstant(timeZone)
+            }
+        }
+        val length = Instant.parse(draft.untilIso) - start
+        return JsonObject(patch - "since" - "until" + mapOf("since" to JsonPrimitive(moved.toString()), "until" to JsonPrimitive((moved + length).toString())))
     }
 
     fun textPatch(draft: EventDraft): JsonObject = buildJsonObject {
@@ -357,23 +506,33 @@ internal object ManagementGraphQl {
         })
     }
 
-    fun upsertAnnouncementVariables(draft: AnnouncementDraft): JsonObject = buildJsonObject {
+    /** The whole announcement. With [id] it replaces the existing one, whose audiences are therefore sent back as they were. */
+    fun upsertAnnouncementVariables(draft: AnnouncementDraft, now: Instant, id: Long? = null): JsonObject = buildJsonObject {
         put("input", buildJsonObject {
             put("info", buildJsonObject {
+                if (id != null) put("id", id.toString())
                 put("title", draft.title.trim())
                 put("body", draft.body)
                 put("isSticky", draft.isSticky)
                 put("status", draft.status.name)
+                put("scheduledSince", publishedFrom(draft, now))
+                put("scheduledUntil", draft.scheduledUntilIso)
             })
             put("audiences", buildJsonArray {
-                draft.cohortIds.distinct().forEach { cid -> add(buildJsonObject { put("cohortId", cid) }) }
+                if (id != null) draft.audiences.forEach { a ->
+                    add(buildJsonObject { put("id", a.id); a.cohortId?.let { put("cohortId", it) }; a.role?.let { put("audienceRole", it) } })
+                } else draft.cohortIds.distinct().forEach { cid -> add(buildJsonObject { put("cohortId", cid) }) }
             })
-            put("attachments", JsonArray(emptyList()))
+            put("attachments", buildJsonArray { draft.attachments.forEach { add(JsonPrimitive(it.id)) } })
         })
     }
 
-    /** Edits only the announcement's own columns; audiences are left untouched. */
-    fun updateAnnouncementVariables(id: Long, draft: AnnouncementDraft): JsonObject = buildJsonObject {
+    /** The server turns a published announcement with a future start into a scheduled one; without a start it is published now. */
+    private fun publishedFrom(draft: AnnouncementDraft, now: Instant): String? =
+        draft.scheduledSinceIso ?: now.toString().takeIf { draft.status == ManagedAnnouncementStatus.PUBLISHED }
+
+    /** Edits only the announcement's own columns; audiences are left untouched, and the dates unless they changed. */
+    fun updateAnnouncementVariables(id: Long, draft: AnnouncementDraft, original: AnnouncementDraft, now: Instant): JsonObject = buildJsonObject {
         put("input", buildJsonObject {
             put("id", id.toString())
             put("patch", buildJsonObject {
@@ -381,6 +540,8 @@ internal object ManagementGraphQl {
                 put("body", draft.body)
                 put("isSticky", draft.isSticky)
                 put("status", draft.status.name)
+                if (draft.scheduledSinceIso != original.scheduledSinceIso) put("scheduledSince", publishedFrom(draft, now))
+                if (draft.scheduledUntilIso != original.scheduledUntilIso) put("scheduledUntil", draft.scheduledUntilIso)
             })
         })
     }

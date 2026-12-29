@@ -19,4 +19,12 @@ data class OverviewStrings(
     val daysUnit: String,
     /** Contains one `%d` for the day count. */
     val inDays: String,
-)
+    val inOneDay: String,
+    val inFewDays: String,
+    val oneDayUnit: String,
+    val fewDaysUnit: String,
+) {
+    fun inDaysLabel(days: Int): String = pluralForm(days, inOneDay, inFewDays, inDays).replace("%d", days.toString())
+
+    fun daysUnitFor(days: Int): String = pluralForm(days, oneDayUnit, fewDaysUnit, daysUnit)
+}

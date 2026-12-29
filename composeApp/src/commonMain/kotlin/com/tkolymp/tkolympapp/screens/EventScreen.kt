@@ -1,6 +1,21 @@
 package com.tkolymp.tkolympapp.screens
 
+import androidx.compose.ui.platform.LocalFocusManager
+import com.tkolymp.tkolympapp.components.OutlinedTextField
+import androidx.compose.material.icons.automirrored.outlined.Comment
+import androidx.compose.material.icons.automirrored.filled.Comment
 import com.tkolymp.tkolympapp.components.readableColumn
+import androidx.compose.ui.tooling.preview.Preview
+import com.tkolymp.tkolympapp.components.CircularProgressIndicator
+import com.tkolymp.tkolympapp.ui.theme.AppTheme
+import com.tkolymp.shared.attendance.AttendanceRow
+import com.tkolymp.shared.attendance.AttendanceStatus
+import com.tkolymp.shared.attendance.PendingAttendanceEvent
+import com.tkolymp.shared.viewmodels.EventAttendanceState
+import com.tkolymp.shared.viewmodels.EventAttendanceViewModel
+import com.tkolymp.tkolympapp.components.AttendanceStatusToggles
+import com.tkolymp.tkolympapp.components.platform.DialogActionStyle
+import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.tkolymp.tkolympapp.util.failure
 import com.tkolymp.tkolympapp.util.success
@@ -128,6 +143,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.layout.layout
+import com.tkolymp.tkolympapp.ui.theme.isAppleStyle
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -192,18 +210,37 @@ private fun boldTimes(text: String) = buildAnnotatedString {
 fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? = null, onOpenRegistration: ((String, String?) -> Unit)? = null, onOpenPerson: ((String) -> Unit)? = null, onOpenCouple: ((String) -> Unit)? = null, onOpenCohort: ((String) -> Unit)? = null, onOpenReminders: (() -> Unit)? = null, initialTab: Int = 0, onEdit: ((Long) -> Unit)? = null) {
     val viewModel = viewModel { EventViewModel() }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val attendanceViewModel = viewModel { EventAttendanceViewModel() }
+    val attendance by attendanceViewModel.state.collectAsStateWithLifecycle()
+    var confirmRestAttended by remember { mutableStateOf(false) }
+    var noteFor by remember { mutableStateOf<AttendanceRow?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
     var showReminderDialog by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
-    var selectedTab by remember { mutableStateOf(initialTab) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(initialTab) }
     val tabSwitch = rememberFadeSwitch()
     val onTabSelect: (Int) -> Unit = { i -> if (i != selectedTab) scope.launch { tabSwitch.switchTo { selectedTab = i } } }
     val showRozpisTab = supportsCampScheduleCapture && isRozpisTabVisible(state.eventType, state.firstInstanceIso, kotlin.time.Clock.System.todayIn(systemTimeZone()))
 
+    val activeTab = if (showRozpisTab) selectedTab else 0
+    var rozpisVisited by remember { mutableStateOf(false) }
+    if (activeTab == 1) rozpisVisited = true
+
     LaunchedEffect(eventId) {
         viewModel.loadEvent(eventId, instanceId = instanceId, forceRefresh = true)
+    }
+
+    // Keyed by isLoading too: a refresh that brings the same event still has to re-read the attendance.
+    LaunchedEffect(state.isLoading, state.eventJson, state.isOffline) {
+        if (!state.isLoading && !state.isOffline && state.eventJson != null) attendanceViewModel.load(eventId, state.eventJson)
+    }
+    LaunchedEffect(attendance.saveFailed) {
+        if (attendance.saveFailed) {
+            snackbarHostState.showSnackbar(AppStrings.current.attendanceFill.saveFailed)
+            attendanceViewModel.dismissSaveError()
+        }
     }
 
     val haptics = LocalHapticFeedback.current
@@ -280,226 +317,233 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
         // The registration bar applies the nav-bar inset itself; taking it here too doubled the gap under the button.
         Column(modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding(), bottom = if (showRegistrationBar) 0.dp else padding.calculateBottomPadding())) {
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            if (showRozpisTab && selectedTab == 1) {
-                Column(Modifier.fillMaxSize()) {
-                    EventHeader(state, today, ev != null, uriHandler)
-                    DetailToggle(selectedTab, onTabSelect)
-                    RozpisTabContent(
-                        eventId = eventId,
-                        instances = state.instances.mapNotNull { it.asJsonObjectOrNull() },
-                        eventName = state.eventName,
-                        onOpenReminders = onOpenReminders,
-                        modifier = Modifier.weight(1f).fillMaxWidth().fadeSwitch(tabSwitch)
+            SwipeToReload(
+                isRefreshing = state.isLoading,
+                onRefresh = { scope.launch { viewModel.loadEvent(eventId, instanceId = instanceId, forceRefresh = true) } },
+                modifier = Modifier.fillMaxSize(),
+                // The red hero seems to stretch into the pulled gap (iOS), white spinner on it.
+                revealColor = BrandLightPrimary,
+                indicatorColor = Color.White
+            ) {
+                SkeletonCrossfade(ev == null && state.error == null) { showSkeleton ->
+                if (showSkeleton) {
+                    SkeletonEventDetail()
+                } else if (ev == null) {
+                    ErrorState(
+                        message = state.error?.message,
+                        onRetry = { scope.launch { viewModel.loadEvent(eventId, instanceId = instanceId, forceRefresh = true) } }
                     )
-                }
-            } else {
-                SwipeToReload(
-                    isRefreshing = state.isLoading,
-                    onRefresh = { scope.launch { viewModel.loadEvent(eventId, instanceId = instanceId, forceRefresh = true) } },
-                    modifier = Modifier.fillMaxSize(),
-                    // The red hero seems to stretch into the pulled gap (iOS), white spinner on it.
-                    revealColor = BrandLightPrimary,
-                    indicatorColor = Color.White
-                ) {
-                    SkeletonCrossfade(ev == null && state.error == null) { showSkeleton ->
-                    if (showSkeleton) {
-                        SkeletonEventDetail()
-                    } else if (ev == null) {
-                        ErrorState(
-                            message = state.error?.message,
-                            onRetry = { scope.launch { viewModel.loadEvent(eventId, instanceId = instanceId, forceRefresh = true) } }
-                        )
-                    } else {
-                        run {
-                            val bodySizeSp = 15f
-                            val onBankCopy: (String) -> Unit = { account ->
-                                scope.launch { snackbarHostState.showSnackbar("${AppStrings.current.misc.bankAccountCopied}: $account") }
-                            }
-                            Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                                // The red header stays put; only the body below it settles in.
-                                EventHeader(state, today, true, uriHandler)
-                                StaggeredItem(index = 0, visible = contentVisible, durationMs = 250) {
-                                Column(modifier = Modifier.readableColumn().fadeSwitch(tabSwitch).cozyContentSize()) {
+                } else {
+                    run {
+                        val bodySizeSp = 15f
+                        val onBankCopy: (String) -> Unit = { account ->
+                            scope.launch { snackbarHostState.showSnackbar("${AppStrings.current.misc.bankAccountCopied}: $account") }
+                        }
+                        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                            // The red header stays put; only the body below it settles in.
+                            EventHeader(state, today, true, uriHandler)
+                            StaggeredItem(index = 0, visible = contentVisible, durationMs = 250) {
+                            Column(modifier = Modifier.readableColumn()) {
 
-                                if (state.userRegistered) {
-                                    InfoBanner(
-                                        icon = Icons.Default.CheckCircle,
-                                        text = listOfNotNull(AppStrings.current.registration.signedUp, myRegistrationName).joinToString(" · "),
-                                        containerColor = successContainerColor(),
-                                        contentColor = successColor(),
-                                        modifier = Modifier.padding(start = Spacing.default, end = Spacing.default, top = 14.dp)
-                                    )
-                                }
-
-                                val statusChips = buildList<Pair<String, Boolean>> {
-                                    if (state.isCancelled) add(AppStrings.current.stats.cancelled to true)
-                                    if (state.isLocked) add(AppStrings.current.events.registrationClosed to false)
-                                }
-                                if (statusChips.isNotEmpty()) {
-                                    FlowRow(
-                                        modifier = Modifier.padding(start = Spacing.default, end = Spacing.default, top = 12.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        statusChips.forEach { (label, isError) ->
-                                            InfoPill(
-                                                label,
-                                                if (isError) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceVariant,
-                                                if (isError) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
-                                }
-
-                                if (showRozpisTab) DetailToggle(selectedTab, onTabSelect)
-
-                                // Popis
-                                if (state.eventDescription.isNotBlank()) {
-                                    val headerText = AppStrings.current.events.descriptionOnly
-                                    DetailSectionLabel(headerText)
-                                    Column(Modifier.padding(horizontal = Spacing.default), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                                        val parts = remember(state.eventDescription, state.paymentQrs) {
-                                            layoutPaymentHtml(listOf(state.eventDescription), state.paymentQrs)
-                                        }
-                                        parts.forEach { part ->
-                                            if (part.html.isNotEmpty()) HtmlText(
-                                                html = part.html,
-                                                modifier = Modifier.fillMaxWidth(),
-                                                textColor = MaterialTheme.colorScheme.onBackground,
-                                                linkColor = MaterialTheme.colorScheme.primary,
-                                                textSizeSp = bodySizeSp,
-                                                selectable = true,
-                                                onImageClick = { url -> fullScreenImageUrl.value = url },
-                                                onBankAccountCopy = onBankCopy
-                                            )
-                                            // Platební údaje hned pod QR obrázkem (QR přegenerovaný lokálně i s VS)
-                                            part.payments.forEach { pay ->
-                                                PaymentPayActions(
-                                                    bankAccount = pay.account,
-                                                    amountMinor = pay.amountMinor,
-                                                    currency = pay.currency,
-                                                    variableSymbol = pay.variableSymbol,
-                                                    specificSymbol = pay.specificSymbol,
-                                                    message = pay.message,
-                                                    style = PayActionsStyle.Card,
-                                                    onMessage = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // QR obrázky z cizích webů: stáhnou se až na klepnutí (soukromí)
-                                PaymentQrImagesPrompt(
-                                    pending = state.paymentQrImagesPending,
-                                    loading = state.isLoadingPaymentQrImages,
-                                    noneFound = state.paymentQrImagesNoneFound,
-                                    onLoad = { scope.launch { viewModel.loadPaymentQrsFromImages() } },
-                                    modifier = Modifier.padding(start = Spacing.default, end = Spacing.default, top = Spacing.medium)
+                            if (state.userRegistered) {
+                                InfoBanner(
+                                    icon = Icons.Default.CheckCircle,
+                                    text = listOfNotNull(AppStrings.current.registration.signedUp, myRegistrationName).joinToString(" · "),
+                                    containerColor = successContainerColor(),
+                                    contentColor = successColor(),
+                                    modifier = Modifier.padding(start = Spacing.default, end = Spacing.default, top = 14.dp)
                                 )
+                            }
 
-                                // Záložní platba: účet z volného textu trenéra, když chybí hotový QR
-                                state.paymentDraft?.let { draft ->
-                                    val today = remember { Clock.System.todayIn(systemTimeZone()) }
-                                    PaymentDraftCard(
-                                        draft = draft,
-                                        profile = state.paymentProfile,
-                                        today = today,
-                                        modifier = Modifier.padding(horizontal = Spacing.default),
-                                        onSaveUnpaid = { payment -> scope.launch { viewModel.saveUnpaidPayment(eventId, payment) } },
-                                        onMessage = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
-                                    )
+                            val statusChips = buildList<Pair<String, Boolean>> {
+                                if (state.isCancelled) add(AppStrings.current.stats.cancelled to true)
+                                if (state.isLocked) add(AppStrings.current.events.registrationClosed to false)
+                            }
+                            if (statusChips.isNotEmpty()) {
+                                FlowRow(
+                                    modifier = Modifier.padding(start = Spacing.default, end = Spacing.default, top = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    statusChips.forEach { (label, isError) ->
+                                        InfoPill(
+                                            label,
+                                            if (isError) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                            if (isError) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
+                            }
 
-                                // O události
-                                DetailSectionLabel(AppStrings.current.campSchedule.aboutEventTab)
-                                val rows = buildList<DetailInfoRow> {
-                                    if (state.eventDateText.isNotBlank()) add(DetailInfoRow(Icons.Default.Schedule, AppStrings.current.events.eventDates, boldTimes(state.eventDateText)))
-                                    val locationName = state.locationName?.takeIf { it.isNotBlank() }
+                            // The toggle stays outside the faded/resizing tab content, so it never gets dimmed or clipped.
+                            if (showRozpisTab) DetailToggle(selectedTab, onTabSelect)
+
+                            TabPane(selected = activeTab == 0) {
+                            Column(Modifier.fillMaxWidth().fadeSwitch(tabSwitch).cozyContentSize()) {
+
+                            // Popis
+                            if (state.eventDescription.isNotBlank()) {
+                                val headerText = AppStrings.current.events.descriptionOnly
+                                DetailSectionLabel(headerText)
+                                Column(Modifier.padding(horizontal = Spacing.default), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                                    val parts = remember(state.eventDescription, state.paymentQrs) {
+                                        layoutPaymentHtml(listOf(state.eventDescription), state.paymentQrs)
+                                    }
+                                    parts.forEach { part ->
+                                        if (part.html.isNotEmpty()) HtmlText(
+                                            html = part.html,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            textColor = MaterialTheme.colorScheme.onBackground,
+                                            linkColor = MaterialTheme.colorScheme.primary,
+                                            textSizeSp = bodySizeSp,
+                                            selectable = true,
+                                            onImageClick = { url -> fullScreenImageUrl.value = url },
+                                            onBankAccountCopy = onBankCopy
+                                        )
+                                        // Platební údaje hned pod QR obrázkem (QR přegenerovaný lokálně i s VS)
+                                        part.payments.forEach { pay ->
+                                            PaymentPayActions(
+                                                bankAccount = pay.account,
+                                                amountMinor = pay.amountMinor,
+                                                currency = pay.currency,
+                                                variableSymbol = pay.variableSymbol,
+                                                specificSymbol = pay.specificSymbol,
+                                                message = pay.message,
+                                                style = PayActionsStyle.Card,
+                                                onMessage = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            // QR obrázky z cizích webů: stáhnou se až na klepnutí (soukromí)
+                            PaymentQrImagesPrompt(
+                                pending = state.paymentQrImagesPending,
+                                loading = state.isLoadingPaymentQrImages,
+                                noneFound = state.paymentQrImagesNoneFound,
+                                onLoad = { scope.launch { viewModel.loadPaymentQrsFromImages() } },
+                                modifier = Modifier.padding(start = Spacing.default, end = Spacing.default, top = Spacing.medium)
+                            )
+
+                            // Záložní platba: účet z volného textu trenéra, když chybí hotový QR
+                            state.paymentDraft?.let { draft ->
+                                val today = remember { Clock.System.todayIn(systemTimeZone()) }
+                                PaymentDraftCard(
+                                    draft = draft,
+                                    profile = state.paymentProfile,
+                                    today = today,
+                                    modifier = Modifier.padding(horizontal = Spacing.default),
+                                    onSaveUnpaid = { payment -> scope.launch { viewModel.saveUnpaidPayment(eventId, payment) } },
+                                    onMessage = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
+                                )
+                            }
+
+                            // O události
+                            DetailSectionLabel(AppStrings.current.campSchedule.aboutEventTab)
+                            val rows = buildList<DetailInfoRow> {
+                                if (state.eventDateText.isNotBlank()) add(DetailInfoRow(Icons.Default.Schedule, AppStrings.current.events.eventDates, boldTimes(state.eventDateText)))
+                                val locationName = state.locationName?.takeIf { it.isNotBlank() }
+                                add(DetailInfoRow(
+                                    Icons.Default.Place,
+                                    AppStrings.current.calendarView.placeSection,
+                                    androidx.compose.ui.text.AnnotatedString(locationName ?: "—"),
+                                    onClick = locationName?.let { name -> { openMaps(uriHandler, name) } }
+                                ))
+                                val displayType = typeWithDisciplines(translateEventType(state.eventType), state.disciplines)
+                                add(DetailInfoRow(Icons.Default.Category, AppStrings.current.calendarView.typeSection, androidx.compose.ui.text.AnnotatedString(displayType?.takeIf { it.isNotBlank() } ?: "—")))
+                                val trainerNames = state.trainers.mapNotNull { trainerEl ->
+                                    val trainer = trainerEl.asJsonObjectOrNull() ?: return@mapNotNull null
+                                    trainer["person"]?.asJsonObjectOrNull()?.str("name") ?: trainer.str("name")
+                                }
+                                if (trainerNames.isNotEmpty()) {
                                     add(DetailInfoRow(
-                                        Icons.Default.Place,
-                                        AppStrings.current.calendarView.placeSection,
-                                        androidx.compose.ui.text.AnnotatedString(locationName ?: "—"),
-                                        onClick = locationName?.let { name -> { openMaps(uriHandler, name) } }
+                                        Icons.Default.Person,
+                                        AppStrings.current.profile.trainers,
+                                        androidx.compose.ui.text.AnnotatedString(trainerNames.joinToString(", "))
                                     ))
-                                    val displayType = typeWithDisciplines(translateEventType(state.eventType), state.disciplines)
-                                    add(DetailInfoRow(Icons.Default.Category, AppStrings.current.calendarView.typeSection, androidx.compose.ui.text.AnnotatedString(displayType?.takeIf { it.isNotBlank() } ?: "—")))
-                                    val trainerNames = state.trainers.mapNotNull { trainerEl ->
-                                        val trainer = trainerEl.asJsonObjectOrNull() ?: return@mapNotNull null
-                                        trainer["person"]?.asJsonObjectOrNull()?.str("name") ?: trainer.str("name")
-                                    }
-                                    if (trainerNames.isNotEmpty()) {
-                                        add(DetailInfoRow(
-                                            Icons.Default.Person,
-                                            AppStrings.current.profile.trainers,
-                                            androidx.compose.ui.text.AnnotatedString(trainerNames.joinToString(", "))
-                                        ))
+                                }
+                            }
+                            ScheduleCard(Modifier.padding(horizontal = Spacing.default)) {
+                                rows.forEachIndexed { i, row ->
+                                    if (i > 0) RowDivider()
+                                    DetailInfoRowView(row)
+                                }
+                            }
+
+                            // Cílové skupiny
+                            val cohortChips = state.cohorts.mapNotNull { cohortEl ->
+                                val cohort = cohortEl.asJsonObjectOrNull()?.get("cohort")?.asJsonObjectOrNull() ?: return@mapNotNull null
+                                val name = cohort.str("name") ?: return@mapNotNull null
+                                CohortChip(name, try { parseColorOrDefault(cohort.str("colorRgb")) } catch (_: Exception) { Color.Gray }, cohort.str("id"))
+                            }
+                            if (cohortChips.isNotEmpty()) {
+                                DetailSectionLabel(AppStrings.current.events.targetGroups)
+                                FlowRow(
+                                    modifier = Modifier.padding(horizontal = Spacing.default),
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+                                    verticalArrangement = Arrangement.spacedBy(Spacing.small)
+                                ) {
+                                    cohortChips.forEach { (name, color, id) ->
+                                        val open = id?.let { cid -> onOpenCohort?.let { f -> { f(cid) } } }
+                                        Row(
+                                            modifier = Modifier
+                                                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp))
+                                                .then(if (open != null) Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = open) else Modifier)
+                                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Box(Modifier.size(8.dp).background(color, CircleShape))
+                                            Text(name, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+                                        }
                                     }
                                 }
+                            }
+
+                            // Přihlášení účastníci
+                            DetailSectionLabel(AppStrings.current.registration.participants, trailing = participants.size.toString())
+                            attendance.event?.takeIf { it.pendingCount > 0 }?.let { event ->
+                                AttendanceRestRow(
+                                    event = event,
+                                    onMarkRest = { if (event.isLesson) attendanceViewModel.markRestAttended() else confirmRestAttended = true }
+                                )
+                            }
+                            if (participants.isEmpty()) {
+                                Text(
+                                    AppStrings.current.registration.noParticipants,
+                                    modifier = Modifier.padding(horizontal = Spacing.default),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            } else {
+                                // A camp can have hundreds of participants, each with an avatar. Composing them all in the
+                                // first frame stalled the push animation, so they are added in batches over the next frames.
+                                val shownParticipants = rememberProgressiveCount(participants.size)
                                 ScheduleCard(Modifier.padding(horizontal = Spacing.default)) {
-                                    rows.forEachIndexed { i, row ->
+                                    participants.take(shownParticipants).forEachIndexed { i, item ->
                                         if (i > 0) RowDivider()
-                                        DetailInfoRowView(row)
+                                        ParticipantRowView(item, onOpenPerson, onOpenCouple, attendance, attendanceViewModel::setStatus, onEditNote = { noteFor = it })
                                     }
                                 }
-
-                                // Cílové skupiny
-                                val cohortChips = state.cohorts.mapNotNull { cohortEl ->
-                                    val cohort = cohortEl.asJsonObjectOrNull()?.get("cohort")?.asJsonObjectOrNull() ?: return@mapNotNull null
-                                    val name = cohort.str("name") ?: return@mapNotNull null
-                                    CohortChip(name, try { parseColorOrDefault(cohort.str("colorRgb")) } catch (_: Exception) { Color.Gray }, cohort.str("id"))
-                                }
-                                if (cohortChips.isNotEmpty()) {
-                                    DetailSectionLabel(AppStrings.current.events.targetGroups)
-                                    FlowRow(
-                                        modifier = Modifier.padding(horizontal = Spacing.default),
-                                        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-                                        verticalArrangement = Arrangement.spacedBy(Spacing.small)
-                                    ) {
-                                        cohortChips.forEach { (name, color, id) ->
-                                            val open = id?.let { cid -> onOpenCohort?.let { f -> { f(cid) } } }
-                                            Row(
-                                                modifier = Modifier
-                                                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp))
-                                                    .then(if (open != null) Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = open) else Modifier)
-                                                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
-                                                Box(Modifier.size(8.dp).background(color, CircleShape))
-                                                Text(name, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // Přihlášení účastníci
-                                DetailSectionLabel(AppStrings.current.registration.participants, trailing = participants.size.toString())
-                                if (participants.isEmpty()) {
-                                    Text(
-                                        AppStrings.current.registration.noParticipants,
-                                        modifier = Modifier.padding(horizontal = Spacing.default),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                } else {
-                                    // A camp can have hundreds of participants, each with an avatar. Composing them all in the
-                                    // first frame stalled the push animation, so they are added in batches over the next frames.
-                                    val shownParticipants = rememberProgressiveCount(participants.size)
-                                    ScheduleCard(Modifier.padding(horizontal = Spacing.default)) {
-                                        participants.take(shownParticipants).forEachIndexed { i, item ->
-                                            if (i > 0) RowDivider()
-                                            ParticipantRowView(item, onOpenPerson, onOpenCouple)
-                                        }
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(Spacing.large))
+                            }
+                            Spacer(modifier = Modifier.height(Spacing.large))
                             }
                             }
+                            if (rozpisVisited) TabPane(selected = activeTab == 1) {
+                                RozpisTabContent(
+                                    eventId = eventId,
+                                    instances = state.instances.mapNotNull { it.asJsonObjectOrNull() },
+                                    eventName = state.eventName,
+                                    onOpenReminders = onOpenReminders,
+                                    modifier = Modifier.fillMaxWidth().fadeSwitch(tabSwitch)
+                                )
                             }
-                            }
-                    }
-                    }
+                        }
+                        }
+                        }
+                        }
+                }
                 }
             }
 
@@ -537,6 +581,23 @@ fun EventScreen(eventId: Long, instanceId: Long? = null, onBack: (() -> Unit)? =
                 scope.launch { viewModel.deleteOnlyRegistration(eventId) }
             },
             dismiss = DialogAction(AppStrings.current.commonActions.cancel) { showDeleteConfirm = false }
+        )
+    }
+
+    noteFor?.let { row ->
+        AttendanceNoteDialog(row, onSave = { attendanceViewModel.setNote(row.registrationId, it); noteFor = null }, onDismiss = { noteFor = null })
+    }
+
+    attendance.event?.takeIf { confirmRestAttended }?.let { event ->
+        val s = AppStrings.current.attendanceFill
+        PlatformAlertDialog(
+            onDismissRequest = { confirmRestAttended = false },
+            title = s.confirmDayTitle.replace("{n}", event.pendingCount.toString()),
+            text = s.confirmEventText.replace("{event}", event.name.ifBlank { s.untitledEvent }),
+            confirm = DialogAction(AppStrings.current.commonActions.confirm, prominent = true) {
+                attendanceViewModel.markRestAttended(); confirmRestAttended = false
+            },
+            dismiss = DialogAction(AppStrings.current.commonActions.cancel, style = DialogActionStyle.Cancel) { confirmRestAttended = false }
         )
     }
 
@@ -588,12 +649,17 @@ private data class ParticipantItem(
     val manImageUrl: String? = null,
     val personId: String? = null,
     val coupleId: String? = null,
+    val registrationId: String? = null,
+    /** A couple's per-person registrations: attendance is kept on them, not on the couple's own. */
+    val childRegistrationIds: List<String> = emptyList(),
 )
 
 /** Registered participants, couples first, child registrations skipped (same rules as before the redesign). */
 private fun buildParticipants(state: EventState): List<ParticipantItem> {
     val coupleItems = mutableListOf<ParticipantItem>()
     val singleItems = mutableListOf<ParticipantItem>()
+    val childIds = state.registrations.mapNotNull { it.asJsonObjectOrNull() }
+        .groupBy({ it.str("parentRegistrationId") }, { it.str("id") })
     state.registrations.forEach { regEl ->
         val reg = regEl.asJsonObjectOrNull() ?: return@forEach
         if (reg.str("parentRegistrationId") != null) return@forEach
@@ -644,7 +710,8 @@ private fun buildParticipants(state: EventState): List<ParticipantItem> {
             if (!note.isNullOrBlank()) add("${AppStrings.current.registration.notePrefix}$note")
         }
 
-        val item = ParticipantItem(nameText, isMe, subItems, womanName, manName, personImage, womanImage, manImage, personId = if (couple == null) personId else null, coupleId = coupleId)
+        val item = ParticipantItem(nameText, isMe, subItems, womanName, manName, personImage, womanImage, manImage, personId = if (couple == null) personId else null, coupleId = coupleId,
+            registrationId = reg.str("id"), childRegistrationIds = reg.str("id")?.let { childIds[it] }.orEmpty().filterNotNull())
         if (couple != null) coupleItems.add(item) else singleItems.add(item)
     }
     return coupleItems + singleItems
@@ -683,7 +750,16 @@ private fun DetailInfoRowView(row: DetailInfoRow) {
 }
 
 @Composable
-private fun ParticipantRowView(item: ParticipantItem, onOpenPerson: ((String) -> Unit)? = null, onOpenCouple: ((String) -> Unit)? = null) {
+private fun ParticipantRowView(
+    item: ParticipantItem,
+    onOpenPerson: ((String) -> Unit)? = null,
+    onOpenCouple: ((String) -> Unit)? = null,
+    attendance: EventAttendanceState = EventAttendanceState(),
+    onSetStatus: (String, AttendanceStatus) -> Unit = { _, _ -> },
+    onEditNote: (AttendanceRow) -> Unit = {}
+) {
+    val ownRow = attendance.rowsById[item.registrationId]
+    val childRows = item.childRegistrationIds.mapNotNull { attendance.rowsById[it] }
     val open: (() -> Unit)? = when {
         item.coupleId != null && onOpenCouple != null -> { { onOpenCouple(item.coupleId) } }
         item.personId != null && onOpenPerson != null -> { { onOpenPerson(item.personId) } }
@@ -704,8 +780,117 @@ private fun ParticipantRowView(item: ParticipantItem, onOpenPerson: ((String) ->
             item.subItems.forEach { sub ->
                 Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            if (ownRow != null) AttendanceNote(ownRow)
         }
         if (item.isMe) Text(AppStrings.current.calendarView.youTag.lowercase(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.secondary)
+        if (ownRow != null) ParticipantAttendance(ownRow, attendance, onSetStatus, onEditNote)
+    }
+    childRows.forEach { row ->
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 58.dp, end = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.medium)
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(row.name, style = MaterialTheme.typography.bodyMedium)
+                AttendanceNote(row)
+            }
+            ParticipantAttendance(row, attendance, onSetStatus, onEditNote)
+        }
+    }
+}
+
+@Composable
+private fun ParticipantAttendance(row: AttendanceRow, attendance: EventAttendanceState, onSetStatus: (String, AttendanceStatus) -> Unit, onEditNote: (AttendanceRow) -> Unit) {
+    if (row.registrationId in attendance.saving) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { onEditNote(row) }) {
+            Icon(
+                if (row.note == null) Icons.AutoMirrored.Outlined.Comment else Icons.AutoMirrored.Filled.Comment,
+                contentDescription = "${row.name}: ${AppStrings.current.attendanceFill.note}",
+                tint = if (row.note == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        AttendanceStatusToggles(row, { onSetStatus(row.registrationId, it) })
+    }
+}
+
+@Composable
+private fun AttendanceNote(row: AttendanceRow) {
+    row.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+}
+
+/** Edits the trainer's note on one person's attendance; an empty text removes it. */
+@Composable
+private fun AttendanceNoteDialog(row: AttendanceRow, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var text by remember(row.registrationId) { mutableStateOf(row.note.orEmpty()) }
+    // iOS leaves the keyboard up when the focused field disappears with its dialog.
+    val focusManager = LocalFocusManager.current
+    val close = { focusManager.clearFocus(); onDismiss() }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(row.name) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                label = { Text(AppStrings.current.attendanceFill.note) },
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = { TextButton(onClick = { focusManager.clearFocus(); onSave(text) }) { Text(AppStrings.current.commonActions.save) } },
+        dismissButton = { TextButton(onClick = close) { Text(AppStrings.current.commonActions.cancel) } }
+    )
+}
+
+/** Above the participants while someone's attendance is missing: how many, and the bulk "rest attended". */
+@Composable
+private fun AttendanceRestRow(event: PendingAttendanceEvent, onMarkRest: () -> Unit) {
+    val s = AppStrings.current.attendanceFill
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = Spacing.default, end = Spacing.small),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            s.pendingPeople.replace("{n}", event.pendingCount.toString()),
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error
+        )
+        TextButton(onClick = onMarkRest, modifier = Modifier.heightIn(min = 48.dp)) {
+            Icon(Icons.Default.DoneAll, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(if (event.isLesson) s.markEventAttended else s.markRestAttended, modifier = Modifier.padding(start = Spacing.xs))
+        }
+    }
+}
+
+@Preview(name = "ParticipantAttendance — Light")
+@Composable
+private fun ParticipantAttendancePreviewLight() {
+    AppTheme(darkTheme = false) { ParticipantAttendancePreviewContent() }
+}
+
+@Preview(name = "ParticipantAttendance — Dark")
+@Composable
+private fun ParticipantAttendancePreviewDark() {
+    AppTheme(darkTheme = true) { ParticipantAttendancePreviewContent() }
+}
+
+@Composable
+private fun ParticipantAttendancePreviewContent() {
+    val event = PendingAttendanceEvent(
+        id = 1, name = "Vedený trénink", type = "GROUP", since = null, until = null, location = null,
+        rows = listOf(AttendanceRow("1", "Adam Novák", AttendanceStatus.ATTENDED), AttendanceRow("2", "Eva Nováková", AttendanceStatus.UNKNOWN))
+    )
+    Column {
+        AttendanceRestRow(event, {})
+        ScheduleCard {
+            ParticipantRowView(
+                ParticipantItem("Adam Novák - Eva Nováková", false, emptyList(), "Eva Nováková", "Adam Novák", childRegistrationIds = listOf("1", "2")),
+                attendance = EventAttendanceState(event)
+            )
+        }
     }
 }
 
@@ -732,6 +917,24 @@ private fun DetailSectionLabel(text: String, trailing: String? = null) {
         Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (trailing != null) Text(trailing, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/**
+ * One tab of the event detail. On Android a tab that was composed stays composed while hidden (measured, not placed),
+ * so switching back doesn't rebuild its HTML views and lists. iOS composes only the selected tab: its interop views
+ * may stay on screen when merely not placed.
+ */
+@Composable
+private fun TabPane(selected: Boolean, content: @Composable () -> Unit) {
+    if (isAppleStyle) {
+        if (selected) content()
+        return
+    }
+    Box(Modifier.layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        if (selected) layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+        else layout(0, 0) {}
+    }) { content() }
 }
 
 @Composable

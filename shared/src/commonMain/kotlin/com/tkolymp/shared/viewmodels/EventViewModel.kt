@@ -200,7 +200,18 @@ class EventViewModel(
             val isLocked = eventObj.get("remainingPersonSpots")?.asJsonObjectOrNull()?.bool("registrationOpen")?.not()
                 ?: eventObj.bool("isLocked") ?: false
             val isRegistrationOpen = if (isLocked) false else (eventObj.bool("isRegistrationOpen") ?: true)
-            val registerButtonVisible = !isPast && !userRegistered && isRegistrationOpen && !isOfflineUsed
+            // No sign-up while the shown slot is running. Without a selected instance any live one counts.
+            val shownInstances = instances.mapNotNull { it.asJsonObjectOrNull() }.filter { inst ->
+                if (instanceId != null) inst["id"]?.jsonPrimitive?.safeLong == instanceId
+                else inst.bool("isCancelled") != true
+            }
+            val now = Clock.System.now()
+            val isRunning = shownInstances.any { inst ->
+                val since = inst.str("since")?.let { Instant.parseOrNull(it) }
+                val until = inst.str("until")?.let { Instant.parseOrNull(it) }
+                since != null && until != null && since <= now && now < until
+            }
+            val registerButtonVisible = !isPast && !isRunning && !userRegistered && isRegistrationOpen && !isOfflineUsed
             val registrationActionsRowVisible = !isPast && userRegistered && isRegistrationOpen && !isOfflineUsed
             val ownedRegistrations = filterOwnedRegistrations(registrations, myPerson, myCouples)
             val trainersForEdit = eventObj.get("eventTrainersList")?.asJsonArrayOrNull() ?: JsonArray(emptyList())

@@ -37,7 +37,7 @@ data class UserPermissions(
 /** Mirrors the backend `EventType` enum. */
 enum class ManagedEventType { LESSON, GROUP, CAMP, RESERVATION, HOLIDAY }
 
-/** Mirrors the backend `AnnouncementStatus` enum (SCHEDULED is not offered in the app). */
+/** Mirrors the backend `AnnouncementStatus` enum; its SCHEDULED is a published announcement with a future start here. */
 enum class ManagedAnnouncementStatus { PUBLISHED, DRAFT, ARCHIVED }
 
 @Serializable
@@ -54,8 +54,6 @@ data class ManagementOptions(
 
 /**
  * Editable fields of a single event instance. [sinceIso]/[untilIso] are ISO-8601 instants.
- * [trainerPersonIds] and [cohortIds] can only be set when creating: the backend exposes no
- * safe per-field mutation for them on existing events.
  */
 data class EventDraft(
     val name: String = "",
@@ -68,6 +66,8 @@ data class EventDraft(
     val isVisible: Boolean = true,
     val isPublic: Boolean = false,
     val isLocked: Boolean = false,
+    /** [isLocked] as loaded from the server; null for a new event. */
+    val wasLocked: Boolean? = null,
     val enableNotes: Boolean = false,
     val isCancelled: Boolean = false,
     val description: String = "",
@@ -77,13 +77,30 @@ data class EventDraft(
     val disciplines: List<String> = emptyList(),
 )
 
+/** One event of a series. */
+data class SeriesDate(val id: Long, val sinceIso: String, val isCancelled: Boolean = false)
+
+/** What [IManagementService.createEvent] made; [withoutDescription] counts events whose description was not saved. */
+data class CreatedEvents(val ids: List<Long>, val withoutDescription: Int = 0)
+
 data class AnnouncementDraft(
     val title: String = "",
     val body: String = "",
     val isSticky: Boolean = false,
     val status: ManagedAnnouncementStatus = ManagedAnnouncementStatus.PUBLISHED,
     val cohortIds: List<String> = emptyList(),
+    /** When it is (or was) published; null publishes right away. */
+    val scheduledSinceIso: String? = null,
+    /** When it moves to the archive by itself; null never. */
+    val scheduledUntilIso: String? = null,
+    val attachments: List<AnnouncementFile> = emptyList(),
+    /** Everyone it is shown to as stored, roles included; sent back unchanged when editing. */
+    val audiences: List<AnnouncementAudience> = emptyList(),
 )
+
+data class AnnouncementFile(val id: String, val name: String)
+
+data class AnnouncementAudience(val id: String, val cohortId: String?, val role: String?)
 
 data class ConflictEvent(val id: Long, val name: String?, val since: String?, val until: String?)
 

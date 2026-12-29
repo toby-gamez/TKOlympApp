@@ -1,5 +1,6 @@
 package com.tkolymp.tkolympapp.widget
 
+import kotlinx.datetime.number
 import android.content.Context
 import android.content.Intent
 import androidx.compose.ui.unit.sp
@@ -26,7 +27,7 @@ fun formatWidgetTime(dateTime: LocalDateTime): String {
     val hour = dateTime.hour.toString().padStart(2, '0')
     val minute = dateTime.minute.toString().padStart(2, '0')
     val day = dateTime.day.toString().padStart(2, '0')
-    val month = dateTime.monthNumber.toString().padStart(2, '0')
+    val month = dateTime.month.number.toString().padStart(2, '0')
     return "$day.$month $hour:$minute"
 }
 

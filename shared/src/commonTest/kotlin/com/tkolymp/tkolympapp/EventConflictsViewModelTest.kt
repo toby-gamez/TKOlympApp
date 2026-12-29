@@ -23,13 +23,14 @@ private class FakeConflictsManagement(private val permissions: UserPermissions) 
     }
     override suspend fun getOptions(forceRefresh: Boolean): ManagementOptions = error("unused")
     override suspend fun loadEventDraft(instanceId: Long): EventDraft? = error("unused")
-    override suspend fun createEvent(draft: EventDraft): Long = error("unused")
-    override suspend fun updateEvent(instanceId: Long, draft: EventDraft) = error("unused")
-    override suspend fun setEventCancelled(instanceId: Long, cancelled: Boolean) = error("unused")
+    override suspend fun createEvent(draft: EventDraft, occurrences: List<com.tkolymp.shared.management.EventOccurrence>): com.tkolymp.shared.management.CreatedEvents = error("unused")
+    override suspend fun updateEvent(instanceId: Long, draft: EventDraft, original: EventDraft, following: List<com.tkolymp.shared.management.SeriesDate>) = error("unused")
+    override suspend fun setEventsCancelled(events: List<com.tkolymp.shared.management.SeriesDate>, cancelled: Boolean) = error("unused")
     override suspend fun deleteEvent(instanceId: Long) = error("unused")
     override suspend fun loadAnnouncementDraft(id: Long): AnnouncementDraft? = error("unused")
     override suspend fun createAnnouncement(draft: AnnouncementDraft): Long = error("unused")
-    override suspend fun updateAnnouncement(id: Long, draft: AnnouncementDraft) = error("unused")
+    override suspend fun updateAnnouncement(id: Long, draft: AnnouncementDraft, original: AnnouncementDraft) = error("unused")
+    override suspend fun uploadAttachment(bytes: ByteArray, contentType: String, fileName: String) = error("unused")
     override suspend fun deleteAnnouncement(id: Long) = error("unused")
 }
 

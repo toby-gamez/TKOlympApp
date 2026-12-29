@@ -1,5 +1,12 @@
 package com.tkolymp.tkolympapp.components
 
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.JsonPrimitive
+import com.tkolymp.shared.viewmodels.EventAction
+import com.tkolymp.shared.viewmodels.EventQuestion
+import com.tkolymp.shared.utils.parseToLocal
+import com.tkolymp.shared.utils.formatShortDate
+import com.tkolymp.shared.management.SeriesDate
 import com.tkolymp.tkolympapp.components.platform.MenuItem
 import com.tkolymp.tkolympapp.components.platform.PlatformDropdownMenu
 import com.tkolymp.tkolympapp.components.platform.PlatformMenuButton
@@ -82,7 +89,7 @@ fun EventManageActions(
     val currentOnDeleted by rememberUpdatedState(onDeleted)
     val currentOnMessage by rememberUpdatedState(onMessage)
     val currentOnChanged by rememberUpdatedState(onChanged)
-    var confirmDelete by remember { mutableStateOf(false) }
+    val ask = { action: EventAction -> vm.ask(action, SeriesDate(eventId, (eventJson?.get("since") as? JsonPrimitive)?.contentOrNull.orEmpty(), isCancelled)) }
 
     LaunchedEffect(vm) {
         vm.effects.collect { effect ->
@@ -107,19 +114,12 @@ fun EventManageActions(
         isCancelled = isCancelled,
         enabled = !state.isWorking,
         onEdit = onEdit?.let { { it(eventId) } },
-        onToggleCancelled = { vm.setEventCancelled(eventId, !isCancelled) },
-        onDelete = { confirmDelete = true },
+        onToggleCancelled = { ask(if (isCancelled) EventAction.RESTORE else EventAction.CANCEL) },
+        onDelete = { ask(EventAction.DELETE) },
         modifier = modifier,
     )
 
-    if (confirmDelete) {
-        ConfirmDeleteDialog(
-            title = strings.confirmDeleteEventTitle,
-            text = strings.confirmDeleteEventText,
-            onConfirm = { confirmDelete = false; vm.deleteEvent(eventId) },
-            onDismiss = { confirmDelete = false },
-        )
-    }
+    state.question?.let { EventQuestionDialog(it, onConfirm = vm::confirm, onDismiss = vm::dismissQuestion) }
     ManagementErrorDialog(message = state.error?.message, onDismiss = vm::clearError)
 }
 
@@ -189,7 +189,7 @@ fun eventManageBarAction(
     val currentOnDeleted by rememberUpdatedState(onDeleted)
     val currentOnMessage by rememberUpdatedState(onMessage)
     val currentOnChanged by rememberUpdatedState(onChanged)
-    var confirmDelete by remember { mutableStateOf(false) }
+    val ask = { action: EventAction -> vm.ask(action, SeriesDate(eventId, (eventJson?.get("since") as? JsonPrimitive)?.contentOrNull.orEmpty(), isCancelled)) }
 
     LaunchedEffect(vm) {
         vm.effects.collect { effect ->
@@ -207,14 +207,7 @@ fun eventManageBarAction(
         }
     }
 
-    if (confirmDelete) {
-        ConfirmDeleteDialog(
-            title = strings.confirmDeleteEventTitle,
-            text = strings.confirmDeleteEventText,
-            onConfirm = { confirmDelete = false; vm.deleteEvent(eventId) },
-            onDismiss = { confirmDelete = false },
-        )
-    }
+    state.question?.let { EventQuestionDialog(it, onConfirm = vm::confirm, onDismiss = vm::dismissQuestion) }
     ManagementErrorDialog(message = state.error?.message, onDismiss = vm::clearError)
 
     if (!state.permissions.canManage || !vm.canEditEvent(eventJson)) return null
@@ -227,8 +220,8 @@ fun eventManageBarAction(
             MenuItem(
                 if (isCancelled) strings.restoreEvent else strings.cancelEvent,
                 icon = if (isCancelled) Icons.Filled.Restore else Icons.Filled.EventBusy,
-            ) { vm.setEventCancelled(eventId, !isCancelled) },
-            MenuItem(strings.delete, destructive = true, icon = Icons.Filled.Delete) { confirmDelete = true },
+            ) { ask(if (isCancelled) EventAction.RESTORE else EventAction.CANCEL) },
+            MenuItem(strings.delete, destructive = true, icon = Icons.Filled.Delete) { ask(EventAction.DELETE) },
         )
     )
 }
@@ -363,6 +356,73 @@ fun ConfirmDeleteDialog(title: String, text: String, onConfirm: () -> Unit, onDi
         text = text,
         confirm = DialogAction(AppStrings.current.management.delete, DialogActionStyle.Destructive, onClick = onConfirm),
         dismiss = DialogAction(AppStrings.current.commonActions.cancel, onClick = onDismiss),
+    )
+}
+
+/** Confirms deleting, cancelling or restoring an event; for a series it offers this date alone or together with the later ones. */
+@Composable
+fun EventQuestionDialog(question: EventQuestion, onConfirm: (withFollowing: Boolean) -> Unit, onDismiss: () -> Unit) {
+    val strings = AppStrings.current.management
+    val following = question.following
+    val title = when (question.action) {
+        EventAction.DELETE -> strings.confirmDeleteEventTitle
+        EventAction.CANCEL -> strings.confirmCancelTitle
+        EventAction.RESTORE -> strings.confirmRestoreTitle
+    }
+    val style = if (question.action == EventAction.RESTORE) DialogActionStyle.Default else DialogActionStyle.Destructive
+    // "Cancel" next to "Cancel event" would be ambiguous.
+    val dismissLabel = if (question.action == EventAction.DELETE) AppStrings.current.commonActions.cancel else AppStrings.current.commonActions.back
+    if (following.isEmpty()) {
+        PlatformAlertDialog(
+            onDismissRequest = onDismiss,
+            title = title,
+            text = if (question.action == EventAction.DELETE) strings.confirmDeleteEventText else strings.confirmCancelText,
+            confirm = DialogAction(
+                when (question.action) {
+                    EventAction.DELETE -> strings.delete
+                    EventAction.CANCEL -> strings.cancelEvent
+                    EventAction.RESTORE -> strings.restoreEvent
+                }, style
+            ) { onConfirm(false) },
+            dismiss = DialogAction(dismissLabel, onClick = onDismiss),
+        )
+        return
+    }
+    SeriesChoiceDialog(
+        title = title,
+        text = when (question.action) {
+            EventAction.DELETE -> strings.confirmDeleteSeriesText
+            EventAction.CANCEL -> strings.repeatsUntil + " " + strings.confirmCancelText
+            EventAction.RESTORE -> strings.repeatsUntil
+        },
+        following = following,
+        style = style,
+        dismissLabel = dismissLabel,
+        onChoose = onConfirm,
+        onDismiss = onDismiss,
+    )
+}
+
+/** "Only this date" / "This and following"; {date} in [text] is the last of [following]. */
+@Composable
+fun SeriesChoiceDialog(
+    title: String,
+    text: String,
+    following: List<SeriesDate>,
+    style: DialogActionStyle,
+    dismissLabel: String,
+    onChoose: (withFollowing: Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val strings = AppStrings.current.management
+    val last = following.lastOrNull()?.let { parseToLocal(it.sinceIso) }?.let { formatShortDate(it.date) }.orEmpty()
+    PlatformAlertDialog(
+        onDismissRequest = onDismiss,
+        title = title,
+        text = text.replace("{date}", last),
+        confirm = DialogAction(strings.deleteOnlyThis, style) { onChoose(false) },
+        alternative = DialogAction(strings.deleteThisAndFollowing.replace("{n}", (following.size + 1).toString()), style) { onChoose(true) },
+        dismiss = DialogAction(dismissLabel, onClick = onDismiss),
     )
 }
 

@@ -2,7 +2,6 @@ package com.tkolymp.shared.viewmodels
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.tkolymp.shared.Logger
 import com.tkolymp.shared.ServiceLocator
 import com.tkolymp.shared.attendance.AttendanceStatus
@@ -11,6 +10,9 @@ import com.tkolymp.shared.attendance.PendingAttendanceEvent
 import com.tkolymp.shared.attendance.TrainerSeasonSummary
 import com.tkolymp.shared.management.IManagementService
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -57,6 +59,32 @@ data class TrainerAttendanceState(
         get() = loadedAt?.let { at -> events.filter { it.pendingCount > 0 && it.hasEnded(at) } }.orEmpty()
     val pendingEventCount: Int get() = overdueEvents.size
     val pendingPeopleCount: Int get() = overdueEvents.sumOf { it.pendingCount }
+}
+
+/**
+ * Scope for attendance saves. Deliberately not the view model's: a bulk save sends one request per person and has to
+ * finish even when the trainer leaves the screen in the middle of it.
+ */
+internal fun attendanceSaveScope() = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+/** Saves [ids] one by one, reporting each finished one to [onDone]; returns the ones the server did not accept. */
+internal suspend fun ITrainerAttendanceService.setAttendances(
+    ids: List<String>,
+    status: AttendanceStatus,
+    notes: Map<String, String?>,
+    onDone: (String) -> Unit,
+): List<String> = ids.filter { id ->
+    val failed = try {
+        setAttendance(id, status, notes[id])
+        false
+    } catch (e: CancellationException) {
+        throw e
+    } catch (ex: Exception) {
+        Logger.d("TrainerAttendance", "setAttendance $id failed: ${ex.message}")
+        true
+    }
+    onDone(id)
+    failed
 }
 
 object TrainerAttendanceLogic {
@@ -110,6 +138,7 @@ class TrainerAttendanceViewModel(
     private val managementService: IManagementService = ServiceLocator.managementService,
     private val clock: Clock = Clock.System,
     private val timeZone: TimeZone = systemTimeZone(),
+    private val saveScope: CoroutineScope = attendanceSaveScope(),
 ) : ViewModel() {
     private val _state = MutableStateFlow(TrainerAttendanceState())
     val state: StateFlow<TrainerAttendanceState> = _state.asStateFlow()
@@ -181,20 +210,11 @@ class TrainerAttendanceViewModel(
         val todo = ids.filterNot { it in _state.value.saving }.distinct()
         if (todo.isEmpty()) return
         val previous = _state.value.events.flatMap { it.rows }.filter { it.registrationId in todo }.associate { it.registrationId to it.status }
+        val notes = _state.value.events.flatMap { it.rows }.associate { it.registrationId to it.note }
         applyChanges(todo.associateWith { status }, savingAdd = todo.toSet())
-        viewModelScope.launch {
-            val failed = mutableMapOf<String, AttendanceStatus>()
-            for (id in todo) {
-                try {
-                    attendanceService.setAttendance(id, status)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (ex: Exception) {
-                    Logger.d("TrainerAttendanceViewModel", "setAttendance $id failed: ${ex.message}")
-                    previous[id]?.let { failed[id] = it }
-                }
-                _state.update { it.copy(saving = it.saving - id) }
-            }
+        saveScope.launch {
+            val failed = attendanceService.setAttendances(todo, status, notes) { id -> _state.update { it.copy(saving = it.saving - id) } }
+                .mapNotNull { id -> previous[id]?.let { id to it } }.toMap()
             if (failed.isNotEmpty()) {
                 applyChanges(failed, savingAdd = emptySet())
                 _state.update { it.copy(saveFailed = true) }

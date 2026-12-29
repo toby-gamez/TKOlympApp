@@ -175,7 +175,7 @@ suspend fun initNetworking(baseUrl: String, tenantId: String = "1") {
         feedbackService = feedbackSvc,
         changelogService = changelogSvc,
         legalConsentService = legalConsentSvc,
-        managementService = com.tkolymp.shared.management.ManagementService(gql, cache),
+        managementService = com.tkolymp.shared.management.ManagementService(gql, cache, fileUploader),
         paymentQrImageService = com.tkolymp.shared.payments.PaymentQrImageService(client, cache, tokenProvider = { storage.getToken() }),
     )
 

@@ -384,10 +384,3 @@ private class CellRecognizer {
         return lines.joinToString("\n").trim().ifEmpty { null }
     }
 }
-
-@OptIn(ExperimentalForeignApi::class)
-private fun NSData.toByteArray(): ByteArray {
-    val size = length.toInt()
-    if (size == 0) return ByteArray(0)
-    return ByteArray(size).apply { usePinned { memcpy(it.addressOf(0), bytes, length) } }
-}

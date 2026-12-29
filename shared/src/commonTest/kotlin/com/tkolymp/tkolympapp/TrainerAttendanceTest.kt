@@ -118,7 +118,7 @@ class TrainerAttendanceTest {
         service.fetchPendingEvents(listOf("42"), "2026-09-01T00:00:00Z", now.toString(), now)
         assertEquals(1, sent.size)
 
-        service.setAttendance("11", AttendanceStatus.ATTENDED)
+        service.setAttendance("11", AttendanceStatus.ATTENDED, null)
         val input = sent.last().second!!["input"]!!.jsonObject
         assertEquals("11", input["eirId"]!!.jsonPrimitive.content)
         assertEquals("ATTENDED", input["status"]!!.jsonPrimitive.content)
@@ -135,7 +135,7 @@ class TrainerAttendanceTest {
                 AppJson.parseToJsonElement("""{"data":{"updateAttendance":null}}""")
         }
         assertFailsWith<IllegalStateException> {
-            TrainerAttendanceService(client, CacheService()).setAttendance("1", AttendanceStatus.ATTENDED)
+            TrainerAttendanceService(client, CacheService()).setAttendance("1", AttendanceStatus.ATTENDED, null)
         }
     }
 

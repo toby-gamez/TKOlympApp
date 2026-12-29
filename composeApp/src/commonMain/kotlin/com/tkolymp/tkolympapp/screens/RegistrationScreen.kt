@@ -75,8 +75,11 @@ import com.tkolymp.shared.registration.computeRegisteredCoupleIds
 import com.tkolymp.shared.registration.computeRegisteredPersonIds
 import com.tkolymp.shared.registration.filterOwnedRegistrations
 import com.tkolymp.shared.registration.isTrainerUnavailable
+import com.tkolymp.shared.registration.registrationOwnerName
+import com.tkolymp.shared.registration.supportsLessonSelection
+import com.tkolymp.tkolympapp.components.RegistrantOption
+import com.tkolymp.tkolympapp.components.RegistrantPicker
 import com.tkolymp.shared.viewmodels.RegistrationViewModel
-import com.tkolymp.tkolympapp.SwipeToReload
 import com.tkolymp.tkolympapp.components.Button
 import com.tkolymp.tkolympapp.components.OutlinedTextField
 import com.tkolymp.tkolympapp.components.TopAppBar
@@ -107,6 +110,51 @@ private fun kotlinx.serialization.json.JsonElement?.asJsonArrayOrNull(): JsonArr
     }
 } catch (_: Exception) { null }
 
+private fun trainerName(trainer: JsonObject?): String? =
+    trainer?.get("name")?.jsonPrimitive?.contentOrNull
+        ?: trainer?.get("person").asJsonObjectOrNull()?.get("name")?.jsonPrimitive?.contentOrNull
+
+private fun JsonArray.singleRegistrationId(): String? =
+    (singleOrNull() as? JsonObject)?.get("id")?.jsonPrimitive?.contentOrNull
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+    Spacer(modifier = Modifier.height(6.dp))
+}
+
+/** Shown instead of a selection when there is only one person or couple to act on. */
+@Composable
+private fun RegistrationOwnerLine(name: String) {
+    Text(
+        AppStrings.current.registration.registrationOf.replace("%s", name),
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(vertical = 8.dp)
+    )
+}
+
+@Composable
+private fun OwnedRegistrationSelector(title: String, registrations: JsonArray, selectedId: String?, onSelect: (String?) -> Unit) {
+    val items = registrations.mapNotNull { it as? JsonObject }
+    fun label(reg: JsonObject) = registrationOwnerName(reg) ?: "…"
+    if (items.size == 1) {
+        RegistrationOwnerLine(label(items.first()))
+        return
+    }
+    SectionTitle(title)
+    items.forEach { reg ->
+        val rid = reg["id"]?.jsonPrimitive?.contentOrNull
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { onSelect(rid) },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RadioButton(colors = RadioButtonDefaults.colors(selectedColor = com.tkolymp.tkolympapp.ui.theme.BrandLightPrimary), selected = selectedId == rid, onClick = { onSelect(rid) })
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(label(reg))
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RegistrationScreen(
@@ -116,16 +164,13 @@ fun RegistrationScreen(
     registrations: JsonArray,
     myPersonId: String?,
     myCoupleIds: List<String>,
-    // optional display names: if provided the UI will show these instead of generic labels
-    myPersonName: String? = null,
-    myCoupleNames: Map<String, String> = emptyMap(),
     enableNotes: Boolean = false,
     eventType: String? = null,
     onClose: () -> Unit,
     onRegister: suspend (List<RegistrationInput>) -> Unit,
-    onSetLessonDemand: (String, Int, Int) -> Unit,
-    onDelete: suspend (String) -> Unit,
-    onSetNote: ((String, String) -> Unit)? = null
+    /** Saves the changes of an own registration (null note = unchanged, trainer id to lesson count); throws when it fails. */
+    onSaveEdit: suspend (registrationId: String, note: String?, lessons: List<Pair<Int, Int>>) -> Unit,
+    onDelete: suspend (String) -> Unit
 ) {
     Scaffold(
         topBar = {
@@ -142,28 +187,22 @@ fun RegistrationScreen(
             }
         }
 
-        // cache trainer display names (shared across modes) — moved to shared ViewModel
-        val showLessonSelection = eventType?.trim()?.lowercase().let { it == "camp" || it == "rezervation" }
+        val showLessonSelection = supportsLessonSelection(eventType)
 
         val regViewModel = viewModel { RegistrationViewModel() }
         val regState by regViewModel.state.collectAsStateWithLifecycle()
-        // Reload names whenever the inputs that affect them change so updates appear automatically
-        LaunchedEffect(trainers, registrations, myPersonId, myCoupleIds, myPersonName, myCoupleNames) {
-            regViewModel.loadNames(trainers, registrations, myPersonId, myCoupleIds, myPersonName, myCoupleNames)
+        LaunchedEffect(myPersonId, myCoupleIds) {
+            regViewModel.loadNames(myPersonId, myCoupleIds)
         }
-
         // Ensure we refresh every time the screen becomes visible (ON_RESUME).
         val lifecycleOwner = LocalLifecycleOwner.current
-        // Re-create observer when `trainers` changes so the observer captures up-to-date data
-        DisposableEffect(lifecycleOwner, trainers) {
+        DisposableEffect(lifecycleOwner, myPersonId, myCoupleIds) {
             val observer = LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_RESUME) {
-                    scope.launch {
-                        try {
-                            regViewModel.invalidateAndRefresh(trainers, registrations, myPersonId, myCoupleIds)
-                        } catch (e: CancellationException) { throw e } catch (t: Exception) {
-                            Logger.d("RegScreen", "lifecycle refresh failed: ${t.message}")
-                        }
+                if (event == Lifecycle.Event.ON_RESUME) scope.launch {
+                    try {
+                        regViewModel.loadNames(myPersonId, myCoupleIds, refresh = true)
+                    } catch (e: CancellationException) { throw e } catch (t: Exception) {
+                        Logger.d("RegScreen", "refresh failed: ${t.message}")
                     }
                 }
             }
@@ -217,15 +256,7 @@ fun RegistrationScreen(
                     )
                 }
             }
-        } else SwipeToReload(isRefreshing = regState.isLoading, onRefresh = {
-            scope.launch {
-                try {
-                    regViewModel.invalidateAndRefresh(trainers, registrations, myPersonId, myCoupleIds)
-                } catch (e: CancellationException) { throw e } catch (t: Exception) {
-                    Logger.d("RegScreen", "refresh failed: ${t.message}")
-                }
-            }
-        }, modifier = Modifier.padding(padding)) {
+        } else Box(modifier = Modifier.padding(padding)) {
             Column(modifier = Modifier
                 .fillMaxSize()
                 .imePadding()
@@ -233,11 +264,10 @@ fun RegistrationScreen(
                 .background(MaterialTheme.colorScheme.background)
                 .padding(12.dp)
             ) {
-        // iOS shows the pull-to-refresh spinner only for a user's pull, so the initial load gets its own
-        // inline activity indicator (UIKit style) above the form.
-        if (com.tkolymp.tkolympapp.ui.theme.isAppleStyle && regState.isLoading) {
+        // Only while names are still missing; a background refresh must not push the form around.
+        if (!regState.namesLoaded) {
             Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                com.tkolymp.tkolympapp.components.AppleActivityIndicator(Modifier.size(20.dp))
+                com.tkolymp.tkolympapp.components.CircularProgressIndicator(Modifier.size(20.dp))
             }
         }
 
@@ -245,60 +275,29 @@ fun RegistrationScreen(
             is RegMode.Register -> {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(12.dp)) {
-                        Text(AppStrings.current.registration.selectRegistrant.uppercase(), style = MaterialTheme.typography.labelLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = 0.8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
-                        Spacer(modifier = Modifier.height(6.dp))
-                        // compute already-registered person/couple ids so we don't offer them for new registration
+                        // already-registered people and couples are not offered again
                         val registeredPersonIds = remember(registrations) { computeRegisteredPersonIds(registrations) }
                         val registeredCoupleIds = remember(registrations) { computeRegisteredCoupleIds(registrations) }
 
-                        // pick a sensible initial selection: prefer self if not already registered, otherwise first unregistered couple
-                        val selectedRegistrant = remember {
+                        // initial selection: self if not already registered, otherwise the first unregistered couple
+                        val selectedRegistrant = remember(myPersonId, myCoupleIds) {
                             mutableStateOf(computeInitialRegistrant(myPersonId, myCoupleIds, registeredPersonIds, registeredCoupleIds))
                         }
-                        // local observable display name state (start with provided names if any)
-                        val personNameState = remember { androidx.compose.runtime.mutableStateOf<String?>(myPersonName) }
-                        val coupleNamesState = remember { mutableStateMapOf<String, String>().apply { putAll(myCoupleNames) } }
-
-                        // populate local hints from shared ViewModel state
-                        LaunchedEffect(myPersonId, myCoupleIds, regState) {
-                            // if server-provided name exists, prefer it (refresh should replace stale hints)
-                            regState.myPersonName?.let { personNameState.value = it }
-                            // merge couple names from view model (overwrite to keep them fresh)
-                            regState.myCoupleNames.forEach { (k, v) -> if (!v.isNullOrBlank()) coupleNamesState[k] = v }
-                        }
-                        Column {
-                                if (myPersonId != null && !registeredPersonIds.contains(myPersonId)) {
-                                        val personLabel = personNameState.value ?: AppStrings.current.labels.asMyself
-                                        Row(modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 4.dp)
-                                            .clickable { selectedRegistrant.value = Pair(myPersonId, null) },
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            RadioButton(colors = RadioButtonDefaults.colors(selectedColor = com.tkolymp.tkolympapp.ui.theme.BrandLightPrimary), selected = selectedRegistrant.value.first == myPersonId && selectedRegistrant.value.second == null,
-                                                onClick = { selectedRegistrant.value = Pair(myPersonId, null) })
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(personLabel)
-                                        }
-                                    }
-                                    myCoupleIds.forEach { cid ->
-                                        if (registeredCoupleIds.contains(cid)) return@forEach
-                                        val coupleLabel = coupleNamesState[cid]
-                                            ?: regState.myCoupleNames[cid]
-                                            ?: myCoupleNames[cid]
-                                            ?: AppStrings.current.labels.coupleFallback.replace("%s", cid)
-                                        Row(modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 4.dp)
-                                            .clickable { selectedRegistrant.value = Pair(null, cid) },
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            RadioButton(colors = RadioButtonDefaults.colors(selectedColor = com.tkolymp.tkolympapp.ui.theme.BrandLightPrimary), selected = selectedRegistrant.value.first == null && selectedRegistrant.value.second == cid,
-                                                onClick = { selectedRegistrant.value = Pair(null, cid) })
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(coupleLabel)
-                                        }
-                                    }
+                        if (regState.namesLoaded) {
+                            val options = buildList {
+                                if (myPersonId != null && myPersonId !in registeredPersonIds) {
+                                    add(RegistrantOption(myPersonId, null, regState.myPersonName ?: "…"))
+                                }
+                                myCoupleIds.filter { it !in registeredCoupleIds }.forEach { cid ->
+                                    add(RegistrantOption(null, cid, regState.myCoupleNames[cid] ?: "…"))
+                                }
+                            }
+                            if (options.size == 1) {
+                                RegistrationOwnerLine(options.first().label)
+                            } else if (options.size > 1) {
+                                SectionTitle(AppStrings.current.registration.selectRegistrant)
+                                RegistrantPicker(options, selectedRegistrant.value, { selectedRegistrant.value = it.personId to it.coupleId })
+                            }
                         }
 
                         Spacer(modifier = Modifier.height(8.dp))
@@ -324,16 +323,14 @@ fun RegistrationScreen(
 
                         if (showLessonSelection) {
                             if (trainers.any { !isTrainerUnavailable(it) }) {
-                                Text(AppStrings.current.registration.selectTrainersAndLessons.uppercase(), style = MaterialTheme.typography.labelLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = 0.8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+                                Text(AppStrings.current.registration.selectTrainersAndLessons.uppercase(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
                                 Spacer(modifier = Modifier.height(6.dp))
                             }
 
                             trainers.forEachIndexed { idx, tEl ->
                                 if (isTrainerUnavailable(tEl)) return@forEachIndexed
                                 val tObj = tEl as? JsonObject
-                                val tIdStr = tObj?.get("id")?.jsonPrimitive?.contentOrNull ?: idx.toString()
-                                val tName = tObj?.get("name")?.jsonPrimitive?.contentOrNull
-                                    ?: regState.trainerNames[tIdStr]
+                                val tName = trainerName(tObj)
                                     ?: AppStrings.current.labels.trainerFallback.replace("%s", idx.toString())
                                 Row(modifier = Modifier
                                     .fillMaxWidth()
@@ -427,15 +424,11 @@ fun RegistrationScreen(
             }
             is RegMode.Edit -> {
                 Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).padding(12.dp)) {
-                    Text(AppStrings.current.registration.selectRegistration.uppercase(), style = MaterialTheme.typography.labelLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = 0.8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
-                    Spacer(modifier = Modifier.height(6.dp))
-
                         val selectedRegId = remember { mutableStateOf<String?>(null) }
                         // registrations that belong to current user
                         val ownedRegistrations = remember(registrations, myPersonId, myCoupleIds) {
                             filterOwnedRegistrations(registrations, myPersonId, myCoupleIds)
                         }
-
 
                         val countsByReg = remember {
                             val map = mutableStateMapOf<String, androidx.compose.runtime.snapshots.SnapshotStateList<Int>>()
@@ -453,33 +446,17 @@ fun RegistrationScreen(
                             map
                         }
 
-                        Column {
-                            ownedRegistrations.forEach { rEl ->
-                                val r = rEl as? JsonObject
-                                val rid = r?.get("id")?.jsonPrimitive?.contentOrNull
-                                val labelFromJson = r?.get("person").asJsonObjectOrNull()?.get("name")?.jsonPrimitive?.contentOrNull
-                                    ?: r?.get("couple").asJsonObjectOrNull()?.get("id")?.jsonPrimitive?.contentOrNull?.let { cid ->
-                                        regState.myCoupleNames[cid] ?: myCoupleNames[cid] ?: cid
-                                    }
-                                val label = regState.registrationDisplayNames[rid ?: ""] ?: labelFromJson ?: "#${rid ?: "?"}"
-                                Row(modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp)
-                                    .clickable {
-                                        selectedRegId.value = rid
-                                    },
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    RadioButton(colors = RadioButtonDefaults.colors(selectedColor = com.tkolymp.tkolympapp.ui.theme.BrandLightPrimary), selected = selectedRegId.value == rid, onClick = { selectedRegId.value = rid })
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(label)
-                                }
-                            }
-                        }
+                        OwnedRegistrationSelector(
+                            title = AppStrings.current.registration.selectRegistration,
+                            registrations = ownedRegistrations,
+                            selectedId = selectedRegId.value,
+                            onSelect = { selectedRegId.value = it }
+                        )
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        val selectedId = selectedRegId.value
+                        // the only registration needs no picking
+                        val selectedId = selectedRegId.value ?: ownedRegistrations.singleRegistrationId()
                         val showEditError = remember { mutableStateOf<String?>(null) }
                         if (selectedId != null) {
                             // pre-populate note from the selected registration JSON
@@ -500,12 +477,11 @@ fun RegistrationScreen(
                             }
 
                             if (showLessonSelection && trainers.withIndex().any { (i, t) -> !isTrainerUnavailable(t) || (countsState.getOrNull(i) ?: 0) > 0 }) {
-                                Text(AppStrings.current.misc.editLessonClaims.uppercase(), style = MaterialTheme.typography.labelLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = 0.8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+                                Text(AppStrings.current.misc.editLessonClaims.uppercase(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
                                 trainers.forEachIndexed { idx, tEl ->
                                     if (isTrainerUnavailable(tEl) && (countsState.getOrNull(idx) ?: 0) == 0) return@forEachIndexed
                                     val tObj = tEl as? JsonObject
-                                    val tIdStr = tObj?.get("id")?.jsonPrimitive?.contentOrNull ?: idx.toString()
-                                    val tName = tObj?.get("name")?.jsonPrimitive?.contentOrNull ?: regState.trainerNames[tIdStr] ?: AppStrings.current.labels.trainerFallback.replace("%s", idx.toString())
+                                    val tName = trainerName(tObj) ?: AppStrings.current.labels.trainerFallback.replace("%s", idx.toString())
                                     Row(modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(vertical = 6.dp),
@@ -547,20 +523,29 @@ fun RegistrationScreen(
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                             }
-                            Button(onClick = {
+                            val isSavingEdit = remember { mutableStateOf(false) }
+                            Button(enabled = !isSavingEdit.value, onClick = {
                                 showEditError.value = null
-                                try {
-                                    // call onSetLessonDemand for each trainer using countsState (only for camp/rezervation)
-                                    val regId = selectedId
-                                    if (showLessonSelection) countsState.forEachIndexed { i, cnt ->
-                                        val trainerId = (trainers[i] as? JsonObject)?.get("id")?.jsonPrimitive?.safeInt ?: i
-                                        onSetLessonDemand(regId, trainerId, cnt)
+                                // Only what changed: an untouched trainer or note is not sent again.
+                                val before = computeInitCountsFor(ownedRegistrations, trainers, selectedId)
+                                val lessons = if (!showLessonSelection) emptyList() else countsState.mapIndexedNotNull { i, cnt ->
+                                    if (cnt == before.getOrNull(i)) null
+                                    else ((trainers[i] as? JsonObject)?.get("id")?.jsonPrimitive?.safeInt ?: i) to cnt
+                                }
+                                val oldNote = (ownedRegistrations.firstOrNull { (it as? JsonObject)?.get("id")?.jsonPrimitive?.contentOrNull == selectedId } as? JsonObject)
+                                    ?.get("note")?.jsonPrimitive?.contentOrNull.orEmpty()
+                                val note = editNoteState.value.takeIf { enableNotes && it != oldNote }
+                                isSavingEdit.value = true
+                                scope.launch {
+                                    try {
+                                        onSaveEdit(selectedId, note, lessons)
+                                        onClose()
+                                    } catch (e: CancellationException) { throw e } catch (t: Exception) {
+                                        Logger.d("RegScreen", "saving the registration failed: ${t.message}")
+                                        showEditError.value = t.message ?: AppStrings.current.errorMessages.errorUpdating
+                                    } finally {
+                                        isSavingEdit.value = false
                                     }
-                                    if (enableNotes) onSetNote?.invoke(selectedId, editNoteState.value)
-                                    onClose()
-                                } catch (e: CancellationException) { throw e } catch (t: Exception) {
-                                    Logger.d("RegScreen", "SetLessonDemand failed: ${t.message}")
-                                    showEditError.value = t.message ?: AppStrings.current.errorMessages.errorUpdating
                                 }
                             }, modifier = Modifier.fillMaxWidth()) { Text(AppStrings.current.commonActions.saveChanges) }
                             if (!showEditError.value.isNullOrBlank()) {
@@ -574,46 +559,37 @@ fun RegistrationScreen(
             is RegMode.Delete -> {
                 Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                     Column(modifier = Modifier.padding(12.dp)) {
-                        Text(AppStrings.current.registration.selectToDelete.uppercase(), style = MaterialTheme.typography.labelLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = 0.8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
-                        Spacer(modifier = Modifier.height(6.dp))
                         val selectedReg = remember { mutableStateOf<String?>(null) }
                         val showDeleteError = remember { mutableStateOf<String?>(null) }
                         // only registrations that belong to current user
                         val ownedRegistrations = remember(registrations, myPersonId, myCoupleIds) {
                             filterOwnedRegistrations(registrations, myPersonId, myCoupleIds)
                         }
-                        Column {
-                            ownedRegistrations.forEach { rEl ->
-                                val r = rEl as? JsonObject
-                                val rid = r?.get("id")?.jsonPrimitive?.contentOrNull
-                                val labelFromJson = r?.get("person").asJsonObjectOrNull()?.get("name")?.jsonPrimitive?.contentOrNull
-                                    ?: r?.get("couple").asJsonObjectOrNull()?.get("id")?.jsonPrimitive?.contentOrNull
-                                val label = regState.registrationDisplayNames[rid ?: ""] ?: labelFromJson ?: "#${rid ?: "?"}"
-                                Row(modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp)
-                                    .clickable { selectedReg.value = rid },
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    RadioButton(colors = RadioButtonDefaults.colors(selectedColor = com.tkolymp.tkolympapp.ui.theme.BrandLightPrimary), selected = selectedReg.value == rid, onClick = { selectedReg.value = rid })
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(label)
-                                }
-                            }
-                        }
+                        OwnedRegistrationSelector(
+                            title = AppStrings.current.registration.selectToDelete,
+                            registrations = ownedRegistrations,
+                            selectedId = selectedReg.value,
+                            onSelect = { selectedReg.value = it }
+                        )
+                        val selectedId = selectedReg.value ?: ownedRegistrations.singleRegistrationId()
 
                         Spacer(modifier = Modifier.height(12.dp))
                         val showConfirmDelete = remember { mutableStateOf(false) }
                         Button(
                             onClick = {
                                 showDeleteError.value = null
-                                if (selectedReg.value != null) {
+                                if (selectedId != null) {
                                     showConfirmDelete.value = true
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            enabled = selectedReg.value != null
-                        ) { Text(AppStrings.current.registration.deleteSelectedRegistration) }
+                            enabled = selectedId != null
+                        ) {
+                            Text(
+                                if (ownedRegistrations.size == 1) AppStrings.current.registration.deleteRegistration
+                                else AppStrings.current.registration.deleteSelectedRegistration
+                            )
+                        }
 
                         if (showConfirmDelete.value) {
                             AlertDialog(
@@ -624,7 +600,7 @@ fun RegistrationScreen(
                                     TextButton(onClick = {
                                         showConfirmDelete.value = false
                                         showDeleteError.value = null
-                                        selectedReg.value?.let { selId ->
+                                        selectedId?.let { selId ->
                                             val owned = ownedRegistrations.firstOrNull { (it as? JsonObject)?.get("id")?.jsonPrimitive?.contentOrNull == selId } != null
                                             if (!owned) {
                                                 showDeleteError.value = AppStrings.current.registration.noRegistrationOwned

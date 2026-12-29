@@ -9,6 +9,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
+import io.ktor.http.encodeURLParameter
 import io.ktor.http.isSuccess
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -43,7 +44,7 @@ class FileUploader(
             header(HttpHeaders.Cookie, "rozpisovnik=$token")
             header(HttpHeaders.Origin, origin)
             header(HttpHeaders.Referrer, "$origin/")
-            header("x-file-name", fileName)
+            header("x-file-name", fileName.encodeURLParameter())
             contentType(ContentType.parse(contentType))
             setBody(bytes)
         }

@@ -1,0 +1,16 @@
+query ManagementEventAssignments($id: BigInt!) {
+  event(id: $id) {
+    id name type since until isCancelled disciplines locationId locationText capacity capacityUnit
+    isVisible isPublic hasPublicDetails enableNotes parentId
+    registrationPeriod { empty start { value inclusive } end { value inclusive } }
+    eventTrainersList { personId lessonsOffered }
+    targetCohortsList { cohortId }
+    registrationsList(condition: { parentRegistrationId: null, registrationStatus: ACTIVE }) {
+      personId coupleId source targetCohortId
+      couple { man { id } woman { id } }
+    }
+  }
+  getCurrentTenant {
+    cohortsList { id cohortMembershipsList { since until status person { id } } }
+  }
+}

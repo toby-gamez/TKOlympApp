@@ -27,14 +27,16 @@ actual fun PlatformAlertDialog(
     title: String?,
     text: String?,
     confirm: DialogAction,
-    dismiss: DialogAction?
+    dismiss: DialogAction?,
+    alternative: DialogAction?
 ) {
     // Handlers run after the alert closes; read the newest lambdas, not the ones captured at presentation.
     val currentConfirm by rememberUpdatedState(confirm)
     val currentDismiss by rememberUpdatedState(dismiss)
+    val currentAlternative by rememberUpdatedState(alternative)
     val isDark = isComposeThemeDark()
 
-    DisposableEffect(title, text, confirm.label, confirm.style, dismiss?.label, dismiss?.style) {
+    DisposableEffect(title, text, confirm.label, confirm.style, dismiss?.label, dismiss?.style, alternative?.label, alternative?.style) {
         var answered = false
         val alert = UIAlertController.alertControllerWithTitle(
             title = title,
@@ -55,7 +57,13 @@ actual fun PlatformAlertDialog(
             currentConfirm.onClick()
         }
         alert.addAction(confirmAction)
-        if (confirm.prominent || dismiss != null) alert.preferredAction = confirmAction
+        alternative?.let { a ->
+            alert.addAction(UIAlertAction.actionWithTitle(a.label, a.style.toUIKit()) { _ ->
+                answered = true
+                currentAlternative?.onClick?.invoke()
+            })
+        }
+        if (confirm.prominent || (dismiss != null && alternative == null)) alert.preferredAction = confirmAction
         topViewController()?.presentViewController(alert, animated = true, completion = null)
 
         onDispose {

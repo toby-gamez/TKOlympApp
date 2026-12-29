@@ -11,19 +11,23 @@ data class WidgetStrings(
     val todayLabel: String = "Today",
     val tomorrowLabel: String = "Tomorrow",
     val inXDays: String = "In %d days",
+    val inFewDays: String = inXDays,
     val daysAway: String = "days away",
     val dayAway: String = "day away",
+    val fewDaysAway: String = daysAway,
     val toolboxConfigTitle: String = "Configure Toolbox",
     val toolboxConfigShown: String = "Shown on widget",
     val toolboxConfigAddMore: String = "Add more",
     val toolboxConfigShowLabels: String = "Show labels",
     val toolboxConfigMaxItems: String = "Up to 5 items",
 ) {
+    fun daysAwayLabel(days: Int): String = pluralForm(days, dayAway, fewDaysAway, daysAway)
+
     fun formatBirthdayLabel(daysUntil: Int, age: Int): String {
         val prefix = when (daysUntil) {
             0 -> todayLabel
             1 -> tomorrowLabel
-            else -> inXDays.replace("%d", daysUntil.toString())
+            else -> pluralForm(daysUntil, inXDays, inFewDays, inXDays).replace("%d", daysUntil.toString())
         }
         return "$prefix · $turns $age"
     }

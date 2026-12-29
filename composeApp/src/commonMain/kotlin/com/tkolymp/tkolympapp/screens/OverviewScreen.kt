@@ -350,7 +350,7 @@ fun OverviewScreen(
                 item(key = "payment") {
                     PaymentDueBanner(
                         daysUntilDue = days,
-                        dueInTemplate = AppStrings.current.misc.paymentDueIn,
+                        dueInLabel = AppStrings.current.misc.paymentDueLabel(days),
                         overdueLabel = AppStrings.current.misc.paymentOverdue,
                         payLabel = AppStrings.current.overview.pay,
                         onPay = onOpenPayments,
@@ -614,7 +614,7 @@ fun OverviewScreen(
                                     }
                                 } else {
                                     Text(
-                                        AppStrings.current.overview.inDays.replace("%d", entry.days.toString()),
+                                        AppStrings.current.overview.inDaysLabel(entry.days),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(start = Spacing.small)
@@ -702,7 +702,7 @@ private fun NextTrainingHero(instance: EventInstance, onClick: () -> Unit, modif
 @Composable
 private fun PaymentDueBanner(
     daysUntilDue: Int,
-    dueInTemplate: String,
+    dueInLabel: String,
     overdueLabel: String,
     payLabel: String,
     onPay: () -> Unit,
@@ -711,7 +711,7 @@ private fun PaymentDueBanner(
     val isOverdue = daysUntilDue < 0
     InfoBanner(
         icon = Icons.Filled.Payments,
-        text = if (isOverdue) overdueLabel else dueInTemplate.replace("%d", daysUntilDue.toString()),
+        text = if (isOverdue) overdueLabel else dueInLabel,
         containerColor = if (isOverdue) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = if (isOverdue) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onTertiaryContainer,
         modifier = modifier,
@@ -764,12 +764,13 @@ internal fun NearestCompetitionCard(event: FederationEventSummary, onOpen: () ->
     val strings = AppStrings.current
     val start = try { LocalDate.parse(event.startDate.take(10)) } catch (_: Exception) { null }
     val today = kotlin.time.Clock.System.todayIn(com.tkolymp.shared.utils.systemTimeZone())
-    val days = start?.let { (it.toEpochDays() - today.toEpochDays()).coerceAtLeast(0) }?.toString().orEmpty()
+    val dayCount = start?.let { (it.toEpochDays() - today.toEpochDays()).toInt().coerceAtLeast(0) }
+    val days = dayCount?.toString().orEmpty()
     val date = start?.let { "${it.day}. ${it.month.number}." }.orEmpty()
     val where = listOfNotNull(event.place, event.country).distinct().joinToString(", ")
     CountdownCard(
         days = days,
-        daysUnit = strings.overview.daysUnit,
+        daysUnit = dayCount?.let { strings.overview.daysUnitFor(it) } ?: strings.overview.daysUnit,
         title = event.name ?: "—",
         meta = listOf(date, where).filter { it.isNotBlank() }.joinToString(" · "),
         footnote = event.competitionCount.takeIf { it > 0 }?.let { "${strings.danceOrg.competitionsCount}: $it" },

@@ -1,12 +1,12 @@
 package com.tkolymp.tkolympapp.screens.campschedule
 
+import com.tkolymp.tkolympapp.components.ChipRowArrangement
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Bedtime
@@ -110,12 +109,12 @@ fun RozpisTabContent(
 
     LaunchedEffect(eventId) { viewModel.load(eventId, instances, eventName) }
 
-    Column(modifier = modifier.fillMaxSize().padding(12.dp)) {
+    // Not scrollable itself: it sits in the event detail's scroll, under the shared header.
+    Column(modifier = modifier.padding(12.dp)) {
         val error = state.error
         if (error != null && state.campDates.isEmpty()) {
             ErrorState(
                 error = error,
-                modifier = Modifier.weight(1f),
                 onRetry = { scope.launch { viewModel.load(eventId, instances, eventName) } }
             )
         } else {
@@ -157,7 +156,7 @@ fun RozpisTabContent(
             // Empty state: explain what this tab is for, then let the user upload a photo —
             // everything centered (including vertically in the remaining space below the
             // day chips), icon on top since there's no list content to align with yet.
-            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -186,13 +185,13 @@ fun RozpisTabContent(
                 }
             }
         } else {
-            Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 // A schedule is already loaded — skip the icon/title/description intro and
                 // get straight to the day's content; re-uploading lives below the photo.
                 if (state.myGroupNumber == null && state.availableGroupNumbers.isNotEmpty()) {
                     Text(AppStrings.current.campSchedule.selectGroupsTitle, style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(6.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = ChipRowArrangement) {
                         state.availableGroupNumbers.forEach { number ->
                             FilterChip(
                                 selected = false,

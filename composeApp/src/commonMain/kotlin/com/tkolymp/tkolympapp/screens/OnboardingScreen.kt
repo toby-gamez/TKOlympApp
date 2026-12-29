@@ -389,8 +389,8 @@ private fun CalendarMockupCard(modifier: Modifier = Modifier) {
 @Composable
 private fun EventsMockupCard(modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-        CampCard(listOf(Color(0xFFE53935), Color(0xFF1E88E5)), "13.–15.", getLocalizedMonthName(3, AppStrings.currentLanguage.code), AppStrings.current.labels.mockCampLong, "TJ Sokol Prštice", AppStrings.current.registration.signedUp, {}, whenLabel = AppStrings.current.overview.inDays.replace("%d", "12"))
-        CampCard(listOf(Color(0xFF2E9E5B)), "28.", getLocalizedMonthName(3, AppStrings.currentLanguage.code), AppStrings.current.labels.mockCampShort, "ZŠ Holečkova", null, {}, whenLabel = AppStrings.current.overview.inDays.replace("%d", "27"))
+        CampCard(listOf(Color(0xFFE53935), Color(0xFF1E88E5)), "13.–15.", getLocalizedMonthName(3, AppStrings.currentLanguage.code), AppStrings.current.labels.mockCampLong, "TJ Sokol Prštice", AppStrings.current.registration.signedUp, {}, whenLabel = AppStrings.current.overview.inDaysLabel(12))
+        CampCard(listOf(Color(0xFF2E9E5B)), "28.", getLocalizedMonthName(3, AppStrings.currentLanguage.code), AppStrings.current.labels.mockCampShort, "ZŠ Holečkova", null, {}, whenLabel = AppStrings.current.overview.inDaysLabel(27))
     }
 }
 

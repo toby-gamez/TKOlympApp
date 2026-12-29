@@ -1,5 +1,6 @@
 package com.tkolymp.tkolympapp.screens
 
+import kotlinx.datetime.number
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.heightIn
@@ -115,7 +116,7 @@ import com.tkolymp.shared.utils.systemTimeZone
 /** (date "27. 7.", time "17:15") in the device's local time zone, or ("", "") if unparseable. */
 private fun formatReminderDateTime(iso: String): Pair<String, String> = try {
     val local = Instant.parse(iso).toLocalDateTime(systemTimeZone())
-    val date = "${local.day}. ${local.monthNumber}."
+    val date = "${local.day}. ${local.month.number}."
     val time = "${local.hour.toString().padStart(2, '0')}:${local.minute.toString().padStart(2, '0')}"
     date to time
 } catch (e: Exception) {

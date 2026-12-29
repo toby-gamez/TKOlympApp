@@ -156,8 +156,7 @@ class MyNearestEventWidget : GlanceAppWidget() {
                                         Column {
                                             Spacer(GlanceModifier.height(6.dp))
                                             Text(
-                                                text = if (days == 1) AppStrings.current.widget.dayAway
-                                                       else AppStrings.current.widget.daysAway,
+                                                text = AppStrings.current.widget.daysAwayLabel(days.toInt()),
                                                 style = TextStyle(
                                                     fontSize = 10.sp,
                                                     color = GlanceTheme.colors.onSurfaceVariant

@@ -66,6 +66,6 @@ internal fun campWhenLabel(inst: EventInstance, today: kotlinx.datetime.LocalDat
     return when {
         end < today -> strings.events.pastLabel
         start <= today -> strings.events.runningLabel
-        else -> strings.overview.inDays.replace("%d", (start.toEpochDays() - today.toEpochDays()).toString())
+        else -> strings.overview.inDaysLabel((start.toEpochDays() - today.toEpochDays()).toInt())
     }
 }
