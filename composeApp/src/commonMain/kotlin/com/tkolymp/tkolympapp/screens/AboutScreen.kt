@@ -55,6 +55,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.tkolymp.shared.language.AppStrings
 import androidx.compose.foundation.layout.Box
+import com.tkolymp.shared.utils.systemTimeZone
+import kotlin.time.Clock
+import kotlinx.datetime.todayIn
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -150,6 +153,7 @@ fun AboutScreen(
 
             StaggeredItem(index = 4, visible = contentVisible, baseDelayMs = 60) {
             Column {
+            val currentYear = remember { Clock.System.todayIn(systemTimeZone()).year }
             Text(
                 text = AppStrings.current.about.brainrotDisclaimer,
                 fontStyle = FontStyle.Italic,
@@ -158,7 +162,7 @@ fun AboutScreen(
             )
 
             Text(
-                text = "© 2026 TK Olymp Olomouc, z. s.",
+                text = "© $currentYear TK Olymp Olomouc, z. s.",
                 modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center
