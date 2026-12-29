@@ -68,6 +68,8 @@ data class EventDraft(
     val isVisible: Boolean = true,
     val isPublic: Boolean = false,
     val isLocked: Boolean = false,
+    /** [isLocked] as loaded from the server; null for a new event. */
+    val wasLocked: Boolean? = null,
     val enableNotes: Boolean = false,
     val isCancelled: Boolean = false,
     val description: String = "",
