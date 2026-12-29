@@ -1,6 +1,16 @@
 package com.tkolymp.tkolympapp.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.runtime.getValue
+import com.tkolymp.tkolympapp.util.FadeVisibility
+import com.tkolymp.tkolympapp.util.Motion
+import com.tkolymp.tkolympapp.util.cozyContentSize
+import com.tkolymp.tkolympapp.util.cozyPress
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -152,6 +162,7 @@ fun AttendanceEventHeader(
         modifier = modifier
             .fillMaxWidth()
             .cardSegment(CardSegment.Top)
+            .cozyContentSize()
             .padding(top = Spacing.small, start = Spacing.default, end = Spacing.small),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -174,7 +185,7 @@ fun AttendanceEventHeader(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        if (event.pendingCount > 0) {
+        FadeVisibility(event.pendingCount > 0) {
             TextButton(onClick = onMarkAttended, modifier = Modifier.heightIn(min = 48.dp)) {
                 Icon(Icons.Filled.DoneAll, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(
@@ -220,7 +231,7 @@ fun AttendancePersonRow(
     onSetStatus: (AttendanceStatus) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    BoxWithConstraints(modifier = modifier.fillMaxWidth().cardSegment(CardSegment.Middle)) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth().cardSegment(CardSegment.Middle).cozyContentSize()) {
         val wide = maxWidth >= PersonRowChipsMinWidth
         Row(
             modifier = Modifier
@@ -238,7 +249,13 @@ fun AttendancePersonRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (isSaving) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+            AnimatedVisibility(
+                visible = isSaving,
+                enter = fadeIn(tween(Motion.FadeMs)),
+                exit = fadeOut(tween(Motion.FadeOutMs))
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+            }
             if (wide) {
                 AttendanceStatusChips(row.status, onSetStatus)
             } else {
@@ -256,7 +273,7 @@ fun AttendanceStatusToggles(row: AttendanceRow, onSetStatus: (AttendanceStatus) 
             selected = row.status == AttendanceStatus.ATTENDED,
             icon = Icons.Filled.Check,
             label = "${row.name}: ${AppStrings.current.attendanceFill.attended}",
-            selectedFill = if (isAppleStyle) successColor() else MaterialTheme.colorScheme.primaryContainer,
+            selectedFill = successColor(),
             onClick = { onSetStatus(AttendanceStatus.ATTENDED) }
         )
         AttendanceStatusToggle(
@@ -279,16 +296,18 @@ private fun AttendanceStatusToggle(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val fill = if (!selected) {
+    val target = if (!selected) {
         if (isAppleStyle) appleFill() else MaterialTheme.colorScheme.surfaceVariant
     } else selectedFill
+    val fill by animateColorAsState(target, tween(Motion.FadeMs), label = "attendanceFill")
     val tint = when {
         !selected -> MaterialTheme.colorScheme.onSurfaceVariant
-        fill.luminance() > 0.5f -> Color.Black
+        target.luminance() > 0.4f -> Color.Black
         else -> Color.White
     }
     Box(
         modifier = modifier
+            .cozyPress()
             .size(48.dp)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = label },
@@ -316,9 +335,9 @@ private fun AttendanceStatusChips(
         leadingIcon = { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp)) },
         modifier = chipModifier,
         colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
+            selectedContainerColor = successContainerColor(),
+            selectedLabelColor = successColor(),
+            selectedLeadingIconColor = successColor()
         ),
         appleSelectedColor = successColor()
     )

@@ -13,6 +13,10 @@ data class OverviewStrings(
     val inHoursMinutes: String,
     /** Contains one `%d` for the count. */
     val freeLessonsToday: String,
+    /** Contains one `%d` for the count. */
+    val freeLessonsTomorrow: String,
+    /** For a day further off, which the section header already names. Contains one `%d` for the count. */
+    val freeLessonsLater: String,
     val freeLesson: String,
     val pay: String,
     /** Unit shown under the countdown number, e.g. "days". */

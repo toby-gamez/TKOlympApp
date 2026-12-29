@@ -63,6 +63,9 @@ import com.tkolymp.tkolympapp.components.AttendanceShowAllRow
 import com.tkolymp.tkolympapp.components.ErrorState
 import com.tkolymp.tkolympapp.ui.theme.AppTheme
 import com.tkolymp.tkolympapp.ui.theme.Spacing
+import com.tkolymp.tkolympapp.util.FadeVisibility
+import com.tkolymp.tkolympapp.util.cozyContentSize
+import com.tkolymp.tkolympapp.util.cozyItem
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
@@ -119,10 +122,10 @@ fun AttendanceFillScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = Spacing.default, vertical = Spacing.medium)
                 ) {
-                    state.summary?.let { summary -> item(key = "season_summary") { AttendanceSummaryCard(summary) } }
+                    state.summary?.let { summary -> item(key = "season_summary") { AttendanceSummaryCard(summary, cozyItem()) } }
                     state.days.forEach { day ->
                         item(key = "day_${day.date}") {
-                            AttendanceDayHeader(day = day, onMarkDay = { confirmDay = day }, modifier = Modifier.padding(top = Spacing.small))
+                            AttendanceDayHeader(day = day, onMarkDay = { confirmDay = day }, modifier = cozyItem().padding(top = Spacing.small))
                         }
                         day.events.forEach { event ->
                             val folded = TrainerAttendanceLogic.foldedRowCount(event, state.initialPending[event.id])
@@ -135,18 +138,20 @@ fun AttendanceFillScreen(
                                         if (event.isLesson) viewModel.markEventAttended(event.id) else confirmEventId = event.id
                                     },
                                     onOpenEvent = { onOpenEvent(event.id) },
-                                    modifier = Modifier.padding(top = Spacing.small)
+                                    modifier = cozyItem().padding(top = Spacing.small)
                                 )
                             }
                             items(rows, key = { "event_${event.id}_row_${it.registrationId}" }) { row ->
                                 AttendancePersonRow(
                                     row = row,
                                     isSaving = row.registrationId in state.saving,
-                                    onSetStatus = { status -> viewModel.setStatus(row.registrationId, status) }
+                                    onSetStatus = { status -> viewModel.setStatus(row.registrationId, status) },
+                                    modifier = cozyItem()
                                 )
                             }
                             if (folded != null) item(key = "event_${event.id}_more") {
                                 AttendanceShowAllRow(
+                                    modifier = cozyItem(),
                                     total = event.rows.size,
                                     expanded = expanded,
                                     onToggle = {
@@ -154,7 +159,7 @@ fun AttendanceFillScreen(
                                     }
                                 )
                             }
-                            item(key = "event_${event.id}_foot") { AttendanceEventFooter() }
+                            item(key = "event_${event.id}_foot") { AttendanceEventFooter(cozyItem()) }
                         }
                     }
                 }
@@ -193,11 +198,11 @@ private fun dayLabel(date: LocalDate): String = formatFullCalendarDate(date, App
 private fun AttendanceDayHeader(day: AttendanceDay, onMarkDay: () -> Unit, modifier: Modifier = Modifier) {
     val s = AppStrings.current.attendanceFill
     Row(
-        modifier = modifier.fillMaxWidth().padding(top = Spacing.small),
+        modifier = modifier.fillMaxWidth().cozyContentSize().padding(top = Spacing.small),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.small)
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f).cozyContentSize()) {
             Text(dayLabel(day.date), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (day.pendingCount > 0) {
                 Text(
@@ -207,7 +212,7 @@ private fun AttendanceDayHeader(day: AttendanceDay, onMarkDay: () -> Unit, modif
                 )
             }
         }
-        if (day.pendingLessonCount > 0) {
+        FadeVisibility(day.pendingLessonCount > 0) {
             FilledTonalButton(onClick = onMarkDay, modifier = Modifier.heightIn(min = 48.dp)) {
                 Icon(Icons.Filled.DoneAll, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(s.markDayAttended, modifier = Modifier.padding(start = Spacing.xs))

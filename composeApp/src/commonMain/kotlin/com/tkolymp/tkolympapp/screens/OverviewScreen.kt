@@ -331,7 +331,11 @@ fun OverviewScreen(
                         if (freeCount > 0) {
                             InfoBanner(
                                 icon = Icons.Outlined.EventAvailable,
-                                text = AppStrings.current.overview.freeLessonsToday.replace("%d", freeCount.toString()),
+                                text = when (date) {
+                                    state.todayString -> AppStrings.current.overview.freeLessonsToday
+                                    state.tomorrowString -> AppStrings.current.overview.freeLessonsTomorrow
+                                    else -> AppStrings.current.overview.freeLessonsLater
+                                }.replace("%d", freeCount.toString()),
                                 containerColor = successContainerColor(),
                                 contentColor = ok,
                                 modifier = Modifier.padding(start = 66.dp, top = Spacing.xs),

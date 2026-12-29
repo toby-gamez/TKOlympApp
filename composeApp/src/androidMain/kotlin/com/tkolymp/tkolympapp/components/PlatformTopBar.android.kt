@@ -3,6 +3,7 @@ package com.tkolymp.tkolympapp.components
 import com.tkolymp.shared.language.AppStrings
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.Icons
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.Color
@@ -88,6 +89,15 @@ private fun MaterialBarAction(action: BarAction) {
                     menu.forEach { item ->
                         DropdownMenuItem(
                             text = { Text(item.label, color = if (item.destructive) MaterialTheme.colorScheme.error else Color.Unspecified) },
+                            leadingIcon = item.icon?.let { itemIcon ->
+                                {
+                                    Icon(
+                                        itemIcon,
+                                        contentDescription = null,
+                                        tint = if (item.destructive) MaterialTheme.colorScheme.error else LocalContentColor.current
+                                    )
+                                }
+                            },
                             onClick = { expanded = false; item.onClick() }
                         )
                     }
