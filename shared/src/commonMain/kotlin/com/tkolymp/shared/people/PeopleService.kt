@@ -239,6 +239,8 @@ data class ScoreboardEntry(
     val imageUrl: String? = null
 )
 
+private const val COMPETITIONS_PAGE = 300
+
 class PeopleService(private val client: IGraphQlClient = ServiceLocator.graphQlClient,
                     private val cache: CacheService = ServiceLocator.cacheService) {
     
@@ -581,7 +583,15 @@ class PeopleService(private val client: IGraphQlClient = ServiceLocator.graphQlC
                     points = n.s("points"), asOfDate = snap?.s("asOfDate")
                 )
             }
-            val fedCompetitions = root.nodes("federationCompetitions").map { n ->
+            // The server caps one page at 300; only people with more need the paged query.
+            var competitionNodes = root.nodes("federationCompetitions")
+            if (competitionNodes.size >= COMPETITIONS_PAGE) {
+                val all = try {
+                    client.postAllNodes(GraphQlOperations.PersonCompetitions, "federationCompetitions", variables, pageSize = COMPETITIONS_PAGE)
+                } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+                if (all != null && all.size > competitionNodes.size) competitionNodes = all.mapNotNull { it as? JsonObject }
+            }
+            val fedCompetitions = competitionNodes.map { n ->
                 val ev = n.o("event")
                 FederationCompetitionEntry(
                     id = n.s("id"), federation = n.s("federation"), startDate = n.s("startDate"),

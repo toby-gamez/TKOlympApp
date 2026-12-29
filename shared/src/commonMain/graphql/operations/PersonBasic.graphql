@@ -64,7 +64,7 @@ query PersonBasic($id: BigInt!) {
             }
         }
     }
-    federationCompetitions: competitions(first: 30, orderBy: START_DATE_DESC, condition: { competitor: { personIds: [$id] } }) {
+    federationCompetitions: competitions(first: 300, orderBy: [START_DATE_DESC, ID_DESC], condition: { competitor: { personIds: [$id] } }) {
         nodes {
             id federation startDate competitionType status participantsTotal
             category { name }

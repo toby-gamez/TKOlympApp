@@ -28,7 +28,7 @@ data class CompetitionStrings(
     val wdsfProgress: String = "Výsledky WDSF",
     val wdsfRankings: String = "Ranklist",
     val wdsfLicenses: String = "Licence",
-    val recentCompetitions: String = "Poslední soutěže",
+    val recentCompetitions: String = "Soutěže",
     val medicalCheckup: String = "Lékařská prohlídka",
     val validUntil: String = "platí do",
     val validUntilPast: String = "platila do",

@@ -90,6 +90,7 @@ class DemoGraphQlClient : IGraphQlClient, com.tkolymp.shared.files.IFileUploader
             "person" to db.byId[v.id()]?.let { person(it) },
             "federationCompetitions" to nodes(competitionsOf(setOf(v.id())).sortedByDescending { it.date }.map { competition(it, null) }),
         )
+        Op.PersonCompetitions -> o("federationCompetitions" to nodes(page(competitionsOf(setOf(v.id())).sortedByDescending { it.date }, v).map { competition(it, null) }))
         Op.PersonDetails, Op.PersonName, Op.PersonLastActivity, Op.PlanSztsProfile, Op.PlanWdsfLicenses -> o("person" to db.byId[v.id()]?.let { person(it) })
         Op.PersonEventRegistrations -> o("person" to o("eventInstanceRegistrationsList" to db.events.values.flatMap { e ->
             e.leaves.filter { it.personId == v.id() }.map { o("instanceId" to e.id.toString(), "status" to it.status) }

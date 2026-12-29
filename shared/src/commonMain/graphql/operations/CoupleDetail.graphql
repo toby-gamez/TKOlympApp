@@ -17,7 +17,7 @@ query CoupleDetail($id: BigInt!) {
             snapshot { asOfDate ranklist { name federation category { name } } }
           }
         }
-        competitionResultsList(first: 60, orderBy: PRIMARY_KEY_DESC) {
+        competitionResultsList(orderBy: PRIMARY_KEY_DESC) {
           ranking rankingTo pointGain isFinal
           competition {
             id startDate participantsTotal

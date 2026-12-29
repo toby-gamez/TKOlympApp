@@ -1,0 +1,9 @@
+query PersonCompetitions($id: BigInt!, $first: Int, $offset: Int) {
+    federationCompetitions: competitions(first: $first, offset: $offset, orderBy: [START_DATE_DESC, ID_DESC], condition: { competitor: { personIds: [$id] } }) {
+        nodes {
+            id federation startDate competitionType status participantsTotal
+            category { name }
+            event { id name city country }
+        }
+    }
+}
