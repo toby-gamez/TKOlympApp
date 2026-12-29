@@ -8,16 +8,18 @@ Mobilní aplikace pro TK Olymp — taneční klub. Postavena na **Kotlin Multipl
 
 | Oblast | Technologie |
 |---|---|
-| Jazyk | Kotlin 2.4.0 |
-| UI | Compose Multiplatform 1.11.1 + Material 3 |
-| Síť | Ktor 3.5.0 (GraphQL přes OkHttp/Darwin) |
-| Serializace | kotlinx-serialization 1.11.0 |
-| Datum/čas | kotlinx-datetime 0.8.0 |
+| Jazyk | Kotlin 2.5.0, Swift (iOS host, widgety, Siri) |
+| UI | Compose Multiplatform 1.13.0 + Material 3; na iOS nativní ovládací prvky Apple |
+| Síť | Ktor 3.6.3 (GraphQL přes OkHttp/Darwin) |
+| Serializace | kotlinx-serialization 1.13.0 |
+| Datum/čas | kotlinx-datetime 0.9.1 |
 | Navigace | Jetpack Navigation Compose |
 | Android widgety | Glance (App Widgets) + WorkManager |
-| Android min SDK | 31 |
-| Android target SDK | 36 |
-| Android compile SDK | 37 |
+| iOS widgety | WidgetKit + ActivityKit (Live Activities) |
+| Telemetrie | Firebase (Android: Messaging, Analytics, Crashlytics; iOS: Analytics) |
+| Build | Gradle 9.9.4, Android Gradle Plugin 9.5.3 |
+| Android min / target / compile SDK | 31 / 37 / 37 |
+| iOS | 18.2+ (iPhone i iPad) |
 
 ---
 
@@ -41,7 +43,7 @@ FAIL_ON_DEPRECATED=1 tools/graphql/check.sh      # použití deprecated pole = c
 tools/graphql/schema-drift.sh
 ```
 
-CI (`.github/workflows`): `graphql-validate.yml` běží při push/PR (validace + kompilace), `graphql-schema-drift.yml` denně v 05:17 UTC a selže při breaking změně schématu nebo když by dotazy aplikace nebyly platné proti živému schématu. Souhrn je v „Job summary“ běhu.
+CI (`.github/workflows`): `android.yml` běží při push/PR do `main` (kompilace, testy `shared`, lint zatím jen informativně). `graphql-validate.yml` běží při push/PR (validace + kompilace), `graphql-schema-drift.yml` denně v 05:17 UTC a selže při breaking změně schématu nebo když by dotazy aplikace nebyly platné proti živému schématu. Souhrn je v „Job summary“ běhu.
 `tools/graphql/known-invalid.txt` obsahuje dotazy, které živé schéma už odmítá — CI je přeskakuje a ohlásí varováním; po opravě řádek smaž.
 
 ---
@@ -64,24 +66,29 @@ Sdílená business logika (Android + iOS) — platformově nezávislá, nikdy ne
 ### `composeApp`
 Compose UI vrstva pro Android i iOS (`iosArm64`/`iosSimulatorArm64`). Obrazovky jsou co nejtenčí, veškerá logika je v `shared`. Platformně specifický kód je v `androidMain`/`iosMain`.
 
-**Obrazovky:**
-- Onboarding / Login / Registrace / Souhlas se zpracováním údajů
-- Přehled (Overview)
-- Události (Events, EventDetail) + osobní události (PersonalEvents)
-- Kalendář + zobrazení kalendáře (kolizní algoritmus, kalendář vs. timeline přepínač)
-- Žebříček (Leaderboard) + statistiky (Stats) se sdílecí kartou
-- Nástěnka (Board)
-- Lidé (People, PersonDetail) + skupiny (Groups)
-- Soutěže (Competitions) + úspěchy (Achievements)
-- Platby (Payments)
-- Trenéři – lokace (TrainersLocations)
-- Volné lekce (FreeLessons)
-- Skenování rozvrhu tábora (QR/čárový kód, foto rozvrhu s OCR — pouze Android)
-- Oznámení (Notifications settings, narozeninová oznámení)
-- Nastavení / Jazyk / Profil
-- Ostatní / O aplikaci / Ochrana soukromí / Zpětná vazba
+**Hlavní záložky:** Přehled, Kalendář (s přepínačem na timeline), Nástěnka, Události, Ostatní.
 
-**Android-only funkce:** Firebase Cloud Messaging, skenování čárových kódů, OCR rozvrhu tábora (ML Kit + OpenCV), widgety na plochu (Glance: nejbližší událost, moje události, narozeniny, další soutěž).
+**Funkce:**
+- Onboarding, přihlášení, souhlas se zpracováním údajů, interaktivní tutoriál, přepínání mezi propojenými osobami
+- Události: detail, registrace, rozpis, osobní události (vlastní trénink)
+- Lidé, skupiny, tréninkové skupiny, páry, trenéři a lokace
+- Žebříček, statistiky se sdílecí kartou, úspěchy
+- Soutěže: plán soutěží, výsledky, taneční organizace a jejich akce, informace o tancích
+- Platby včetně QR platby
+- Rozpis soustředění z fotky (rozpoznání mřížky a textu)
+- Čárový/QR kód (např. ČSTS ID) se zvýšením jasu displeje
+- Oznámení a připomínky, narozeninová oznámení
+- Nastavení, jazyk, profil, změna hesla, novinky ve verzích, upozornění na aktualizaci, zpětná vazba
+- Offline režim se synchronizací dat
+- Jazyky: čeština, slovenština, angličtina, němčina, slovinština, ukrajinština, vietnamština a „brainrot“
+
+**Pro trenéry a správce (podle oprávnění):** zápis docházky, vytváření a úprava událostí včetně sérií, správa příspěvků na nástěnce (plánované zveřejnění, přílohy), přehled kolizí událostí.
+
+**Widgety (Android i iOS):** nejbližší událost, moje události, narozeniny, další soutěž, nástroje.
+
+**Pouze Android:** push notifikace (Firebase Cloud Messaging), Crashlytics, dlaždice kalendáře v rychlém nastavení.
+
+**Pouze iOS:** widget na zamykací obrazovku, ovládací prvky v Ovládacím centru, Live Activities s průběhem tréninku, Siri zkratky.
 
 ### `androidApp`
 Instalovatelný Android shell — `applicationId`, verze, podepisování, `BuildConfig` pole. Obsahuje pouze `TKOlympApplication` a závisí na `composeApp`, `shared` a `appRes`.
@@ -109,12 +116,10 @@ adb install androidApp/build/outputs/apk/debug/androidApp-debug.apk
 
 ### iOS
 
-1. Sestavte Kotlin framework:
-   ```bash
-   ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64
-   ```
-2. Otevřete `iosApp/iosApp.xcodeproj` v Xcode.
-3. Spusťte `Run` (⌘R).
+Vyžaduje macOS s Xcode.
+
+1. Otevřete `iosApp/iosApp.xcodeproj` v Xcode.
+2. Vyberte simulátor a spusťte `Run` (⌘R). Kotlin framework se sestaví automaticky v rámci buildu (`:composeApp:embedAndSignAppleFrameworkForXcode`).
 
 ### Testy
 
@@ -122,8 +127,14 @@ adb install androidApp/build/outputs/apk/debug/androidApp-debug.apk
 # Testy shared modulu (commonTest, spuštěné na JVM proti android targetu)
 ./gradlew :shared:testAndroidHostTest
 
+# Testy na iOS simulátoru (macOS/Xcode, i bez Android SDK)
+./gradlew :shared:iosSimulatorArm64Test
+
 # Testy napříč všemi targety (android host + iOS simulátor; iOS větev vyžaduje macOS/Xcode)
 ./gradlew :shared:allTests
+
+# Lint
+./gradlew :androidApp:lintDebug
 ```
 
 ### Lokální konfigurace
@@ -152,17 +163,21 @@ TKOlympApp/
 ├── appRes/                      # Sdílené Android zdroje (ikony, strings.xml)
 ├── composeApp/                  # Compose UI (Android + iOS)
 │   └── src/
-│       ├── androidMain/kotlin/  # Obrazovky-specifický kód, widgety, OCR, MainActivity
-│       ├── iosMain/kotlin/      # iOS entry point (App.ios.kt, MainViewController)
+│       ├── androidMain/kotlin/  # MainActivity, widgety, OCR, platformní implementace
+│       ├── iosMain/kotlin/      # iOS entry point, nativní prvky Apple, platformní implementace
 │       └── commonMain/kotlin/   # Obrazovky, navigace (AppContent.kt), téma, komponenty
 ├── shared/                      # Sdílená business logika (Android + iOS)
+│   ├── src/commonMain/graphql/  # GraphQL schéma a dotazy
 │   └── src/commonMain/kotlin/com/tkolymp/shared/
 │       ├── auth/, user/         # Autentizace, uživatel
 │       ├── event/, personalevents/, competitions/, registration/, campschedule/
 │       ├── people/, club/, achievements/
+│       ├── attendance/, management/  # Docházka a správa (trenéři)
+│       ├── competitionplan/, competitivedata/, danceinfo/
 │       ├── calendar/            # Kalendář + kolizní algoritmus
 │       ├── announcements/, notification/, feedback/
 │       ├── payments/, systemcalendar/, appearance/, device/, tutorial/
+│       ├── changelog/, update/, widget/, files/, legal/, integrity/
 │       ├── network/             # GraphQL klient (Ktor)
 │       ├── storage/, cache/     # Lokální úložiště, in-memory cache
 │       ├── sync/                # Offline sync (OfflineSyncManager)
@@ -170,7 +185,12 @@ TKOlympApp/
 │       ├── language/            # Lokalizace (AppStrings, překlady)
 │       ├── viewmodels/          # ViewModels (sdílené)
 │       └── ServiceLocator.kt    # Dependency injection
-├── iosApp/                      # iOS Swift/SwiftUI host
+├── iosApp/                      # iOS projekt v Xcode
+│   ├── iosApp/                  # Swift host, Siri zkratky, Live Activities
+│   ├── Shared/                  # Kód sdílený appkou a widgety
+│   └── TKOlympWidgets/          # Widgety, ovládací prvky, Live Activity
+├── tools/graphql/               # Validace a aktualizace GraphQL schématu
+├── docs/                        # Pokyny a audity
 └── gradle/
     └── libs.versions.toml       # Centrální správa závislostí
 ```
