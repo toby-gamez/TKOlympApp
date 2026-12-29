@@ -12,7 +12,12 @@ struct iOSApp: App {
 
     init() {
         // WidgetCenter is Swift-only; WidgetSync.ios.kt calls this after it writes a new widget snapshot.
-        WidgetSync.shared.reloadTimelines = { WidgetCenter.shared.reloadAllTimelines() }
+        WidgetSync.shared.reloadTimelines = {
+            WidgetCenter.shared.reloadAllTimelines()
+            Task { @MainActor in await LiveTrainingActivities.reconcileManual() }
+        }
+        // The countdown button of the My Next Training widget (Shared/TrainingCountdown.swift) runs in this process.
+        CountdownHandler.set = { key, on in await LiveTrainingActivities.setManual(key: key, on: on) }
         // Control Center controls (Shared/OpenRouteIntents.swift) run in this process and navigate here.
         ControlRouteHandler.open = { route in _ = DeepLinks.shared.open(route: route) }
         // ActivityKit is Swift-only too: the shared code hands over the live training plan as JSON.
@@ -28,6 +33,9 @@ struct iOSApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .onChange(of: scenePhase, initial: true) { _, phase in
+                    if phase == .active { Task { await LiveTrainingActivities.reconcileManual() } }
+                }
                 // Home-screen widget taps: tkolymp://open?route=<app route> (see TKOlympWidgets/WidgetSnapshot.swift).
                 .onOpenURL { url in
                     guard url.scheme == "tkolymp", url.host == "open",

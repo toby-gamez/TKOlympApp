@@ -11,6 +11,7 @@ import com.tkolymp.shared.json.AppJson
 import com.tkolymp.shared.json.AppJsonWithDefaults
 import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.shared.language.CompetitionStrings
+import com.tkolymp.shared.notification.LiveTraining
 import com.tkolymp.shared.people.Person
 import com.tkolymp.shared.utils.daysUntilNextBirthday
 import com.tkolymp.shared.utils.turningAgeOnNextBirthday
@@ -48,6 +49,8 @@ data class WidgetSnapshot(
     val birthdays: List<WidgetSnapshotBirthday> = emptyList(),
     val competition: WidgetSnapshotCompetition? = null,
     val toolbox: List<WidgetSnapshotToolboxItem> = emptyList(),
+    /** My next trainings the widget can start a live countdown for, soonest first. */
+    val countdowns: List<WidgetSnapshotCountdown> = emptyList(),
 )
 
 @Serializable
@@ -68,6 +71,11 @@ data class WidgetSnapshotStrings(
     val inXDays: String,
     val daysAway: String,
     val dayAway: String,
+    // Defaults: a snapshot written by an older version doesn't have these.
+    val startCountdown: String = "",
+    val stopCountdown: String = "",
+    val previousTrainings: String = "",
+    val nextTrainings: String = "",
 )
 
 /** One row of "My trainings": lessons grouped by trainer, other events by event (same as Android). */
@@ -117,6 +125,19 @@ data class WidgetSnapshotToolboxItem(
     val route: String,
 )
 
+/** What the live countdown (iOS Live Activity) shows; same source as [LiveTraining]. */
+@Serializable
+data class WidgetSnapshotCountdown(
+    val instanceId: Long,
+    val eventId: Long,
+    val title: String,
+    val location: String? = null,
+    val trainer: String? = null,
+    val startEpochMs: Long,
+    /** "Starts at 17:00". */
+    val status: String,
+)
+
 object WidgetSnapshotBuilder {
 
     fun strings(): WidgetSnapshotStrings {
@@ -137,6 +158,10 @@ object WidgetSnapshotBuilder {
             inXDays = s.widget.inXDays,
             daysAway = s.widget.daysAway,
             dayAway = s.widget.dayAway,
+            startCountdown = s.widget.startCountdown,
+            stopCountdown = s.widget.stopCountdown,
+            previousTrainings = s.widget.previousTrainings,
+            nextTrainings = s.widget.nextTrainings,
         )
     }
 
@@ -178,13 +203,15 @@ object WidgetSnapshotBuilder {
         val loggedIn = try { ServiceLocator.authService.hasToken() } catch (e: CancellationException) { throw e } catch (_: Exception) { false }
         if (!loggedIn) return loggedOut(accentLight, accentDark)
         val keep = previous?.takeIf { it.loggedIn }
+        val mine = attempt { upcoming() }
         if (!includeSlowSections && keep != null) {
             return keep.copy(
                 generatedAtEpochMs = Clock.System.now().toEpochMilliseconds(),
                 accentLight = accentLight,
                 accentDark = accentDark,
                 strings = strings(),
-                events = attempt { upcomingEvents() } ?: keep.events,
+                events = mine?.events ?: keep.events,
+                countdowns = mine?.countdowns ?: keep.countdowns,
                 nearest = attempt { Fetched(nearestDay()) }.let { if (it != null) it.value else keep.nearest },
                 toolbox = toolbox(),
             )
@@ -195,7 +222,8 @@ object WidgetSnapshotBuilder {
             accentLight = accentLight,
             accentDark = accentDark,
             strings = strings(),
-            events = attempt { upcomingEvents() } ?: keep?.events.orEmpty(),
+            events = mine?.events ?: keep?.events.orEmpty(),
+            countdowns = mine?.countdowns ?: keep?.countdowns.orEmpty(),
             nearest = attempt { Fetched(nearestDay()) }.let { if (it != null) it.value else keep?.nearest },
             birthdays = attempt { birthdays() } ?: keep?.birthdays.orEmpty(),
             competition = attempt { Fetched(competition()) }.let { if (it != null) it.value else keep?.competition },
@@ -227,7 +255,23 @@ object WidgetSnapshotBuilder {
     private fun eventRoute(eventId: Long?, instanceId: Long?): String =
         if (eventId == null) "calendar" else "event/$eventId" + if (instanceId != null) "?instanceId=$instanceId" else ""
 
-    private suspend fun upcomingEvents(limit: Int = 10): List<WidgetSnapshotEvent> {
+    private class Upcoming(val events: List<WidgetSnapshotEvent>, val countdowns: List<WidgetSnapshotCountdown>)
+
+    /** The soonest [limit] of [instances] that can be counted down (lessons and group trainings). */
+    internal fun countdowns(instances: List<EventInstance>, now: Instant, limit: Int = 10): List<WidgetSnapshotCountdown> =
+        LiveTraining.merge(emptyList(), instances, now).take(limit).map { t ->
+            WidgetSnapshotCountdown(
+                instanceId = t.instanceId,
+                eventId = t.eventId,
+                title = t.title,
+                location = t.location,
+                trainer = t.trainerIfNotTitle,
+                startEpochMs = t.startEpochMs,
+                status = t.startsAtLabel(),
+            )
+        }
+
+    private suspend fun upcoming(limit: Int = 10): Upcoming {
         val tz = systemTimeZone()
         val today = Clock.System.todayIn(tz)
         val personId = ServiceLocator.userService.getCachedPersonId()
@@ -270,7 +314,10 @@ object WidgetSnapshotBuilder {
                     route = eventRoute(first.second.eventId, first.first.id),
                 )
             }
-        return (lessons + others).sortedBy { it.slotsEpochMs.first() }.take(limit)
+        return Upcoming(
+            events = (lessons + others).sortedBy { it.slotsEpochMs.first() }.take(limit),
+            countdowns = countdowns(all.map { it.first }, now),
+        )
     }
 
     private suspend fun nearestDay(): WidgetSnapshotNearest? {

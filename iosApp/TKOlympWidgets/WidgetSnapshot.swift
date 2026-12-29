@@ -11,6 +11,8 @@ struct WidgetSnapshot: Codable {
         var myTrainings, notLoggedIn, noUpcomingEvents, myNearestEvent, noNearestEvent: String
         var birthdays, noUpcomingBirthdays, nearestCompetition, noUpcomingCompetition: String
         var turns, today, tomorrow, inXDays, daysAway, dayAway: String
+        // Missing in a snapshot written by an older version of the app.
+        var startCountdown, stopCountdown, previousTrainings, nextTrainings: String?
     }
     struct Event: Codable, Hashable {
         var title: String
@@ -55,6 +57,7 @@ struct WidgetSnapshot: Codable {
     var birthdays: [Birthday]
     var competition: Competition?
     var toolbox: [ToolboxEntry]
+    var countdowns: [TrainingCountdown]?
 
     static func load() -> WidgetSnapshot? {
         guard let url = FileManager.default
@@ -96,6 +99,8 @@ struct SnapshotEntry: TimelineEntry {
     let snapshot: WidgetSnapshot
     /// How strongly iOS should surface this widget in a Smart Stack / StandBy at [date].
     var relevance: TimelineEntryRelevance? = nil
+    /// First row to show in My Trainings, when the user has paged it.
+    var firstRow = 0
 }
 
 /// What makes a widget worth rotating to the top of a Smart Stack.
@@ -142,8 +147,10 @@ extension WidgetSnapshot {
 
 /// Entries at "now", at every upcoming slot start (so passed trainings drop off), an hour before each slot
 /// (when it becomes relevant) and at each of the next midnights (day counters). The data itself only
-/// changes when the app writes a new snapshot.
-func snapshotTimeline(now: Date = Date(), relevance: SnapshotRelevance? = nil) -> Timeline<SnapshotEntry> {
+/// changes when the app writes a new snapshot. [pagedFamily] is the widget size whose paging applies.
+func snapshotTimeline(
+    now: Date = Date(), relevance: SnapshotRelevance? = nil, pagedFamily: Int? = nil
+) -> Timeline<SnapshotEntry> {
     let snapshot = WidgetSnapshot.load() ?? .placeholder
     let calendar = Calendar.current
     var dates: Set<Date> = [now]
@@ -160,21 +167,35 @@ func snapshotTimeline(now: Date = Date(), relevance: SnapshotRelevance? = nil) -
             if before > now && before < horizon { dates.insert(before) }
         }
     }
-    let entries = dates.sorted().prefix(60).map {
-        SnapshotEntry(date: $0, snapshot: snapshot, relevance: relevance?.relevance(at: $0, snapshot: snapshot))
+    if relevance == .trainings {
+        // The countdown button appears and disappears.
+        for c in snapshot.countdowns ?? [] {
+            for d in [c.start.addingTimeInterval(-TrainingCountdown.maxLead), c.start] where d > now && d < horizon {
+                dates.insert(d)
+            }
+        }
+    }
+    let paging = pagedFamily.flatMap { TrainingsPaging.load(family: $0, now: now) }
+    if let paging { dates.insert(paging.until) }
+    let entries = dates.sorted().prefix(60).map { date in
+        SnapshotEntry(
+            date: date, snapshot: snapshot, relevance: relevance?.relevance(at: date, snapshot: snapshot),
+            firstRow: paging.map { date < $0.until ? $0.start : 0 } ?? 0
+        )
     }
     return Timeline(entries: Array(entries), policy: .atEnd)
 }
 
 struct SnapshotProvider: TimelineProvider {
     var relevance: SnapshotRelevance? = nil
+    var paged = false
 
     func placeholder(in context: Context) -> SnapshotEntry { SnapshotEntry(date: Date(), snapshot: .placeholder) }
     func getSnapshot(in context: Context, completion: @escaping (SnapshotEntry) -> Void) {
         completion(SnapshotEntry(date: Date(), snapshot: WidgetSnapshot.load() ?? .placeholder))
     }
     func getTimeline(in context: Context, completion: @escaping (Timeline<SnapshotEntry>) -> Void) {
-        completion(snapshotTimeline(relevance: relevance))
+        completion(snapshotTimeline(relevance: relevance, pagedFamily: paged ? context.family.rawValue : nil))
     }
 }
 

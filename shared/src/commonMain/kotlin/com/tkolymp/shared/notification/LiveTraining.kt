@@ -4,6 +4,9 @@ import com.tkolymp.shared.event.EventInstance
 import com.tkolymp.shared.event.EventType
 import com.tkolymp.shared.event.toEventType
 import com.tkolymp.shared.language.AppStrings
+import com.tkolymp.shared.utils.systemTimeZone
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
@@ -35,6 +38,16 @@ data class LiveTraining(
         val step = PROGRESS_STEP.inWholeMilliseconds
         val next = showAtEpochMs + ((nowMs - showAtEpochMs) / step + 1) * step
         return next.takeIf { it <= startEpochMs }
+    }
+
+    /** Left out when it already is the title. */
+    val trainerIfNotTitle: String? get() = trainer?.takeIf { it != title }
+
+    /** "Starts at 17:00" in the app's language, which may differ from the device's. */
+    fun startsAtLabel(zone: TimeZone = systemTimeZone()): String {
+        val local = Instant.fromEpochMilliseconds(startEpochMs).toLocalDateTime(zone)
+        val time = "${local.hour}:${local.minute.toString().padStart(2, '0')}"
+        return AppStrings.current.notifications.liveTrainingStartsAt.replace("{0}", time)
     }
 
     companion object {

@@ -1,5 +1,6 @@
 import ActivityKit
 import Foundation
+import WidgetKit
 
 /// Mirror of `LiveActivityBridge.Plan` in shared/src/iosMain. Keep the field names in sync.
 struct LiveTrainingPlan: Decodable {
@@ -31,6 +32,9 @@ struct LiveTrainingPlan: Decodable {
 /// at the start. iOS 26+ schedules the appearance ahead (Activity.request(start:)); older systems can only
 /// start one while the app is open inside those 5 minutes. Without the app running nothing can end an
 /// activity, so it goes stale at the start (drawn as finished) and is ended the next time the app is active.
+///
+/// The My Next Training widget can also start one by hand, hours ahead and even when the automatic status is
+/// switched off. Those are tracked in `CountdownState.started` and follow the widget snapshot, not the plan.
 @MainActor
 enum LiveTrainingActivities {
     /// Scheduled (pending) activities kept ahead. The system caps how many an app may hold.
@@ -56,13 +60,95 @@ enum LiveTrainingActivities {
         }
     }
 
+    private static func key(of activity: Activity<LiveTrainingAttributes>) -> String {
+        "\(activity.attributes.instanceId)@\(Int64((activity.content.state.start.timeIntervalSince1970 * 1000).rounded()))"
+    }
+
+    /// On screen now, as opposed to scheduled for later, ended or swiped away.
+    private static func isShown(_ activity: Activity<LiveTrainingAttributes>) -> Bool {
+        activity.activityState == .active || activity.activityState == .stale
+    }
+
+    // MARK: Started from the widget
+
+    /// The widget's button (SetTrainingCountdownIntent).
+    static func setManual(key: String, on: Bool) async {
+        let existing = Activity<LiveTrainingAttributes>.activities.filter { Self.key(of: $0) == key }
+        var requested = Set(UserDefaults.standard.stringArray(forKey: requestedKey) ?? [])
+        if on {
+            CountdownState.disabled = !ActivityAuthorizationInfo().areActivitiesEnabled
+            if let training = TrainingCountdown.load().first(where: { $0.key == key }), training.canStart(at: Date()) {
+                do {
+                    if !existing.contains(where: isShown) {
+                        let state = LiveTrainingAttributes.ContentState(
+                            title: training.title, location: training.location, trainer: training.trainer,
+                            showAt: Date(), start: training.start, status: training.status
+                        )
+                        _ = try Activity.request(
+                            attributes: LiveTrainingAttributes(instanceId: training.instanceId, eventId: training.eventId),
+                            content: ActivityContent(state: state, staleDate: training.start)
+                        )
+                        // The one scheduled for 5 minutes before the start would be a second copy.
+                        for activity in existing { await activity.end(nil, dismissalPolicy: .immediate) }
+                    }
+                    CountdownState.started.insert(key)
+                    requested.insert(key)
+                } catch {
+                    print("LiveTrainingActivities: manual request failed: \(error)")
+                }
+            }
+        } else {
+            for activity in existing { await activity.end(nil, dismissalPolicy: .immediate) }
+            CountdownState.started.remove(key)
+            // Stopped early: the automatic status may still appear 5 minutes before the start.
+            if let start = existing.first?.content.state.start, start.timeIntervalSinceNow > 5 * 60 {
+                requested.remove(key)
+            }
+        }
+        UserDefaults.standard.set(Array(requested), forKey: requestedKey)
+        WidgetCenter.shared.reloadTimelines(ofKind: "MyNearestEventWidget")
+    }
+
+    /// Ends hand-started countdowns whose training is over, cancelled, moved or belongs to a logged-out account,
+    /// and forgets those the user swiped away. Runs when the app becomes active and after a new widget snapshot.
+    static func reconcileManual() async {
+        let now = Date()
+        let disabled = !ActivityAuthorizationInfo().areActivitiesEnabled
+        let before = CountdownState.started
+        var kept = Set<String>()
+        if !before.isEmpty {
+            let valid = Set(TrainingCountdown.load().filter { $0.start > now }.map(\.key))
+            for activity in Activity<LiveTrainingAttributes>.activities {
+                let key = key(of: activity)
+                guard before.contains(key) else { continue }
+                if valid.contains(key), isShown(activity) {
+                    kept.insert(key)
+                } else {
+                    await activity.end(nil, dismissalPolicy: .immediate)
+                }
+            }
+        }
+        guard kept != before || disabled != CountdownState.disabled else { return }
+        // Only what was checked: the button may have started another one meanwhile.
+        CountdownState.started.subtract(before.subtracting(kept))
+        CountdownState.disabled = disabled
+        WidgetCenter.shared.reloadTimelines(ofKind: "MyNearestEventWidget")
+    }
+
+    // MARK: Planned by the shared code
+
     private static func apply(_ trainings: [LiveTrainingPlan.Training]) async {
         let now = Date()
         let wanted = Dictionary(trainings.filter { $0.start > now }.map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a })
 
         var present = Set<String>()
         for activity in Activity<LiveTrainingAttributes>.activities {
-            let key = "\(activity.attributes.instanceId)@\(Int64(activity.content.state.start.timeIntervalSince1970 * 1000))"
+            let key = key(of: activity)
+            if activity.content.state.start > now, CountdownState.started.contains(key), isShown(activity),
+               !present.contains(key) {
+                present.insert(key)
+                continue
+            }
             guard let training = wanted[key], !present.contains(key) else {
                 await activity.end(nil, dismissalPolicy: .immediate)
                 continue

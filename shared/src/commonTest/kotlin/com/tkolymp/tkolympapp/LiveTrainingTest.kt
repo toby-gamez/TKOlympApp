@@ -3,9 +3,12 @@ package com.tkolymp.tkolympapp
 import com.tkolymp.shared.event.Event
 import com.tkolymp.shared.event.EventInstance
 import com.tkolymp.shared.notification.LiveTraining
+import com.tkolymp.shared.widget.WidgetSnapshotBuilder
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class LiveTrainingTest {
@@ -67,5 +70,24 @@ class LiveTrainingTest {
         assertEquals(0, t.progressPercent(ms("2026-03-02T14:55:00Z")))
         assertEquals(60, t.progressPercent(ms("2026-03-02T14:58:00Z")))
         assertEquals(100, t.progressPercent(t.startEpochMs))
+    }
+
+    @Test
+    fun widgetCountdownsAreTheSoonestUpcomingTrainings() {
+        val instances = listOf(
+            instance(3, "2026-03-04T09:00:00Z", "2026-03-04T10:00:00Z", type = "group"),
+            instance(1, "2026-03-02T15:00:00Z", "2026-03-02T15:45:00Z"),
+            instance(2, "2026-03-03T09:00:00Z", "2026-03-05T10:00:00Z", type = "CAMP"),
+            instance(4, "2026-03-02T09:00:00Z", "2026-03-02T10:00:00Z")
+        )
+        val result = WidgetSnapshotBuilder.countdowns(instances, now)
+        assertEquals(listOf(1L, 3L), result.map { it.instanceId })
+        assertEquals(ms("2026-03-02T15:00:00Z"), result.first().startEpochMs)
+        assertEquals(listOf(1L), WidgetSnapshotBuilder.countdowns(instances, now, limit = 1).map { it.instanceId })
+    }
+
+    @Test
+    fun startsAtLabelUsesTheGivenZone() {
+        assertTrue("15:00" in training().startsAtLabel(TimeZone.UTC))
     }
 }

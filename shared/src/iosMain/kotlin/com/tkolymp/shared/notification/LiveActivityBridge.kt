@@ -1,12 +1,7 @@
 package com.tkolymp.shared.notification
 
-import com.tkolymp.shared.language.AppStrings
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlin.time.Instant
-import com.tkolymp.shared.utils.systemTimeZone
 
 /**
  * ActivityKit is Swift-only, so the plan crosses to Swift as JSON (iosApp/iosApp/LiveTrainingActivities.swift,
@@ -33,25 +28,19 @@ object LiveActivityBridge {
 
     private val json = Json { encodeDefaults = true }
 
-    internal fun payload(trainings: List<LiveTraining>): String {
-        val template = AppStrings.current.notifications.liveTrainingStartsAt
-        val zone = systemTimeZone()
-        return json.encodeToString(Plan.serializer(), Plan(trainings.map { t ->
-            val local = Instant.fromEpochMilliseconds(t.startEpochMs).toLocalDateTime(zone)
-            val time = "${local.hour}:${local.minute.toString().padStart(2, '0')}"
+    internal fun payload(trainings: List<LiveTraining>): String =
+        json.encodeToString(Plan.serializer(), Plan(trainings.map { t ->
             Item(
                 instanceId = t.instanceId,
                 eventId = t.eventId,
                 title = t.title,
                 location = t.location,
-                // Left out when it already is the title, as on Android.
-                trainer = t.trainer?.takeIf { it != t.title },
+                trainer = t.trainerIfNotTitle,
                 showAtEpochMs = t.showAtEpochMs,
                 startEpochMs = t.startEpochMs,
-                status = template.replace("{0}", time)
+                status = t.startsAtLabel()
             )
         }))
-    }
 
     internal fun send(trainings: List<LiveTraining>) {
         val target = sync ?: return

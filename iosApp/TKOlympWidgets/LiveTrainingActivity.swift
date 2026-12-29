@@ -2,7 +2,8 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
-/// The live training status: a countdown to the start of the user's next training, from 5 minutes before it.
+/// The live training status: a countdown to the start of the user's next training, from 5 minutes before it or
+/// from when the user started it in the My Next Training widget.
 /// The app starts and ends it (iosApp/LiveTrainingActivities.swift); this only draws it.
 struct LiveTrainingActivityWidget: Widget {
     var body: some WidgetConfiguration {
@@ -40,7 +41,8 @@ struct LiveTrainingActivityWidget: Widget {
                 Image(systemName: "figure.dance").foregroundStyle(accent)
             } compactTrailing: {
                 Countdown(state: state, isStale: context.isStale)
-                    .frame(maxWidth: 44)
+                    // Started by hand it can count hours (h:mm:ss).
+                    .frame(maxWidth: state.start.timeIntervalSince(state.showAt) >= 60 * 60 ? 62 : 44)
                     .foregroundStyle(accent)
             } minimal: {
                 ProgressView(timerInterval: state.showAt...state.start, countsDown: false) {
@@ -82,6 +84,8 @@ private struct LiveTrainingLockScreenView: View {
                 Countdown(state: state, isStale: isStale)
                     .font(.title2.weight(.semibold))
                     .foregroundStyle(accent)
+                    // A timer text takes all the width it is offered and would cut off the details.
+                    .frame(maxWidth: 104, alignment: .trailing)
             }
             .fixedSize(horizontal: false, vertical: true)
             CountdownBar(state: state, isStale: isStale, tint: accent)
@@ -117,7 +121,7 @@ private struct Countdown: View {
     }
 }
 
-/// Fills up over the 5 minutes; full exactly at the start.
+/// Fills up from the moment it appeared; full exactly at the start.
 private struct CountdownBar: View {
     let state: LiveTrainingAttributes.ContentState
     let isStale: Bool

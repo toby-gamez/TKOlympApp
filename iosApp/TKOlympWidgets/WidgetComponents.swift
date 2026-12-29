@@ -21,8 +21,10 @@ struct Accent {
 let neutralBar = Color.secondary.opacity(0.25)
 let pillFill = Color.primary.opacity(0.07)
 
-struct WidgetHeader: View {
+/// [trailing] sits between the title and the club mark.
+struct WidgetHeader<Trailing: View>: View {
     let title: String
+    @ViewBuilder var trailing: Trailing
     var body: some View {
         HStack(alignment: .center, spacing: 6) {
             Text(title)
@@ -31,6 +33,7 @@ struct WidgetHeader: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Spacer(minLength: 0)
+            trailing
             Image("WidgetLogo")
                 .resizable()
                 .renderingMode(.template)
@@ -40,6 +43,10 @@ struct WidgetHeader: View {
                 .accessibilityHidden(true)
         }
     }
+}
+
+extension WidgetHeader where Trailing == EmptyView {
+    init(title: String) { self.init(title: title) { EmptyView() } }
 }
 
 struct AccentBar: View {
