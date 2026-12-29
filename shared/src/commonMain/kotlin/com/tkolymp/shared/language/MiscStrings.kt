@@ -19,6 +19,8 @@ data class MiscStrings(
     val variableSymbolLabel: String,
     val dueLabel: String,
     val paymentDueIn: String,
+    val paymentDueInOne: String,
+    val paymentDueInFew: String,
     val paymentOverdue: String,
     val bankAccountCopied: String = "Bank account number copied",
     val payQrShare: String = "Pay in banking app",
@@ -72,4 +74,7 @@ data class MiscStrings(
     val integrityError: String = "Application integrity error",
     val integrityDescription: String = "This copy was not released by the official developer. Download the original version from Google Play.",
     val closeApp: String = "Close app",
-)
+) {
+    fun paymentDueLabel(days: Int): String =
+        pluralForm(days, paymentDueInOne, paymentDueInFew, paymentDueIn).replace("%d", days.toString())
+}
