@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@, %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, %3$@"
+          }
+        }
+      }
+    },
     "%lld" : {
 
     },
@@ -660,6 +670,9 @@
         }
       }
     },
+    "On" : {
+
+    },
     "Open Board" : {
       "localizations" : {
         "cs" : {
@@ -1100,6 +1113,9 @@
         }
       }
     },
+    "Page Trainings" : {
+
+    },
     "Payments" : {
       "localizations" : {
         "cs" : {
@@ -1460,6 +1476,9 @@
         }
       }
     },
+    "Start" : {
+
+    },
     "The club's nearest competition, with a countdown." : {
       "localizations" : {
         "cs" : {
@@ -1579,6 +1598,15 @@
           }
         }
       }
+    },
+    "Training" : {
+
+    },
+    "Training Countdown" : {
+
+    },
+    "Widget Size" : {
+
     }
   },
   "version" : "1.0"
