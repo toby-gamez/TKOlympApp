@@ -52,6 +52,10 @@ object Motion {
     const val FadeMs = 200
     const val CrossfadeMs = 320
     const val FadeOutMs = 120
+
+    /** Segmented toggle's selection pill on Android: the slide and the squash on arrival. Nothing waits for them. */
+    const val SlideMs = 180
+    const val ImpactMs = 100
     const val RiseDp = 20
     const val SettleStartScale = 0.96f
     const val PressedScale = 0.96f
