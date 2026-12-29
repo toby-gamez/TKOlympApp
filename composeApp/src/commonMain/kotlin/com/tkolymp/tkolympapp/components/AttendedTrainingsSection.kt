@@ -43,14 +43,19 @@ fun AttendedTrainingsSection(
             shown.forEachIndexed { i, ev ->
                 if (i > 0) RowDivider()
                 val dateText = parseToLocal(ev.since)?.date?.let { formatFullCalendarDate(it, AppStrings.currentLanguage.code, true) }
+                val isLesson = ev.type.equals("lesson", ignoreCase = true)
+                val attendees = ev.attendees?.takeIf { showAttendees }
+                // Lessons are titled by their trainers, except ones the viewed person trained themselves.
+                val trainerTitle = ev.trainer?.takeIf { isLesson && attendees == null }
                 ScheduleRow(
                     time = formatTimes(ev.since, null),
-                    mark = if (ev.type.equals("lesson", ignoreCase = true) || ev.cohortColor == null) MaterialTheme.colorScheme.primary
+                    mark = if (isLesson || ev.cohortColor == null) MaterialTheme.colorScheme.primary
                         else try { parseColorOrDefault(ev.cohortColor) } catch (_: Exception) { MaterialTheme.colorScheme.primary },
-                    title = ev.name?.takeIf { it.isNotBlank() }
-                        ?: ev.attendees?.takeIf { showAttendees }?.let { "${AppStrings.current.events.lessonWithPrefix}: $it" }
+                    title = trainerTitle
+                        ?: ev.name?.takeIf { it.isNotBlank() }
+                        ?: attendees?.let { "${AppStrings.current.events.lessonWithPrefix}: $it" }
                         ?: "-",
-                    subtitle = listOfNotNull(dateText, ev.trainer, ev.place).joinToString(" · ").ifBlank { null },
+                    subtitle = listOfNotNull(dateText, ev.trainer.takeIf { trainerTitle == null }, ev.place).joinToString(" · ").ifBlank { null },
                     tag = ScheduleTag.None,
                     onClick = { onOpenEvent(ev.eventId) }
                 )
