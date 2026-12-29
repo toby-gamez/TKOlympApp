@@ -74,9 +74,6 @@ import com.tkolymp.shared.language.AppStrings
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.tkolymp.tkolympapp.components.HeaderIconFallback
-import com.tkolymp.tkolympapp.components.HeaderImageShape
-import com.tkolymp.tkolympapp.components.HeaderWithImage
 import com.tkolymp.tkolympapp.components.InitialsAvatar
 import com.tkolymp.tkolympapp.platform.FullscreenImageViewer
 import com.tkolymp.tkolympapp.util.StaggeredItem
@@ -141,7 +138,7 @@ fun NoticeScreen(announcementId: Long, onBack: (() -> Unit)? = null, onEdit: ((L
         ) {
             SkeletonCrossfade(a == null && state.isLoading) { showSkeleton ->
             if (showSkeleton) {
-                SkeletonDetail()
+                SkeletonDetail(showImage = false)
             } else if (a == null) {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
                     item {
@@ -197,23 +194,13 @@ fun NoticeScreen(announcementId: Long, onBack: (() -> Unit)? = null, onEdit: ((L
                         }
                     }
 
-                    if (a.imageUrl != null) {
-                        Spacer(modifier = Modifier.height(Spacing.default))
-                        HeaderWithImage(
-                            title = a.title ?: AppStrings.current.dialogs.noName,
-                            imageUrl = a.imageUrl,
-                            shape = HeaderImageShape.RoundedRect,
-                            fallback = { HeaderIconFallback(Icons.Outlined.Campaign) }
-                        )
-                    } else {
-                        Text(
-                            a.title ?: AppStrings.current.dialogs.noName,
-                            modifier = Modifier.padding(top = Spacing.default),
-                            fontSize = 26.sp,
-                            lineHeight = 32.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    Text(
+                        a.title ?: AppStrings.current.dialogs.noName,
+                        modifier = Modifier.padding(top = Spacing.default),
+                        fontSize = 26.sp,
+                        lineHeight = 32.sp,
+                        fontWeight = FontWeight.Bold
+                    )
 
                     if (!a.body.isNullOrBlank()) {
                         // Payment details go right below the QR image they belong to

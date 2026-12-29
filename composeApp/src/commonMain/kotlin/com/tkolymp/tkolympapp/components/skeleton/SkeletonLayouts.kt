@@ -538,7 +538,7 @@ fun SkeletonProfile(modifier: Modifier = Modifier) {
 
 /** HeaderWithImage layout (title lines + 120x88 rounded image) followed by body text. */
 @Composable
-fun SkeletonDetail(modifier: Modifier = Modifier) {
+fun SkeletonDetail(modifier: Modifier = Modifier, showImage: Boolean = true) {
     SkeletonContainer(modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = Spacing.default)) {
             Row(Modifier.padding(top = Spacing.medium, bottom = Spacing.xs), horizontalArrangement = Arrangement.spacedBy(Spacing.default), verticalAlignment = Alignment.CenterVertically) {
@@ -547,7 +547,7 @@ fun SkeletonDetail(modifier: Modifier = Modifier) {
                     SkeletonLine(widthFraction = 0.6f, height = 24.dp)
                     SkeletonBox(Modifier.width(90.dp).height(24.dp), shape = PillShape)
                 }
-                SkeletonBox(Modifier.width(120.dp).height(88.dp), shape = CardShape)
+                if (showImage) SkeletonBox(Modifier.width(120.dp).height(88.dp), shape = CardShape)
             }
             Column(Modifier.padding(top = Spacing.default), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SkeletonLine(height = LineH.dp)
