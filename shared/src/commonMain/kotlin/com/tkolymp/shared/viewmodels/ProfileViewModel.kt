@@ -3,6 +3,8 @@ package com.tkolymp.shared.viewmodels
 import androidx.lifecycle.ViewModel
 import com.tkolymp.shared.Logger
 import com.tkolymp.shared.ServiceLocator
+import com.tkolymp.shared.people.AttendedEvent
+import com.tkolymp.shared.people.PeopleService
 import com.tkolymp.shared.people.PersonDetails
 import com.tkolymp.shared.user.CohortDisplay
 import com.tkolymp.shared.user.CurrentUser
@@ -18,6 +20,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.jsonObject
 import androidx.compose.runtime.Immutable
 import com.tkolymp.shared.json.AppJson
@@ -33,13 +36,20 @@ data class ProfileState(
         personFields = emptyList(), currentUserFields = emptyList(), addressFields = emptyList(),
         personalList = emptyList(), contactList = emptyList(), externalList = emptyList(), otherList = emptyList()
     ),
+    /** Full detail of the signed-in person (couples, age groups, federation data); null until loaded or offline. */
+    val detail: PersonDetails? = null,
+    /** ISO datetime of the last lesson; null when unknown or not readable. */
+    val lastLessonAt: String? = null,
+    /** Trainings the person attended, newest first. */
+    val attendedEvents: List<AttendedEvent> = emptyList(),
     override val isLoading: Boolean = false,
     override val error: AppError? = null
 ) : ViewModelState
 
 class ProfileViewModel(
     private val userService: UserService = ServiceLocator.userService,
-    private val tokenStorage: com.tkolymp.shared.storage.ITokenStorage = ServiceLocator.tokenStorage
+    private val tokenStorage: com.tkolymp.shared.storage.ITokenStorage = ServiceLocator.tokenStorage,
+    private val peopleService: () -> PeopleService = { ServiceLocator.peopleService }
 ) : ViewModel() {
     private val _state = MutableStateFlow(ProfileState())
     val state: StateFlow<ProfileState> = _state.asStateFlow()
@@ -87,6 +97,20 @@ class ProfileViewModel(
         } catch (ex: Exception) {
             _state.value = _state.value.copy(isLoading = false, error = AppError.generic(ex.message ?: com.tkolymp.shared.language.AppStrings.current.errorMessages.errorLoadingProfile, ex))
         }
+    }
+
+    /**
+     * Loads what only the profile screen shows on top of the cached person. Call after [load]. Every part is
+     * optional: on failure (offline, no permission) the previous value stays and no error is raised.
+     */
+    suspend fun loadExtras() {
+        val pid = _state.value.person?.id ?: return
+        suspend fun <T> optional(block: suspend () -> T): T? =
+            try { block() } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+
+        optional { peopleService().fetchPerson(pid) }?.let { d -> _state.update { it.copy(detail = d) } }
+        optional { peopleService().fetchPersonLastLessonAt(pid) }?.let { at -> _state.update { it.copy(lastLessonAt = at) } }
+        optional { peopleService().fetchPersonAttendedEvents(pid) }?.let { list -> _state.update { it.copy(attendedEvents = list) } }
     }
 
     /** Saves [request] for the signed-in person; returns null on success or a user-facing error message. */

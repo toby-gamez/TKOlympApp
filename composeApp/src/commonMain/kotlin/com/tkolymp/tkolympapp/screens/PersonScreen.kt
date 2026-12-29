@@ -8,9 +8,6 @@ import com.tkolymp.tkolympapp.components.skeleton.SkeletonProfile
 import com.tkolymp.tkolympapp.components.RowDivider
 import com.tkolymp.tkolympapp.components.ScheduleCard
 import com.tkolymp.tkolympapp.components.AttendedTrainingsSection
-import com.tkolymp.tkolympapp.components.ScheduleRow
-import com.tkolymp.tkolympapp.components.ScheduleTag
-import com.tkolymp.shared.utils.formatTimes
 import com.tkolymp.tkolympapp.components.SectionLabel
 import com.tkolymp.tkolympapp.ui.theme.Spacing
 import com.tkolymp.tkolympapp.components.cardLineBorder
@@ -86,6 +83,9 @@ import com.tkolymp.tkolympapp.components.InfoPill
 import com.tkolymp.shared.utils.withImageWidth
 import com.tkolymp.shared.people.CoupleMember
 import com.tkolymp.shared.people.CouplePeriod
+import com.tkolymp.shared.people.ActiveCouple
+import androidx.compose.ui.tooling.preview.Preview
+import com.tkolymp.tkolympapp.ui.theme.AppTheme
 import com.tkolymp.shared.viewmodels.PersonViewModel
 import com.tkolymp.tkolympapp.SwipeToReload
 import com.tkolymp.tkolympapp.components.CoupleAvatar
@@ -160,26 +160,8 @@ fun PersonScreen(personId: String, onBack: () -> Unit = {}, onOpenCouple: (Strin
 
             // Couples: every relationship the club has for this person, active first
             if (p.allCouplesList.isNotEmpty()) {
-                val couples = remember(p.allCouplesList, p.activeCouplesList) {
-                    p.allCouplesList
-                        .map { cp ->
-                            // older cached payloads carry no names for the full list; the active list may still have them
-                            if (cp.man != null || cp.woman != null) cp else p.activeCouplesList.firstOrNull { it.id == cp.id }?.let { cp.copy(man = it.man, woman = it.woman) } ?: cp
-                        }
-                        .sortedWith(compareByDescending<CouplePeriod> { it.isActive }.thenByDescending { it.since.orEmpty() })
-                }
                 StaggeredItem(index = 0, visible = cardsVisible, baseDelayMs = 50) {
-                    Column {
-                        SectionLabel(AppStrings.current.profile.couples, horizontalPadding = 0.dp)
-                        ScheduleCard {
-                            Column {
-                                couples.forEachIndexed { i, cp ->
-                                    if (i > 0) RowDivider()
-                                    CoupleRow(cp, onClick = cp.id?.let { cid -> { onOpenCouple(cid) } }, onOpenPerson = onOpenPerson)
-                                }
-                            }
-                        }
-                    }
+                    CouplesSection(p.allCouplesList, p.activeCouplesList, onOpenCouple, onOpenPerson)
                 }
             }
             val cstsProgressList = p.cstsProgressList.filter { !it.federation.equals(WDSF, ignoreCase = true) }
@@ -299,37 +281,7 @@ fun PersonScreen(personId: String, onBack: () -> Unit = {}, onOpenCouple: (Strin
             // Attended trainings (3 shown, more on demand)
             if (state.attendedEvents.isNotEmpty()) {
                 StaggeredItem(index = 6, visible = cardsVisible, baseDelayMs = 50) {
-                    var visibleCount by remember(state.personId) { mutableStateOf(3) }
-                    val shown = state.attendedEvents.take(visibleCount)
-                    Column {
-                        SectionLabel(AppStrings.current.events.attendedTrainings, horizontalPadding = 0.dp)
-                        ScheduleCard {
-                            shown.forEachIndexed { i, ev ->
-                                if (i > 0) RowDivider()
-                                val dateText = parseToLocal(ev.since)?.date?.let { formatFullCalendarDate(it, AppStrings.currentLanguage.code, true) }
-                                ScheduleRow(
-                                    time = formatTimes(ev.since, null),
-                                    mark = if (ev.type.equals("lesson", ignoreCase = true) || ev.cohortColor == null) MaterialTheme.colorScheme.primary
-                                        else try { parseColorOrDefault(ev.cohortColor) } catch (_: Exception) { MaterialTheme.colorScheme.primary },
-                                    title = ev.name?.takeIf { it.isNotBlank() }
-                                        ?: ev.attendees?.let { "${AppStrings.current.events.lessonWithPrefix}: $it" }
-                                        ?: "-",
-                                    subtitle = listOfNotNull(dateText, ev.trainer, ev.place).joinToString(" · ").ifBlank { null },
-                                    tag = ScheduleTag.None,
-                                    onClick = { onOpenEvent(ev.eventId) }
-                                )
-                            }
-                            if (visibleCount < state.attendedEvents.size) {
-                                RowDivider()
-                                Text(
-                                    AppStrings.current.events.showMoreTrainings,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.fillMaxWidth().clickable { visibleCount += 10 }.padding(horizontal = 14.dp, vertical = 14.dp)
-                                )
-                            }
-                        }
-                    }
+                    AttendedTrainingsSection(state.attendedEvents, ownerKey = state.personId, onOpenEvent = onOpenEvent, showAttendees = true)
                 }
             }
 
@@ -469,6 +421,56 @@ internal fun formatDateStringSmall(raw: String?): String? {
     return formatShortDate(ld)
 }
 
+
+/** "Couples" section: every couple of a person, active ones first. */
+@Composable
+internal fun CouplesSection(
+    allCouples: List<CouplePeriod>,
+    activeCouples: List<ActiveCouple>,
+    onOpenCouple: ((String) -> Unit)?,
+    onOpenPerson: ((String) -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    val couples = remember(allCouples, activeCouples) {
+        allCouples
+            .map { cp ->
+                // older cached payloads carry no names for the full list; the active list may still have them
+                if (cp.man != null || cp.woman != null) cp else activeCouples.firstOrNull { it.id == cp.id }?.let { cp.copy(man = it.man, woman = it.woman) } ?: cp
+            }
+            .sortedWith(compareByDescending<CouplePeriod> { it.isActive }.thenByDescending { it.since.orEmpty() })
+    }
+    Column(modifier) {
+        SectionLabel(AppStrings.current.profile.couples, horizontalPadding = 0.dp)
+        ScheduleCard {
+            Column {
+                couples.forEachIndexed { i, cp ->
+                    if (i > 0) RowDivider()
+                    CoupleRow(cp, onClick = cp.id?.let { cid -> onOpenCouple?.let { open -> { open(cid) } } }, onOpenPerson = onOpenPerson)
+                }
+            }
+        }
+    }
+}
+
+private val previewCouples = listOf(
+    CouplePeriod(id = "1", manId = "1", womanId = "2", since = "2024-09-01T00:00:00Z", until = null, status = "ACTIVE", man = CoupleMember("Jan", "Novák"), woman = CoupleMember("Eva", "Malá"))
+)
+
+@Preview(name = "CouplesSection — Light")
+@Composable
+private fun CouplesSectionPreviewLight() {
+    AppTheme(darkTheme = false) {
+        CouplesSection(previewCouples, emptyList(), {}, {}, Modifier.background(MaterialTheme.colorScheme.background).padding(12.dp))
+    }
+}
+
+@Preview(name = "CouplesSection — Dark")
+@Composable
+private fun CouplesSectionPreviewDark() {
+    AppTheme(darkTheme = true) {
+        CouplesSection(previewCouples, emptyList(), {}, {}, Modifier.background(MaterialTheme.colorScheme.background).padding(12.dp))
+    }
+}
 
 /** One couple of a person: pair avatar, names, period and an active/past pill; opens the couple screen. */
 @Composable

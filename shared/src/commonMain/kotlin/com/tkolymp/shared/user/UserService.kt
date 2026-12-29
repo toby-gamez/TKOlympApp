@@ -240,7 +240,9 @@ class UserService(private val client: com.tkolymp.shared.network.IGraphQlClient 
                 points = pObj["points"]?.jsonPrimitive?.contentOrNull,
                 finals = pObj["finals"]?.jsonPrimitive?.safeInt,
                 competitorName = pObj.progressCompetitorName(),
-                category = cat
+                category = cat,
+                federation = ((pObj["competitor"] as? JsonObject)?.get("federation") as? JsonPrimitive)?.contentOrNull,
+                foreignFinals = pObj["foreignFinals"]?.jsonPrimitive?.safeInt
             )
         } ?: emptyList()
         PersonDetails(id = id, firstName = p["firstName"]?.jsonPrimitive?.contentOrNull, lastName = p["lastName"]?.jsonPrimitive?.contentOrNull, prefixTitle = p["prefixTitle"]?.jsonPrimitive?.contentOrNull, suffixTitle = p["suffixTitle"]?.jsonPrimitive?.contentOrNull, birthDate = p["birthDate"]?.jsonPrimitive?.contentOrNull, cstsId = p["cstsId"]?.jsonPrimitive?.contentOrNull, email = p["email"]?.jsonPrimitive?.contentOrNull, gender = p["gender"]?.jsonPrimitive?.contentOrNull, isTrainer = p.isTrainerPerson(), phone = p["phone"]?.jsonPrimitive?.contentOrNull, wdsfId = p["wdsfId"]?.jsonPrimitive?.contentOrNull, activeCouplesList = couplesArr, cohortMembershipsList = memberships, rawResponse = AppJson.parseToJsonElement(jsonStr), address = address, nationality = p["nationality"]?.jsonPrimitive?.contentOrNull, nationalIdNumber = p["nationalIdNumber"]?.jsonPrimitive?.contentOrNull, taxIdentificationNumber = p["taxIdentificationNumber"]?.jsonPrimitive?.contentOrNull, cstsProgressList = cstsProgress, instagramUsername = p["instagramUsername"]?.jsonPrimitive?.contentOrNull, tiktokUsername = p["tiktokUsername"]?.jsonPrimitive?.contentOrNull, facebookUrl = p["facebookUrl"]?.jsonPrimitive?.contentOrNull, websiteUrl = p["websiteUrl"]?.jsonPrimitive?.contentOrNull, note = p["note"]?.jsonPrimitive?.contentOrNull, allCouplesList = allCouplesArr, imageUrl = p.fileUrl())

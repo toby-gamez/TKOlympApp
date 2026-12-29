@@ -31,7 +31,9 @@ fun AttendedTrainingsSection(
     events: List<AttendedEvent>,
     ownerKey: String?,
     onOpenEvent: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Title an unnamed lesson by its attendees; off on the couple screen, where that is the couple itself. */
+    showAttendees: Boolean = false
 ) {
     var visibleCount by remember(ownerKey) { mutableStateOf(3) }
     val shown = events.take(visibleCount)
@@ -45,7 +47,9 @@ fun AttendedTrainingsSection(
                     time = formatTimes(ev.since, null),
                     mark = if (ev.type.equals("lesson", ignoreCase = true) || ev.cohortColor == null) MaterialTheme.colorScheme.primary
                         else try { parseColorOrDefault(ev.cohortColor) } catch (_: Exception) { MaterialTheme.colorScheme.primary },
-                    title = ev.name?.takeIf { it.isNotBlank() } ?: "-",
+                    title = ev.name?.takeIf { it.isNotBlank() }
+                        ?: ev.attendees?.takeIf { showAttendees }?.let { "${AppStrings.current.events.lessonWithPrefix}: $it" }
+                        ?: "-",
                     subtitle = listOfNotNull(dateText, ev.trainer, ev.place).joinToString(" · ").ifBlank { null },
                     tag = ScheduleTag.None,
                     onClick = { onOpenEvent(ev.eventId) }

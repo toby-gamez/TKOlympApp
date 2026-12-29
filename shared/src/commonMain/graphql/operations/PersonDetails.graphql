@@ -10,7 +10,8 @@ query PersonDetails($id: BigInt!) {
       nodes {
         points
         finals: domesticFinals
-        competitor { name }
+        foreignFinals
+        competitor { name federation }
         category { id name series discipline ageGroup genderGroup class competitorType baseDanceProgramId }
       }
     }

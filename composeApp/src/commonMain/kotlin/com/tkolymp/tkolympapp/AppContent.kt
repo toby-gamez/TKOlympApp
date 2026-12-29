@@ -1300,7 +1300,9 @@ fun AppNavHost(
                 onEditProfile = { navController.navigate("profile/edit") },
                 onChangePassword = { navController.navigate("profile/password") },
                 onOpenCouple = { id -> navController.navigate("couple/$id") },
-                onOpenPerson = { id -> navController.navigate("person/$id") }
+                onOpenPerson = { id -> navController.navigate("person/$id") },
+                onOpenEvent = { id -> navController.navigate("event/$id") },
+                onOpenFederationEvent = { id -> navController.navigate("federationEvent/$id") }
             )
         }
 

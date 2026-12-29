@@ -81,6 +81,11 @@ import com.tkolymp.tkolympapp.ui.theme.Spacing
 import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.shared.language.NationalityHelper
 import com.tkolymp.shared.user.fmtProfileDate
+import com.tkolymp.shared.people.upcomingAgeGroup
+import com.tkolymp.shared.utils.currentAge
+import com.tkolymp.shared.utils.formatFullCalendarDate
+import com.tkolymp.shared.utils.parseToLocal
+import com.tkolymp.tkolympapp.components.AttendedTrainingsSection
 import com.tkolymp.shared.utils.withImageWidth
 import com.tkolymp.shared.viewmodels.ProfileViewModel
 import com.tkolymp.tkolympapp.SwipeToReload
@@ -130,6 +135,8 @@ fun ProfileScreen(
     onChangePassword: () -> Unit = {},
     onOpenCouple: ((String) -> Unit)? = null,
     onOpenPerson: ((String) -> Unit)? = null,
+    onOpenEvent: (String) -> Unit = {},
+    onOpenFederationEvent: (String) -> Unit = {},
 ) {
     var fullScreenImageUrl by remember { mutableStateOf<String?>(null) }
     fullScreenImageUrl?.let { url -> FullscreenImageViewer(imageUrl = url) { fullScreenImageUrl = null } }
@@ -139,7 +146,8 @@ fun ProfileScreen(
     val profileViewModel = viewModel { ProfileViewModel() }
     val profileState by profileViewModel.state.collectAsStateWithLifecycle()
     val derived = profileState.derived
-    LaunchedEffect(refreshTriggerState.value) { profileViewModel.load() }
+    suspend fun reload() { profileViewModel.load(); profileViewModel.loadExtras() }
+    LaunchedEffect(refreshTriggerState.value) { reload() }
 
     // The edit screens change the cached person; reload when coming back to this one.
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -147,7 +155,7 @@ fun ProfileScreen(
         var resumedOnce = false
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                if (resumedOnce) scope.launch { profileViewModel.load() } else resumedOnce = true
+                if (resumedOnce) scope.launch { reload() } else resumedOnce = true
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -164,13 +172,13 @@ fun ProfileScreen(
     ) { padding ->
         SwipeToReload(
             isRefreshing = profileState.isLoading,
-            onRefresh = { scope.launch { profileViewModel.load() } },
+            onRefresh = { scope.launch { reload() } },
             modifier = Modifier.fillMaxSize().padding(padding)
         ) {
             val error = profileState.error
             SkeletonCrossfade(error == null && profileState.person == null && profileState.isLoading) { showSkeleton ->
             if (error != null && profileState.person == null) {
-                ErrorState(error = error, onRetry = { scope.launch { profileViewModel.load() } })
+                ErrorState(error = error, onRetry = { scope.launch { reload() } })
             } else if (showSkeleton) {
                 SkeletonProfile()
             } else {
@@ -180,7 +188,7 @@ fun ProfileScreen(
                 horizontalAlignment = Alignment.Start
             ) {
                 profileState.error?.let { error ->
-                    ErrorBanner(error = error, onRetry = { scope.launch { profileViewModel.load() } })
+                    ErrorBanner(error = error, onRetry = { scope.launch { reload() } })
                 }
                 val person = profileState.person
                 val displayName = derived.titleText ?: profileState.currentUser?.uLogin
@@ -210,10 +218,19 @@ fun ProfileScreen(
                     icon = Icons.Filled.Edit
                 )
 
-                val cstsProgressList = person?.cstsProgressList ?: emptyList()
+                val detail = profileState.detail
+                val allProgress = detail?.cstsProgressList?.takeIf { it.isNotEmpty() } ?: person?.cstsProgressList.orEmpty()
+                val cstsProgressList = allProgress.filter { !it.federation.equals(WDSF, ignoreCase = true) }
+                val wdsfProgressList = allProgress.filter { it.federation.equals(WDSF, ignoreCase = true) }
+                val allCouples = detail?.allCouplesList?.takeIf { it.isNotEmpty() } ?: person?.allCouplesList.orEmpty()
 
-                // Active couple (hidden when the ČSTS Progress card already shows the couple)
-                if (cstsProgressList.isEmpty()) {
+                // Every couple, active first. Without any history, fall back to the active couple
+                // (hidden when the ČSTS Progress card already shows it).
+                if (allCouples.isNotEmpty()) {
+                    StaggeredItem(index = 0, visible = sectionsVisible, baseDelayMs = 50) {
+                        CouplesSection(allCouples, person?.activeCouplesList.orEmpty(), onOpenCouple, onOpenPerson)
+                    }
+                } else if (cstsProgressList.isEmpty()) {
                     StaggeredItem(index = 0, visible = sectionsVisible, baseDelayMs = 50) {
                         Column {
                             SectionLabel(AppStrings.current.profile.activeCouple, horizontalPadding = 0.dp)
@@ -255,9 +272,24 @@ fun ProfileScreen(
                     Column {
                         SectionLabel(AppStrings.current.profile.personalData, horizontalPadding = 0.dp)
                         ScheduleCard() {
-                            ProfileValueRow(AppStrings.current.profile.birthDate, person?.birthDate?.let { fmtProfileDate(it) } ?: "—")
+                            val bdText = person?.birthDate?.let { fmtProfileDate(it) } ?: "—"
+                            val ageText = currentAge(person?.birthDate)?.let { " · ${AppStrings.current.profile.yearsOld.replace("%d", it.toString())}" } ?: ""
+                            ProfileValueRow(AppStrings.current.profile.birthDate, "$bdText$ageText")
                             RowDivider()
                             ProfileValueRow(AppStrings.current.profile.gender, genderLabel)
+                            val competition = AppStrings.current.competition
+                            detail?.ageGroup?.takeIf { it.isNotBlank() }?.let {
+                                RowDivider()
+                                ProfileValueRow(competition.ageGroupLabel, competition.term(it))
+                            }
+                            upcomingAgeGroup(detail?.ageGroup, detail?.ageGroupNextYear)?.let {
+                                RowDivider()
+                                ProfileValueRow(competition.ageGroupNextYearLabel, competition.term(it))
+                            }
+                            profileState.lastLessonAt?.let { parseToLocal(it)?.date }?.let { d ->
+                                RowDivider()
+                                ProfileValueRow(AppStrings.current.events.lastLessonLabel, formatFullCalendarDate(d, AppStrings.currentLanguage.code, true))
+                            }
                         }
                     }
                 }
@@ -382,6 +414,12 @@ fun ProfileScreen(
                     }
                 }
 
+                if (profileState.attendedEvents.isNotEmpty()) {
+                    StaggeredItem(index = 7, visible = sectionsVisible, baseDelayMs = 50) {
+                        AttendedTrainingsSection(profileState.attendedEvents, ownerKey = person?.id, onOpenEvent = onOpenEvent, showAttendees = true)
+                    }
+                }
+
                 // ČSTS Progress
                 StaggeredItem(index = 7, visible = sectionsVisible, baseDelayMs = 50) {
                     Column {
@@ -397,7 +435,7 @@ fun ProfileScreen(
                                         Spacer(modifier = Modifier.height(8.dp))
                                     }
                                     if (competitorName.isNotBlank()) {
-                                        CompetitorHeader(competitorName, (person?.allCouplesList ?: emptyList()), onOpenCouple, onOpenPerson)
+                                        CompetitorHeader(competitorName, allCouples, onOpenCouple, onOpenPerson)
                                         Spacer(modifier = Modifier.height(6.dp))
                                     }
                                     entries.forEach { entry ->
@@ -463,6 +501,18 @@ fun ProfileScreen(
                         }
                     }
                     }
+                }
+
+                // WDSF / federation data
+                detail?.federationProfiles?.firstOrNull { it.federation.equals(WDSF, ignoreCase = true) }?.let { prof ->
+                    StaggeredItem(index = 8, visible = sectionsVisible, baseDelayMs = 50) { WdsfProfileCard(prof) }
+                }
+                if (wdsfProgressList.isNotEmpty()) {
+                    StaggeredItem(index = 8, visible = sectionsVisible, baseDelayMs = 50) { WdsfProgressCard(wdsfProgressList) }
+                }
+                val competitions = detail?.federationCompetitions.orEmpty()
+                if (competitions.isNotEmpty()) {
+                    StaggeredItem(index = 8, visible = sectionsVisible, baseDelayMs = 50) { FederationCompetitionsCard(competitions, onOpenFederationEvent) }
                 }
 
                 // Remaining personal/contact fields not covered by icon cards above
