@@ -16,6 +16,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.util.lerp
+import kotlin.math.floor
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -50,7 +58,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -184,7 +191,7 @@ fun SegmentedToggle(
     fillWidth: Boolean = false
 ) = com.tkolymp.tkolympapp.components.platform.PlatformSegmentedControl(labels, selectedIndex, onSelect, modifier, fillWidth)
 
-/** iOS-style segmented control drawn in Compose: grey track, white (surface) selected segment. */
+/** iOS-style segmented control drawn in Compose: grey track, white (surface) pill that slides to the selected segment. */
 @Composable
 fun ComposeSegmentedToggle(
     labels: List<String>,
@@ -193,38 +200,57 @@ fun ComposeSegmentedToggle(
     modifier: Modifier = Modifier,
     fillWidth: Boolean = false
 ) {
+    // Segment index -> (left, width) in px; read only while drawing, so the slide never recomposes.
+    val bounds = remember { mutableStateMapOf<Int, Pair<Float, Float>>() }
+    // Follows the tap at once: callers that fade the old content out first change [selectedIndex] only later.
+    var shownIndex by remember(selectedIndex) { mutableIntStateOf(selectedIndex) }
+    // Animates the index, not pixels, so the pill starts in place and never slides in on first layout.
+    val balloon = remember { WaterBalloon(shownIndex) }
+    LaunchedEffect(shownIndex) { balloon.moveTo(shownIndex) }
+    val pillColor = MaterialTheme.colorScheme.surface
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(2.dp)
+            .drawBehind {
+                if (shownIndex !in labels.indices) return@drawBehind
+                // The spring may overshoot, so the fraction is allowed to leave 0..1.
+                val from = floor(balloon.position.value).toInt().coerceIn(0, (labels.size - 2).coerceAtLeast(0))
+                val to = (from + 1).coerceAtMost(labels.lastIndex)
+                val (fromLeft, fromWidth) = bounds[from] ?: return@drawBehind
+                val (toLeft, toWidth) = bounds[to] ?: return@drawBehind
+                val fraction = balloon.position.value - from
+                val fullWidth = lerp(fromWidth, toWidth, fraction)
+                val squeezed = fullWidth * 0.08f * balloon.squash.value
+                // What it loses in width it bulges out in height, within the track's 2 dp padding.
+                val bulge = 1.1.dp.toPx() * balloon.squash.value
+                val height = size.height + 2 * bulge
+                // The leading edge stays put and the trailing one catches up.
+                val left = lerp(fromLeft, toLeft, fraction) + if (balloon.forward) squeezed else 0f
+                val width = fullWidth - squeezed
+                // Hand-drawn soft lift instead of a platform shadow.
+                val radius = CornerRadius(8.dp.toPx())
+                val spread = 1.dp.toPx()
+                drawRoundRect(Color.Black.copy(alpha = 0.05f), Offset(left - spread, -bulge), Size(width + 2 * spread, height + 2 * spread), radius)
+                drawRoundRect(Color.Black.copy(alpha = 0.07f), Offset(left - spread / 2, -bulge), Size(width + spread, height + spread), radius)
+                drawRoundRect(pillColor, Offset(left, -bulge), Size(width, height), radius)
+            }
     ) {
         labels.forEachIndexed { i, label ->
-            val on = i == selectedIndex
-            // Pill colour and shadow fade as one layer; a separate Modifier.shadow would show through the fading pill as a grey rectangle.
-            val pillAlpha by animateFloatAsState(if (on) 1f else 0f, tween(Motion.FadeMs), label = "segmentPill")
-            val pillColor = MaterialTheme.colorScheme.surface
+            val on = i == shownIndex
             Box(
                 modifier = Modifier
                     .then(if (fillWidth) Modifier.weight(1f) else Modifier)
                     .heightIn(min = 32.dp)
-                    // No ripple: it flashes as a rectangle over the pill; the pill fade is the feedback.
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { onSelect(i) },
+                    .onPlaced { bounds[i] = it.positionInParent().x to it.size.width.toFloat() }
+                    // No ripple: it flashes as a rectangle over the pill; the pill slide is the feedback.
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab) {
+                        shownIndex = i
+                        onSelect(i)
+                    },
                 contentAlignment = Alignment.Center
             ) {
-                Box(
-                    Modifier
-                        .matchParentSize()
-                        .graphicsLayer { alpha = pillAlpha }
-                        .drawBehind {
-                            // Hand-drawn soft lift: a platform shadow on a fading layer went missing on the first segment.
-                            val radius = CornerRadius(8.dp.toPx())
-                            val spread = 1.dp.toPx()
-                            drawRoundRect(Color.Black.copy(alpha = 0.05f), Offset(-spread, 0f), Size(size.width + 2 * spread, size.height + 2 * spread), radius)
-                            drawRoundRect(Color.Black.copy(alpha = 0.07f), Offset(-spread / 2, 0f), Size(size.width + spread, size.height + spread), radius)
-                            drawRoundRect(pillColor, cornerRadius = radius)
-                        }
-                )
                 Text(
                     label,
                     modifier = Modifier.padding(horizontal = Spacing.medium, vertical = 6.dp),
