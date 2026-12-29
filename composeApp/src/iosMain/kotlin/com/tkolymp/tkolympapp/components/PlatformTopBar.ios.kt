@@ -33,6 +33,7 @@ import androidx.compose.ui.viewinterop.UIKitView
 import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.tkolympapp.platform.NativeControlInteropProperties
 import com.tkolymp.tkolympapp.platform.isComposeThemeDark
+import com.tkolymp.tkolympapp.platform.isPad
 import com.tkolymp.tkolympapp.platform.NativeOverlaySlot
 import com.tkolymp.tkolympapp.platform.matchComposeTheme
 import com.tkolymp.tkolympapp.platform.sfSymbolImage
@@ -67,6 +68,17 @@ private data class BarItemsKey(val hasBack: Boolean, val backLabel: String, val 
  */
 private val measuredBarHeights = HashMap<Pair<Boolean, Boolean>, androidx.compose.ui.unit.Dp>()
 
+/** What UIKit measures at the default text size, for the first bar of each kind. */
+private fun defaultBarHeight(key: Pair<Boolean, Boolean>): androidx.compose.ui.unit.Dp {
+    val (large, subtitle) = key
+    return when {
+        !supportsLiquidGlass -> if (large) 96.dp else 44.dp
+        !large -> 54.dp
+        subtitle -> 126.33.dp
+        else -> 106.dp
+    }
+}
+
 private class BarState {
     var builtFor: BarItemsKey? = null
     var measuredFor = -1
@@ -95,7 +107,7 @@ actual fun PlatformTopBar(
     val backLabel = AppStrings.current.commonActions.back
     val state = remember { BarState() }
     val heightKey = large to (supportsLiquidGlass && subtitle != null)
-    var barHeight by remember(heightKey) { mutableStateOf(measuredBarHeights[heightKey] ?: if (large) 96.dp else 44.dp) }
+    var barHeight by remember(heightKey) { mutableStateOf(measuredBarHeights[heightKey] ?: defaultBarHeight(heightKey)) }
     val itemsKey = BarItemsKey(
         hasBack = onBack != null,
         backLabel = backLabel,
@@ -110,9 +122,13 @@ actual fun PlatformTopBar(
     ) {
         // Outside a UINavigationController the bar's internal content view gets 0pt layout margins
         // (setting the bar's own margins doesn't reach it): the back button sat flush on the screen edge
-        // and the large title 8pt in. The trailing side already lands on UIKit's 16pt. Inset the leading
-        // edge so both match a stock navigation bar; with a back button this also re-centres the title.
-        val leadingInset = if (large) 8.dp else 16.dp
+        // and the large title 8pt in. A tab's trailing side lands on UIKit's own margin, but a pushed bar's is
+        // 0pt too (10pt on both sides on iPad). Inset the edges to a stock bar's 16pt; a pushed bar needs it on
+        // both sides, or its actions touch the screen edge and its title sits 8pt off centre.
+        val pushedInset = if (isPad) 6.dp else 16.dp
+        val leadingInset = if (large) 8.dp else pushedInset
+        val trailingInset = if (large) 0.dp else pushedInset
+        val trailingInsetPx = with(androidx.compose.ui.platform.LocalDensity.current) { trailingInset.toPx() }
         // UIKit works out the bar's content margins from where the bar is when it is first laid out, and keeps
         // them. Remounted on a pop while its screen is still sliding in from the left, it got them on the wrong
         // side and everything stayed 16pt too far right. So wait until the slot is back at the screen edge.
@@ -143,12 +159,13 @@ actual fun PlatformTopBar(
             )
         }
         if (leftOfScreen) standIn()
-        else NativeOverlaySlot(Modifier.fillMaxWidth().height(barHeight), standIn = standIn) {
+        else NativeOverlaySlot(Modifier.fillMaxWidth().height(barHeight), standIn = standIn) { overlay ->
         UIKitView(
             factory = {
                 // A recreated bar (screen back on top) needs its items rebuilt.
                 state.builtFor = null
                 UINavigationBar().apply {
+                    overlay.view = this
                     // Blend into the Compose page background, like the Material bar did. On iOS 26+
                     // the bar buttons still get their own Liquid Glass capsules.
                     val appearance = UINavigationBarAppearance().apply { configureWithTransparentBackground() }
@@ -160,9 +177,9 @@ actual fun PlatformTopBar(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = leadingInset)
+                .padding(start = leadingInset, end = trailingInset)
                 .height(barHeight)
-                .onGloballyPositioned { coords -> reportActionBounds(coords.boundsInRoot(), large, actions) },
+                .onGloballyPositioned { coords -> reportActionBounds(coords.boundsInRoot().let { it.copy(right = it.right + trailingInsetPx) }, large, actions) },
             update = { bar ->
                 // Light content over a coloured header: dark interface style gives glass buttons light glyphs.
                 bar.matchComposeTheme(isDark || (contentColor.isSpecified && contentColor.luminance() > 0.5f))
@@ -229,7 +246,9 @@ actual fun PlatformTopBar(
                 // Size the Compose slot to what UIKit wants (large title + optional subtitle, glass bar height).
                 val measuredFor = slotWidth
                 fun measure() {
-                    val width = bar.bounds.useContents { size.width }.takeIf { it > 0 } ?: 390.0
+                    val width = bar.bounds.useContents { size.width }
+                    // Before its first layout a new bar answers without its subtitle row, which made the title jump.
+                    if (width <= 0) return
                     val fitted = bar.sizeThatFits(CGSizeMake(width, 10_000.0)).useContents { height }
                     if (fitted > 0) measuredBarHeights[heightKey] = fitted.dp
                     if (fitted > 0 && fitted.dp != barHeight) barHeight = fitted.dp

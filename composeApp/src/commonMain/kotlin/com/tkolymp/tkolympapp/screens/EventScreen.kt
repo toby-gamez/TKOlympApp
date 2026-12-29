@@ -43,6 +43,10 @@ import com.tkolymp.tkolympapp.components.successColor
 import com.tkolymp.tkolympapp.components.successContainerColor
 import com.tkolymp.tkolympapp.components.surfaceCardColors
 import com.tkolymp.tkolympapp.ui.theme.BrandLightPrimary
+import com.tkolymp.tkolympapp.ui.theme.isAppleStyle
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import com.tkolymp.tkolympapp.ui.theme.Spacing
 import com.tkolymp.tkolympapp.components.PaymentDraftCard
 import com.tkolymp.shared.payments.layoutPaymentHtml
@@ -752,6 +756,17 @@ private fun openMaps(uriHandler: androidx.compose.ui.platform.UriHandler, locati
     try { uriHandler.openUri("https://www.google.com/maps/search/?api=1&query=$encoded") } catch (_: Exception) { }
 }
 
+/**
+ * iOS: paints [color] above this element too. A fling to the top bounces the whole scroll content down, which would
+ * otherwise show the page surface between the app bar and the header. At rest the scroll container clips it away.
+ */
+private fun Modifier.extendUpOnBounce(color: Color): Modifier =
+    if (!isAppleStyle) this
+    else drawBehind { drawRect(color, topLeft = Offset(0f, -BounceCover.toPx()), size = Size(size.width, BounceCover.toPx())) }
+
+/** Taller than any bounce, also on a large iPad. */
+private val BounceCover = 1000.dp
+
 /** Red block under the app bar: overline, big time/date, title, place, cohort colour stripe. */
 @Composable
 private fun EventHeader(
@@ -780,7 +795,7 @@ private fun EventHeader(
     }
     val place = state.locationName?.takeIf { it.isNotBlank() }
 
-    Box(Modifier.fillMaxWidth().background(BrandLightPrimary)) {
+    Box(Modifier.fillMaxWidth().extendUpOnBounce(BrandLightPrimary).background(BrandLightPrimary)) {
         Column(Modifier.readableColumn().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 26.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
                 Column(Modifier.weight(1f)) {

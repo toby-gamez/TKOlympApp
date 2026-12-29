@@ -383,7 +383,13 @@ fun CalendarScreen(
         topBar = {
             PlatformTopBar(
                 title = AppStrings.current.navigation.calendar,
-                subtitle = weekRangeLabel(calState.visibleDates),
+                // The state has no dates until its first load starts; the week is known anyway, and a subtitle that
+                // arrives a frame later changes the bar's height.
+                subtitle = weekRangeLabel(calState.visibleDates.ifEmpty {
+                    val monday = customStartDate
+                        ?: today.plus(localWeekOffset * 7 - today.dayOfWeek.ordinal, kotlinx.datetime.DateTimeUnit.DAY)
+                    listOf(monday.toString(), monday.plus(6, kotlinx.datetime.DateTimeUnit.DAY).toString())
+                }),
                 actions = listOfNotNull(
                     rememberManageCreateAction(AppStrings.current.management.newEvent, onCreateEvent),
                     if (localWeekOffset != 0 || customStartDate != null) BarAction(Icons.Filled.Today, AppStrings.current.calendarView.resetToToday) {

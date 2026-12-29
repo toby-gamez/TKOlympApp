@@ -7,7 +7,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,7 +29,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -148,14 +149,19 @@ private fun AppleRefreshContainer(
             userRefreshing = true
             onRefresh()
         },
-        modifier = modifier.fillMaxSize().clipToBounds(),
+        modifier = modifier.fillMaxSize().clipToBounds().drawBehind {
+            // Drawn here, not as the indicator's background: this reads the pull while drawing, like the content's
+            // translation below, so the two move in the same frame. The indicator is resized by recomposition, which
+            // can come frames later and left the page surface showing in the gap.
+            val gap = state.distanceFraction.coerceAtLeast(0f) * thresholdPx
+            if (revealColor != Color.Unspecified && gap > 0f) drawRect(revealColor, size = Size(size.width, gap))
+        },
         state = state,
         threshold = AppleRefreshThreshold,
         indicator = {
             AppleRefreshIndicator(
                 state = state,
                 refreshing = userRefreshing,
-                revealColor = revealColor,
                 indicatorColor = indicatorColor,
                 modifier = Modifier.align(Alignment.TopCenter)
             )
@@ -173,19 +179,16 @@ private fun AppleRefreshContainer(
 private fun AppleRefreshIndicator(
     state: PullToRefreshState,
     refreshing: Boolean,
-    revealColor: Color,
     indicatorColor: Color,
     modifier: Modifier,
 ) {
     val fraction = state.distanceFraction.coerceAtLeast(0f)
     if (fraction <= 0f && !refreshing) return
     // Spinner sits centred in the revealed gap (which is fraction × threshold tall).
-    // Exactly as tall as the content's translation, so a reveal colour fills the gap with no seam.
     Box(
         modifier
             .fillMaxWidth()
-            .height(AppleRefreshThreshold * fraction)
-            .then(if (revealColor != Color.Unspecified) Modifier.background(revealColor) else Modifier),
+            .height(AppleRefreshThreshold * fraction),
         contentAlignment = Alignment.Center
     ) {
         AppleProgressSpinner(

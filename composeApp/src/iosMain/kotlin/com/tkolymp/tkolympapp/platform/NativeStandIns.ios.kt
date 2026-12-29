@@ -1,5 +1,6 @@
 package com.tkolymp.tkolympapp.platform
 
+import androidx.compose.foundation.border
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -18,9 +19,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -34,7 +37,10 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -46,7 +52,17 @@ import com.tkolymp.tkolympapp.components.Icon
 import com.tkolymp.tkolympapp.ui.theme.BrandLightPrimary
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
+import platform.Foundation.NSString
+import platform.UIKit.NSFontAttributeName
+import platform.UIKit.UIFont
+import platform.UIKit.UIFontTextStyleCaption1
+import platform.UIKit.UIFontTextStyleLargeTitle
+import platform.UIKit.UIFontWeightBold
+import platform.UIKit.UIFontWeightMedium
+import platform.UIKit.UIFontWeightRegular
+import platform.UIKit.UIFontWeightSemibold
 import platform.UIKit.UISwitch
+import platform.UIKit.sizeWithAttributes
 import kotlin.math.roundToInt
 
 /*
@@ -124,8 +140,8 @@ internal fun IosSegmentedVisual(labels: List<String>, selectedIndex: Int, modifi
         modifier
             .clearAndSetSemantics { }
             .clip(outer)
-            .background(offTrack(isDark))
-            .padding(2.dp),
+            // UIKit's tertiary fill, translucent like the native track.
+            .background(if (isDark) Color(0x3D767680) else Color(0x1F767680)),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -135,18 +151,16 @@ internal fun IosSegmentedVisual(labels: List<String>, selectedIndex: Int, modifi
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .then(if (selected) Modifier.shadow(1.dp, inner).background(if (isDark) Color(0xFF636366) else Color.White, inner) else Modifier),
+                    // UIKit splits the whole width evenly and insets the pill in its own segment.
+                    .padding(2.dp)
+                    .then(if (selected) Modifier.shadow(1.dp, inner).background(if (isDark) Color(0xFF666669) else Color.White, inner) else Modifier),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
+                UIKitText(
                     label,
-                    color = textColor,
-                    fontSize = 13.sp,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    // UIKit's hugging width leaves little room around the text; more padding would ellipsize it.
-                    modifier = Modifier.padding(horizontal = 2.dp)
+                    textColor,
+                    UIFont.systemFontOfSize(13.0, weight = if (selected) UIFontWeightMedium else UIFontWeightRegular),
+                    if (selected) FontWeight.Medium else FontWeight.Normal
                 )
             }
         }
@@ -205,16 +219,18 @@ internal fun IosNavBarVisual(
     height: Dp,
     modifier: Modifier = Modifier,
 ) {
+    // Liquid Glass bars draw their glyphs in the label colour, not the tint.
+    val glyphColor = if (supportsLiquidGlass) titleColor else tint
     Box(modifier.clearAndSetSemantics { }.fillMaxWidth().height(height)) {
         // Top 44pt row: back button and actions.
         Row(
-            Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 16.dp),
+            Modifier.fillMaxWidth().height(44.dp).padding(start = 16.dp, end = if (isPad && large) 10.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (backLabel != null) {
                 if (supportsLiquidGlass) {
                     Box(Modifier.size(44.dp).barGlass(titleColor), contentAlignment = Alignment.Center) {
-                        SymbolGlyph("chevron.backward", 22.dp, tint)
+                        SymbolGlyph("chevron.backward", GlassChevronBox, glyphColor)
                     }
                 } else {
                     SymbolGlyph("chevron.backward", 22.dp, tint)
@@ -225,11 +241,17 @@ internal fun IosNavBarVisual(
             if (supportsLiquidGlass) {
                 // iOS 26 puts neighbouring bar items into one shared glass capsule.
                 if (actionIcons.any { it != null }) {
-                    Row(Modifier.height(44.dp).barGlass(titleColor).padding(horizontal = 4.dp)) {
+                    // 44pt for one item; in a shared capsule everything but a chevron is a little wider.
+                    val shared = actionIcons.count { it != null } > 1
+                    Row(Modifier.height(44.dp).barGlass(titleColor), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         actionIcons.forEachIndexed { index, icon ->
                             if (icon == null) return@forEachIndexed
-                            Box(Modifier.width(40.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                                Icon(icon, null, Modifier.size(22.dp), tint)
+                            // Outline symbols, as in the native items (Icon would pick the filled ones).
+                            val symbol = sfSymbolName(icon)
+                            val itemWidth = if (shared && symbol?.startsWith("chevron.") != true) 47.5.dp else 44.dp
+                            Box(Modifier.width(itemWidth).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                                if (symbol == null) Icon(icon, null, Modifier.size(22.dp), glyphColor)
+                                else SymbolGlyph(symbol, if (symbol.startsWith("chevron.")) GlassChevronBox else GlassGlyphBox, glyphColor)
                                 if (badges.getOrNull(index) == true) {
                                     Box(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 6.dp).size(8.dp).background(Color.Red, CircleShape))
                                 }
@@ -244,10 +266,15 @@ internal fun IosNavBarVisual(
             }
         }
         if (large) {
-            Column(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
-                Text(title, color = titleColor, fontSize = 34.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // UIKit's own spacing: the subtitle's line slightly overlaps the title's.
+            val hasSubtitle = subtitle != null && supportsLiquidGlass
+            Column(
+                Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 16.dp, bottom = if (hasSubtitle) 13.dp else 8.dp),
+                verticalArrangement = Arrangement.spacedBy((-2).dp)
+            ) {
+                UIKitText(title, titleColor, UIFont.systemFontOfSize(UIFont.preferredFontForTextStyle(UIFontTextStyleLargeTitle).pointSize, weight = UIFontWeightBold), FontWeight.Bold)
                 if (subtitle != null && supportsLiquidGlass) {
-                    Text(subtitle, color = titleColor.copy(alpha = 0.6f), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    UIKitText(subtitle, titleColor.copy(alpha = 0.6f), UIFont.preferredFontForTextStyle(UIFontTextStyleCaption1), FontWeight.Normal)
                 }
             }
         } else {
@@ -256,25 +283,61 @@ internal fun IosNavBarVisual(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(title, color = titleColor, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                UIKitText(title, titleColor, UIFont.systemFontOfSize(17.0, weight = UIFontWeightSemibold), FontWeight.SemiBold)
                 if (subtitle != null && supportsLiquidGlass) {
-                    Text(subtitle, color = titleColor.copy(alpha = 0.6f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    UIKitText(subtitle, titleColor.copy(alpha = 0.6f), UIFont.systemFontOfSize(12.0), FontWeight.Normal)
                 }
             }
         }
     }
 }
 
+/** The native bar's trailing margin on tabs and its dark glass differ on iPad; measured from recordings of it. */
+internal val isPad = platform.UIKit.UIDevice.currentDevice.userInterfaceIdiom == platform.UIKit.UIUserInterfaceIdiomPad
+
+/** Boxes in which [SymbolGlyph] draws a symbol as large as UIKit's glass bar items do. */
+private val GlassGlyphBox = 27.dp
+private val GlassChevronBox = 37.dp
+
+/**
+ * One line of text as wide as UIKit sets it in [font]. Compose draws the system font without UIKit's size-specific
+ * tracking (about 7% wider at 34pt), so the difference is spread over the letters.
+ */
+@Composable
+private fun UIKitText(text: String, color: Color, font: UIFont, weight: FontWeight) {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    // Font points are final sizes (Dynamic Type already applied), so they convert as dp.
+    val size = with(density) { font.pointSize.dp.toSp() }
+    val lineHeight = with(density) { font.lineHeight.dp.toSp() }
+    val base = LocalTextStyle.current.merge(
+        TextStyle(color = color, fontSize = size, lineHeight = lineHeight, fontWeight = weight, letterSpacing = 0.sp)
+    )
+    val trackingDp = remember(text, font.pointSize, weight, density) {
+        val drawn = measurer.measure(text, base, maxLines = 1, softWrap = false).size.width / density.density
+        val native = uiKitWidth(text, font)
+        if (text.isEmpty()) 0f else (native - drawn) / text.length
+    }
+    val tracking = with(density) { trackingDp.dp.toSp() }
+    Text(text, style = base.copy(letterSpacing = tracking), maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+// Apart from the caller on purpose: the cast smart-casts `text`, whose `length` then is NSString's ULong and crashes.
+@OptIn(ExperimentalForeignApi::class)
+private fun uiKitWidth(text: String, font: UIFont): Float =
+    (text as NSString).sizeWithAttributes(mapOf<Any?, Any?>(NSFontAttributeName to font)).useContents { width.toFloat() }
+
 /** The glass capsule behind iOS 26 bar items. Over a coloured header (light title) it is a translucent white. */
 @Composable
 private fun Modifier.barGlass(titleColor: Color): Modifier {
     val fill = when {
-        isComposeThemeDark() -> Color(0xFF2C2C2E)
+        isComposeThemeDark() -> if (isPad) Color(0xFF141414) else Color(0xFF2C2C2E)
         titleColor.luminance() > 0.5f -> Color.White.copy(alpha = 0.18f)
         else -> Color.White
     }
     return shadow(if (fill.alpha < 1f) 0.dp else 6.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.3f), spotColor = Color.Black.copy(alpha = 0.3f))
         .background(fill, CircleShape)
+        .then(if (isPad && isComposeThemeDark()) Modifier.border(0.5.dp, Color.White.copy(alpha = 0.12f), CircleShape) else Modifier)
 }
 
 /** An SF Symbol by name, tinted. */

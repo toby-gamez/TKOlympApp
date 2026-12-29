@@ -58,11 +58,11 @@ actual fun PlatformSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)
     NativeOverlaySlot(
         modifier.size(SwitchSize.first, SwitchSize.second),
         standIn = { IosSwitchVisual(checked, enabled, modifier) }
-    ) {
+    ) { overlay ->
     UIKitView(
         factory = {
             UISwitch().apply {
-                clip.view = this
+                clip.view = this; overlay.view = this
                 addAction(UIAction.actionWithHandler { _ -> currentOnChange(on) }, forControlEvents = UIControlEventValueChanged)
             }
         },
@@ -91,11 +91,11 @@ actual fun PlatformSegmentedControl(labels: List<String>, selectedIndex: Int, on
     NativeOverlaySlot(
         modifier.then(sizeModifier).height(SegmentedHeight),
         standIn = { IosSegmentedVisual(labels, selectedIndex, modifier.then(sizeModifier).height(SegmentedHeight)) }
-    ) {
+    ) { overlay ->
     UIKitView(
         factory = {
             UISegmentedControl(items = labels).apply {
-                clip.view = this
+                clip.view = this; overlay.view = this
                 addAction(
                     UIAction.actionWithHandler { _ -> currentOnSelect(selectedSegmentIndex.toInt()) },
                     forControlEvents = UIControlEventValueChanged

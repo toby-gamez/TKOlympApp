@@ -5,6 +5,7 @@ import kotlinx.coroutines.withContext
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
+import com.tkolymp.tkolympapp.util.TabRoutes
 import com.tkolymp.tkolympapp.util.pushEnter
 import com.tkolymp.tkolympapp.util.pushExit
 import com.tkolymp.tkolympapp.util.popEnter
@@ -50,6 +51,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -354,6 +356,14 @@ fun AppContent(
             val navController = rememberNavController()
             val currentBackStackEntry by navController.currentBackStackEntryAsState()
             val currentRoute = currentBackStackEntry?.destination?.route
+            // Set synchronously by the controller, unlike the flow behind currentRoute, so it changes in the same frame
+            // as the destinations' lifecycles.
+            val topRoute = remember { mutableStateOf<String?>(null) }
+            androidx.compose.runtime.DisposableEffect(navController) {
+                val listener = androidx.navigation.NavController.OnDestinationChangedListener { _, destination, _ -> topRoute.value = destination.route }
+                navController.addOnDestinationChangedListener(listener)
+                onDispose { navController.removeOnDestinationChangedListener(listener) }
+            }
             // iOS: teach Siri which screens the user opens (no-op on Android)
             LaunchedEffect(currentRoute) { currentRoute?.let { com.tkolymp.tkolympapp.platform.donateSiriActivity(it) } }
             // The graph is only set once AppNavHost is composed (the final `when` branch);
@@ -467,6 +477,7 @@ fun AppContent(
                 ) { padding ->
                     CompositionLocalProvider(
                         LocalBottomBarPadding provides tabBottomPadding,
+                        LocalTopRoute provides topRoute,
                         LocalTopBarPadding provides padding.calculateTopPadding()
                     ) {
                         Box(
@@ -624,12 +635,31 @@ fun AppContent(
     }
 }
 
-/** Routes of the bottom-bar tabs; the bar is visible only on these. */
-private val TabRoutes = setOf("overview", "calendar", "board", "events", "other")
-
 /** Shown when platform integrity check fails (Android-only in practice; defined here for type-safety). */
 @Composable
 expect fun IntegrityBlockedScreen()
+
+/**
+ * A bottom-bar root: the tab transitions, plus [LocalScreenLeaving] so its native controls go in the same frame the
+ * next tab's appear.
+ */
+private fun androidx.navigation.NavGraphBuilder.tabRoot(route: String, content: @Composable () -> Unit) {
+    composable(
+        route = route,
+        enterTransition = { tabEnter() },
+        exitTransition = { tabExit() },
+        popEnterTransition = { tabPopEnter() },
+        popExitTransition = { tabExit() }
+    ) {
+        val leaving = transition.targetState == androidx.compose.animation.EnterExitState.PostExit
+        // iOS switches tabs without an animation. A tab left for Overview is popped, so it is drawn above Overview and
+        // would cover it until it is disposed.
+        val hidden = leaving && com.tkolymp.tkolympapp.ui.theme.isAppleStyle && LocalTopRoute.current.value in TabRoutes
+        Box(Modifier.graphicsLayer { alpha = if (hidden) 0f else 1f }, propagateMinConstraints = true) {
+            CompositionLocalProvider(LocalScreenLeaving provides leaving, content = content)
+        }
+    }
+}
 
 @Composable
 fun AppNavHost(
@@ -649,13 +679,7 @@ fun AppNavHost(
         predictivePopEnterTransition = { edge -> predictivePopEnter(edge) },
         predictivePopExitTransition = { edge -> predictivePopExit(edge) }
     ) {
-        composable(
-            route = "overview",
-            enterTransition = { tabEnter() },
-            exitTransition = { tabExit() },
-            popEnterTransition = { tabPopEnter() },
-            popExitTransition = { tabExit() }
-        ) {
+        tabRoot("overview") {
             OverviewScreen(
                 bottomPadding = tabBottomPadding,
                 onOpenEvent = { id, instId -> navController.navigate("event/$id" + if (instId != null) "?instanceId=$instId" else "") },
@@ -686,13 +710,7 @@ fun AppNavHost(
             )
         }
 
-        composable(
-            route = "calendar",
-            enterTransition = { tabEnter() },
-            exitTransition = { tabExit() },
-            popEnterTransition = { tabPopEnter() },
-            popExitTransition = { tabExit() }
-        ) {
+        tabRoot("calendar") {
             var isTimelineView by rememberSaveable { mutableStateOf(preferTimeline) }
             // The tab's saved state outlives a change of the default view in Settings; the preference
             // the state was seeded with is saved too, so a changed default replaces the restored view.
@@ -723,13 +741,7 @@ fun AppNavHost(
             }
         }
 
-        composable(
-            route = "board",
-            enterTransition = { tabEnter() },
-            exitTransition = { tabExit() },
-            popEnterTransition = { tabPopEnter() },
-            popExitTransition = { tabExit() }
-        ) {
+        tabRoot("board") {
             BoardScreen(
                 bottomPadding = tabBottomPadding,
                 onOpenNotice = { id -> navController.navigate("notice/$id") },
@@ -737,13 +749,7 @@ fun AppNavHost(
             )
         }
 
-        composable(
-            route = "events",
-            enterTransition = { tabEnter() },
-            exitTransition = { tabExit() },
-            popEnterTransition = { tabPopEnter() },
-            popExitTransition = { tabExit() }
-        ) {
+        tabRoot("events") {
             EventsScreen(
                 bottomPadding = tabBottomPadding,
                 onOpenEvent = { id -> navController.navigate("event/$id") },
@@ -752,13 +758,7 @@ fun AppNavHost(
             )
         }
 
-        composable(
-            route = "other",
-            enterTransition = { tabEnter() },
-            exitTransition = { tabExit() },
-            popEnterTransition = { tabPopEnter() },
-            popExitTransition = { tabExit() }
-        ) {
+        tabRoot("other") {
             OtherScreen(
                 onProfileClick = { navController.navigate("profile") },
                 onPeopleClick = { navController.navigate("people") },

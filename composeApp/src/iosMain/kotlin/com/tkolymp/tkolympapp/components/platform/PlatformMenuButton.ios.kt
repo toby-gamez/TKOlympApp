@@ -152,14 +152,14 @@ actual fun PlatformMenuButton(
         .width(if (size.first > 0) size.first.dp else if (iconOnly) 44.dp else 96.dp)
         .height(if (size.second > 0) size.second.dp else 44.dp)
     val clip = rememberOverlayClip()
-    NativeOverlaySlot(slotModifier, standIn = { IosMenuButtonVisual(label, icon, glass, slotModifier) }) {
+    NativeOverlaySlot(slotModifier, standIn = { IosMenuButtonVisual(label, icon, glass, slotModifier) }) { overlay ->
     UIKitView(
         factory = {
             built[0] = null // a recreated button (screen back on top) needs everything set again
             val config = if (glass) baseConfiguration() else UIButtonConfiguration.plainButtonConfiguration()
             UIButton.buttonWithConfiguration(config, primaryAction = null).apply {
                 showsMenuAsPrimaryAction = true
-                clip.view = this
+                clip.view = this; overlay.view = this
                 menuTarget.onTap = { guard.show(this) }
                 addTarget(menuTarget, platform.objc.sel_registerName("tap"), UIControlEventMenuActionTriggered)
                 backgroundColor = UIColor.clearColor
@@ -244,12 +244,12 @@ actual fun PlatformGlassIconButton(
     // 48dp touch target, 40pt glass circle centred in it.
     Box(modifier.size(48.dp), contentAlignment = Alignment.Center) {
         val clip = rememberOverlayClip()
-        NativeOverlaySlot(Modifier.size(40.dp), standIn = { IosGlassIconVisual(icon, Modifier.size(40.dp)) }) {
+        NativeOverlaySlot(Modifier.size(40.dp), standIn = { IosGlassIconVisual(icon, Modifier.size(40.dp)) }) { overlay ->
         UIKitView(
             factory = {
                 UIButton.buttonWithConfiguration(baseConfiguration(), primaryAction = null).apply {
                     backgroundColor = UIColor.clearColor
-                    clip.view = this
+                    clip.view = this; overlay.view = this
                     addTarget(target, platform.objc.sel_registerName("tap"), UIControlEventTouchUpInside)
                 }
             },

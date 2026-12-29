@@ -50,7 +50,7 @@ fun NavScope.popExit(androidMs: Int = 400): ExitTransition =
     else slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Right, tween(androidMs))
 
 /** The bottom-bar roots (see AppContent); switching between them is instant on iOS. */
-private val TabRoutes = setOf("overview", "calendar", "board", "events", "other")
+internal val TabRoutes = setOf("overview", "calendar", "board", "events", "other")
 
 private fun NavBackStackEntry.isTabRoot(): Boolean = destination.route in TabRoutes
 
@@ -68,9 +68,15 @@ fun NavScope.tabExit(): ExitTransition =
     else if (targetState.isTabRoot()) ExitTransition.None
     else pushExit()
 
-/** Tab root revealed by back from a pushed screen. iOS: the normal pop; Android: the fade it always had. */
+/**
+ * Tab root revealed by back. iOS: the normal pop from a pushed screen, but instant from another tab (selecting
+ * Overview pops to it): that tab leaves without an animation, so a slide would show both titles over each other.
+ * Android: the fade it always had.
+ */
 fun NavScope.tabPopEnter(): EnterTransition =
-    if (isAppleStyle) popEnter() else fadeIn(tween(300))
+    if (!isAppleStyle) fadeIn(tween(300))
+    else if (initialState.isTabRoot()) EnterTransition.None
+    else popEnter()
 
 /*
  * Predictive back (Navigation 2.10+). Destinations don't fall back to their popEnter/popExit during the
