@@ -4,8 +4,6 @@ package com.tkolymp.shared.language
 data class LabelStrings(
     val weekdaysShort: String,
     val daysShort: String,
-    val asMyself: String,
-    val coupleFallback: String,
     val trainerFallback: String,
     val barcode: String,
     val eventsChannel: String,

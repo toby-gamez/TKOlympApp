@@ -25,6 +25,8 @@ data class RegistrationStrings(
     val deleteRegistrationConfirmText: String,
     val noRegistrationOwned: String,
     val registrationSuccess: String,
+    /** "%s" is the name of the registered person or couple. */
+    val registrationOf: String,
     val signedUp: String = "Signed up",
     val cannotRegisterTitle: String = "Cannot register",
     val cannotRegisterText: String = "You are not allowed to register for this event.",

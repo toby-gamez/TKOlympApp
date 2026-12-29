@@ -163,4 +163,42 @@ class EventViewModelTest {
         vm.addToCalendar(1L)
         assertTrue(vm.state.value.isAddedToCalendar)
     }
+
+    private fun eventWithInstances(vararg slots: Pair<String, String>) = JsonObject(
+        minimalEventJson() + ("eventInstancesList" to buildJsonArray {
+            slots.forEachIndexed { i, (since, until) ->
+                add(buildJsonObject {
+                    put("id", JsonPrimitive("${i + 1}"))
+                    put("since", JsonPrimitive(since))
+                    put("until", JsonPrimitive(until))
+                })
+            }
+        })
+    )
+
+    private val runningAndFuture = arrayOf(
+        "2000-01-01T10:00:00Z" to "2099-01-01T11:00:00Z",
+        "2099-02-01T10:00:00Z" to "2099-02-01T11:00:00Z"
+    )
+
+    @Test
+    fun `register button is hidden while the selected instance is running`() = runTest {
+        val vm = makeVm(eventService = FakeEventService(eventWithInstances(*runningAndFuture)))
+        vm.loadEvent(1L, instanceId = 1L)
+        assertFalse(vm.state.value.registerButtonVisible)
+    }
+
+    @Test
+    fun `register button is shown for a selected instance that has not started`() = runTest {
+        val vm = makeVm(eventService = FakeEventService(eventWithInstances(*runningAndFuture)))
+        vm.loadEvent(1L, instanceId = 2L)
+        assertTrue(vm.state.value.registerButtonVisible)
+    }
+
+    @Test
+    fun `register button is hidden without a selection while any instance is running`() = runTest {
+        val vm = makeVm(eventService = FakeEventService(eventWithInstances(*runningAndFuture)))
+        vm.loadEvent(1L)
+        assertFalse(vm.state.value.registerButtonVisible)
+    }
 }

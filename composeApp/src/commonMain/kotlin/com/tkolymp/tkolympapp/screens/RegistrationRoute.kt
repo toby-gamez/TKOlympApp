@@ -23,6 +23,7 @@ import com.tkolymp.shared.ServiceLocator
 import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.shared.registration.RegMode
 import com.tkolymp.shared.registration.RegistrationInput
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
@@ -54,10 +55,16 @@ fun RegistrationRoute(
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var evJson by remember { mutableStateOf<JsonObject?>(null) }
+    var myPersonId by remember { mutableStateOf<String?>(null) }
+    var myCoupleIds by remember { mutableStateOf<List<String>>(emptyList()) }
 
     LaunchedEffect(eventId) {
         loading = true
         try {
+            try {
+                myPersonId = withContext(Dispatchers.Default) { ServiceLocator.userService.getCachedPersonId() }
+                myCoupleIds = withContext(Dispatchers.Default) { ServiceLocator.userService.getCachedCoupleIds() }
+            } catch (e: CancellationException) { throw e } catch (_: Exception) {}
             if (eventId == null) {
                 error = AppStrings.current.errorMessages.errorLoadingEvent
             } else {
@@ -83,20 +90,6 @@ fun RegistrationRoute(
             val trainers = (ev["eventTrainersList"] as? JsonArray) ?: JsonArray(emptyList())
             val registrations = (ev["eventRegistrationsList"] as? JsonArray) ?: JsonArray(emptyList())
 
-            val myPersonIdState = remember { mutableStateOf<String?>(null) }
-            val myCoupleIdsState = remember { mutableStateOf<List<String>>(emptyList()) }
-
-            LaunchedEffect(Unit) {
-                try {
-                    val pid = withContext(Dispatchers.Default) { ServiceLocator.userService.getCachedPersonId() }
-                    myPersonIdState.value = pid
-                } catch (_: Exception) {}
-                try {
-                    val cids = withContext(Dispatchers.Default) { ServiceLocator.userService.getCachedCoupleIds() }
-                    myCoupleIdsState.value = cids
-                } catch (_: Exception) {}
-            }
-
             val mode = when (modeStr) {
                 "register" -> RegMode.Register
                 "edit" -> RegMode.Edit
@@ -110,8 +103,8 @@ fun RegistrationRoute(
                     mode = mode,
                     trainers = trainers,
                     registrations = registrations,
-                    myPersonId = myPersonIdState.value,
-                    myCoupleIds = myCoupleIdsState.value,
+                    myPersonId = myPersonId,
+                    myCoupleIds = myCoupleIds,
                     enableNotes = (ev["enableNotes"] as? JsonPrimitive)?.booleanOrNull ?: false,
                     eventType = (ev["type"] as? JsonPrimitive)?.contentOrNull,
                     onClose = onClose,

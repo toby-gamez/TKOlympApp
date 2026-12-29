@@ -4,6 +4,7 @@ import com.tkolymp.shared.utils.asJsonArrayOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -125,4 +126,19 @@ fun computeCanEditRegistration(
         val mine = computeInitCountsFor(ownedRegistrations, trainers, regId)
         trainers.withIndex().any { (i, t) -> !isTrainerUnavailable(t) || (mine.getOrNull(i) ?: 0) > 0 }
     }
+}
+
+/**
+ * Name of who a registration belongs to, taken from the event detail itself: the person's full name,
+ * or the surnames of a couple. Null when the registration carries no name.
+ */
+fun registrationOwnerName(registration: JsonObject): String? {
+    fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
+    fun JsonObject.fullName(): String? =
+        text("name") ?: listOfNotNull(text("firstName"), text("lastName")).joinToString(" ").takeIf { it.isNotBlank() }
+
+    (registration["person"] as? JsonObject)?.fullName()?.let { return it }
+    val couple = registration["couple"] as? JsonObject ?: return null
+    val partners = listOfNotNull(couple["man"] as? JsonObject, couple["woman"] as? JsonObject)
+    return partners.mapNotNull { it.text("lastName") ?: it.fullName() }.joinToString(" - ").takeIf { it.isNotBlank() }
 }
