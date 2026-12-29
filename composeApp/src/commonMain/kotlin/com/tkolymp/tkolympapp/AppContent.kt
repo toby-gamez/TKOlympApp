@@ -290,7 +290,7 @@ fun AppContent(
                 kotlinx.coroutines.CoroutineScope(Dispatchers.Default).launch {
                     try { ServiceLocator.legalConsentService.check(alreadyConsented) } catch (e: CancellationException) { throw e } catch (_: Exception) {}
                 }
-                // A logged-in user never sees onboarding (on iOS the login outlives a reinstall, the "seen" flag doesn't),
+                // A logged-in user never sees onboarding (older iOS versions kept the login after a reinstall, but not the "seen" flag),
                 // so it must not count as showing either: the bottom bar is hidden while it does.
                 showOnboarding = !seen && !has
                 loggedIn = has

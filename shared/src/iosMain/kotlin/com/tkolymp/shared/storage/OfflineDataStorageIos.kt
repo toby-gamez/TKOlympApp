@@ -24,6 +24,8 @@ import platform.Foundation.NSFileProtectionComplete
 import platform.Foundation.NSFileProtectionKey
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSString
+import platform.Foundation.NSURL
+import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.create
@@ -31,18 +33,20 @@ import platform.Foundation.dataUsingEncoding
 import platform.Foundation.writeToFile
 import platform.posix.rename
 
+internal fun defaultOfflineDirectory(): String {
+    val appSupport = NSSearchPathForDirectoriesInDomains(
+        NSApplicationSupportDirectory, NSUserDomainMask, true
+    ).firstOrNull() as? String ?: ""
+    return "$appSupport/offline"
+}
+
 /** @param directory where blobs are stored; null = Application Support/offline (tests pass their own). */
 @OptIn(ExperimentalForeignApi::class)
 class OfflineDataStorageIos(private val directory: String? = null) : OfflineDataStorage {
     private val fm get() = NSFileManager.defaultManager
 
     private val offlineDir: String by lazy {
-        val dir = directory ?: run {
-            val appSupport = NSSearchPathForDirectoriesInDomains(
-                NSApplicationSupportDirectory, NSUserDomainMask, true
-            ).firstOrNull() as? String ?: ""
-            "$appSupport/offline"
-        }
+        val dir = directory ?: defaultOfflineDirectory()
         // Cached member/payment data: keep it unreadable while the device is locked (the default class only
         // protects it until the first unlock after boot). New files inherit the directory's class; files
         // written before this change are upgraded once here. The app never reads this cache in the background.
@@ -58,7 +62,20 @@ class OfflineDataStorageIos(private val directory: String? = null) : OfflineData
         const val LEGACY_INDEX = "offline_index.tsv"
         const val INDEX = "offline_index_v2.tsv"
         const val MAX_CAMP_DAYS = 31
+
+        /** Empty file: the blobs written before backup exclusion existed have been flagged. */
+        const val BACKUP_FLAGS_DONE = ".backup_flags_v1"
         val PROTECTED_WRITE = NSDataWritingAtomic or NSDataWritingFileProtectionComplete
+
+        /**
+         * What exists only on this phone and would be lost with it. These files stay in iCloud/computer backups;
+         * everything else is left out, above all member and payment data. That includes the payments a user saved
+         * (saved_payments_*): they are lost with the phone, which the owner accepted.
+         */
+        val BACKED_UP_PREFIXES = listOf(
+            "personal_events_", "camp_schedule_", "achievements_earned_badges",
+            "achievements_seen_diploma_ids", OfflineKeys.DISMISSED_CANCELLED,
+        )
     }
 
     /** Guards [index] and every write or delete. Reads need no lock: writes replace files atomically. */
@@ -97,6 +114,14 @@ class OfflineDataStorageIos(private val directory: String? = null) : OfflineData
         check(data?.writeToFile(path, options = PROTECTED_WRITE, error = null) == true) { "offline write failed" }
     }
 
+    /** An atomic write creates a new file without the flag, so this has to follow every [write] of a blob. */
+    private fun setBackupExclusion(path: String, key: String?): Boolean {
+        val excluded = key == null || BACKED_UP_PREFIXES.none { key.startsWith(it) }
+        val done = NSURL.fileURLWithPath(path).setResourceValue(excluded, NSURLIsExcludedFromBackupKey, null)
+        if (!done) Logger.w(TAG, "backup exclusion failed")
+        return done
+    }
+
     private fun remove(path: String): Boolean =
         !fm.fileExistsAtPath(path) || fm.removeItemAtPath(path, error = null)
 
@@ -114,8 +139,20 @@ class OfflineDataStorageIos(private val directory: String? = null) : OfflineData
     private fun openIndex(): MutableMap<String, String> {
         index?.let { return it }
         val path = pathOf(INDEX)
-        if (!fm.fileExistsAtPath(path)) return recoverLegacyFiles()
-        val loaded = parseIndex(checkNotNull(read(path)) { "offline index unreadable" })
+        val loaded = if (fm.fileExistsAtPath(path)) {
+            parseIndex(checkNotNull(read(path)) { "offline index unreadable" })
+        } else recoverLegacyFiles()
+        val names = fm.contentsOfDirectoryAtPath(offlineDir, error = null)?.mapNotNull { it as? String }?.toSet()
+        if (names != null) {
+            // Files written by earlier versions have no flag yet. Only once: it takes a while with thousands of files.
+            // The index itself (only key names) is backed up.
+            if (BACKUP_FLAGS_DONE !in names) {
+                val failed = names.count { it != INDEX && !setBackupExclusion(pathOf(it), loaded[it]) }
+                if (failed == 0) fm.createFileAtPath(pathOf(BACKUP_FLAGS_DONE), contents = null, attributes = null)
+            }
+            // After a restore from a backup the index still lists the files that were left out of it.
+            loaded.keys.retainAll(names)
+        }
         index = loaded
         return loaded
     }
@@ -185,8 +222,11 @@ class OfflineDataStorageIos(private val directory: String? = null) : OfflineData
                     storeIndex(current.toMutableMap().apply { hashed.forEach { (hash, key, _) -> put(hash, key) } })
                 }
                 var failure: Exception? = null
-                hashed.forEach { (hash, _, json) ->
-                    try { write(pathOf(hash), json) } catch (e: Exception) { failure = e }
+                hashed.forEach { (hash, key, json) ->
+                    try {
+                        write(pathOf(hash), json)
+                        setBackupExclusion(pathOf(hash), key)
+                    } catch (e: Exception) { failure = e }
                 }
                 failure?.let {
                     Logger.e(TAG, "save failed", it)
@@ -205,6 +245,7 @@ class OfflineDataStorageIos(private val directory: String? = null) : OfflineData
             if (!indexed) mutex.withLock {
                 if (fm.fileExistsAtPath(pathOf(hash))) {
                     storeIndex(openIndex().toMutableMap().apply { put(hash, key) })
+                    setBackupExclusion(pathOf(hash), key)
                 }
             }
             content

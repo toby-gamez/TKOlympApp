@@ -29,6 +29,7 @@ import com.tkolymp.shared.storage.OfflineDataStorageIos
 import com.tkolymp.shared.storage.OnboardingStorage
 import com.tkolymp.shared.storage.TokenStorage
 import com.tkolymp.shared.storage.UserStorage
+import com.tkolymp.shared.storage.clearKeychainAfterReinstall
 import com.tkolymp.shared.sync.OfflineSyncManager
 import com.tkolymp.shared.systemcalendar.SystemCalendarService
 import com.tkolymp.shared.user.UserService
@@ -79,6 +80,7 @@ suspend fun initNetworking(baseUrl: String, tenantId: String = "1") {
     Logger.isDebug = kotlin.native.Platform.isDebugBinary
     installGlobalCrashReporting()
 
+    clearKeychainAfterReinstall()
     val storage = TokenStorage("")
 
     val client = HttpClient(Darwin) {
