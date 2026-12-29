@@ -1,5 +1,6 @@
 package com.tkolymp.tkolympapp.screens
 
+import kotlinx.datetime.number
 import com.tkolymp.tkolympapp.components.readableColumn
 import com.tkolymp.tkolympapp.components.PlatformTopBar
 import androidx.compose.foundation.border
@@ -346,7 +347,7 @@ private fun wdsfEventUrl(event: FederationEventDetail): String? {
     val id = event.externalId?.takeIf { it.isNotBlank() && it.all(Char::isDigit) } ?: return null
     val start = try { LocalDate.parse(event.startDate.substringBefore('T')) } catch (_: Exception) { return null }
     val end = try { LocalDate.parse((event.endDate ?: event.startDate).substringBefore('T')) } catch (_: Exception) { start }
-    fun ddMMyyyy(d: LocalDate) = "${d.dayOfMonth.toString().padStart(2, '0')}${d.monthNumber.toString().padStart(2, '0')}${d.year}"
+    fun ddMMyyyy(d: LocalDate) = "${d.day.toString().padStart(2, '0')}${d.month.number.toString().padStart(2, '0')}${d.year}"
     val slug = (event.name ?: "").split(Regex("[\\s,\\-–]+")).filter { it.isNotBlank() }.joinToString("-")
     val parts = listOf(slug, ddMMyyyy(start), ddMMyyyy(end), id).filter { it.isNotEmpty() }
     return "https://www.worlddancesport.org/Events/${parts.joinToString("-")}#tab=general"

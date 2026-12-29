@@ -59,12 +59,14 @@ class CampScheduleViewModel(
     val state: StateFlow<CampScheduleState> = _state.asStateFlow()
 
     suspend fun load(eventId: Long, instances: List<JsonObject>, eventName: String = "") {
+        // Coming back to the tab reloads the data but keeps the day the user picked.
+        val previousDate = _state.value.selectedDate.takeIf { _state.value.eventId == eventId }
         _state.value = _state.value.copy(isLoading = true, error = null, eventId = eventId, eventName = eventName)
         try {
             val dates = campDates(instances)
             val stored = campScheduleService.listStoredDayIndexes(eventId)
             val today = kotlin.time.Clock.System.todayIn(systemTimeZone())
-            val initialDate = dates.firstOrNull { it == today } ?: dates.firstOrNull()
+            val initialDate = previousDate?.takeIf { it in dates } ?: dates.firstOrNull { it == today } ?: dates.firstOrNull()
             val person = cachedPersonDetails()
             val myGender = accountGender(person?.gender)
             val myTableName = person?.let { resolveMyTableName(it, myGender) }.orEmpty()
