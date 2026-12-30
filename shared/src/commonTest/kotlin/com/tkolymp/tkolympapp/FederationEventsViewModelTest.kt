@@ -20,6 +20,7 @@ private class FakeCompetitiveData(private val events: List<FederationEventSummar
     override suspend fun getEventResults(eventId: Long) = emptyMap<Long, com.tkolymp.shared.competitivedata.FederationCompetitionResults>()
     override suspend fun getCompetitionResults(competitionId: Long): FederationCompetitionResults? = null
     override suspend fun getCompetitionRounds(competitionId: Long): com.tkolymp.shared.competitivedata.CompetitionRounds? = null
+    override suspend fun getTeamRoster(competitorId: String): com.tkolymp.shared.competitivedata.TeamRoster? = null
 }
 
 class FederationEventsViewModelTest {

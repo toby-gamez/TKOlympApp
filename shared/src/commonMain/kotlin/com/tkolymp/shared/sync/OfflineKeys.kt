@@ -41,6 +41,7 @@ object OfflineKeys {
     fun cdataEvents(code: String, year: Int) = "offline_cdata_events_${code}_$year"
     fun cdataEventDetail(id: Long) = "offline_cdata_event_$id"
     fun cdataResults(competitionId: Long) = "offline_cdata_results_$competitionId"
+    fun cdataRoster(competitorId: String) = "offline_cdata_roster_${competitorId.replace(':', '_')}"
     fun cdataClubResults(kind: String, year: Int?) = "offline_cdata_club_${kind}_${year ?: "all"}"
 
     const val META_LAST_SYNC = "offline_meta_last_sync"

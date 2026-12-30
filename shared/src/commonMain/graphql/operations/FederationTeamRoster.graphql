@@ -1,0 +1,14 @@
+query FederationTeamRoster($id: String!) {
+    federationCompetitor(id: $id) {
+        id
+        components(first: 100) {
+            nodes {
+                role
+                person {
+                    canonicalName
+                    lastName
+                }
+            }
+        }
+    }
+}

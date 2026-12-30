@@ -31,6 +31,11 @@ data class DanceOrgStrings(
     val roundDetailFailed: String = "Detail hodnocení se nepodařilo načíst",
     /** Shown in an expanded result row when the API has no round detail for the pair. */
     val roundDetailNone: String = "Detail hodnocení není k dispozici",
+    /** Headers of a team's roster in an expanded row. */
+    val teamMembers: String = "Členové",
+    val teamSubstitutes: String = "Náhradníci",
+    val rosterFailed: String = "Soupisku se nepodařilo načíst",
+    val rosterNone: String = "Soupiska není k dispozici",
     /** Label of the total score of an AJS round. */
     val roundScore: String = "Skóre",
     val registeredHeader: String = "Přihlášení",

@@ -65,6 +65,9 @@ import com.tkolymp.tkolympapp.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.tkolymp.tkolympapp.components.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.ui.tooling.preview.Preview
+import com.tkolymp.tkolympapp.ui.theme.AppTheme
+import androidx.compose.material3.Surface
 import com.tkolymp.tkolympapp.components.TextButton
 import com.tkolymp.tkolympapp.components.TopAppBar
 import androidx.compose.runtime.Composable
@@ -87,7 +90,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tkolymp.shared.competitivedata.FederationCompetitionSummary
+import com.tkolymp.shared.competitivedata.FederationEntryRow
 import com.tkolymp.shared.competitivedata.FederationEventDetail
+import com.tkolymp.shared.competitivedata.TeamRoster
 import com.tkolymp.shared.language.AppStrings
 import com.tkolymp.shared.viewmodels.FederationEventDetailState
 import com.tkolymp.shared.viewmodels.FederationEventDetailViewModel
@@ -149,7 +154,8 @@ fun FederationEventScreen(
                     else -> EventContent(event, state, if (signUp == null) bottomPadding else 0.dp,
                         onOpenWeb = { uriHandler.openUri(it) },
                         onExpand = { id -> scope.launch { viewModel.loadResults(id) } },
-                        onExpandRounds = { id -> scope.launch { viewModel.loadRounds(id) } })
+                        onExpandRounds = { id -> scope.launch { viewModel.loadRounds(id) } },
+                        onExpandRoster = { id -> scope.launch { viewModel.loadRoster(id) } })
                 }
                 }
             }
@@ -175,7 +181,8 @@ private fun EventContent(
     bottomPadding: Dp,
     onOpenWeb: (String) -> Unit,
     onExpand: (Long) -> Unit,
-    onExpandRounds: (Long) -> Unit
+    onExpandRounds: (Long) -> Unit,
+    onExpandRoster: (String) -> Unit
 ) {
     val strings = AppStrings.current.danceOrg
     var expanded by remember { mutableStateOf(setOf<Long>()) }
@@ -251,7 +258,7 @@ private fun EventContent(
         // Disciplines without results yet: only our registered couples.
         val clubEntryRows = event.competitions.flatMap { c ->
             val r = state.results[c.id]
-            if (r == null || r.results.isNotEmpty()) emptyList() else r.clubEntries.map { c to it }
+            if (r == null || r.results.isNotEmpty()) emptyList() else r.entryRowsOrNames().filter { it.isClub }.map { c to it }
         }
         // A partial summary would look final, so a skeleton stays until every discipline has answered.
         if (state.isLoadingSummary || event.competitions.any { it.id in state.loadingResults && it.id !in state.results }) {
@@ -269,7 +276,10 @@ private fun EventContent(
                                 Row(
                                     Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) {
                                         openClubRows = if (rowOpen) openClubRows - rowKey else openClubRows + rowKey
-                                        if (!rowOpen) onExpandRounds(c.id)
+                                        if (!rowOpen) {
+                                            onExpandRounds(c.id)
+                                            if (r.hasRoster) r.competitorId?.let(onExpandRoster)
+                                        }
                                     },
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
@@ -288,15 +298,13 @@ private fun EventContent(
                                     if (pillText.isNotEmpty()) InfoPill(pillText, successContainerColor(), successColor())
                                     Icon(if (rowOpen) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null, modifier = Modifier.size(20.dp))
                                 }
+                                if (r.hasRoster) TeamRosterDetail(rowOpen, r.competitorId, state, Modifier.padding(start = 50.dp))
                                 ResultRoundsDetail(rowOpen, c.id, r.competitorId, state)
                             }
                             if (clubEntryRows.isNotEmpty()) {
                                 Text(strings.ourEntries, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-                                clubEntryRows.forEach { (c, name) ->
-                                    Column {
-                                        Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-                                        Text(formatFederationCategory(c.categoryName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
+                                clubEntryRows.forEach { (c, entry) ->
+                                    EntryRow(entry, state, onExpandRoster, subtitle = formatFederationCategory(c.categoryName))
                                 }
                             }
                         }
@@ -314,7 +322,7 @@ private fun EventContent(
                     CompetitionCard(c, isOpen, state, onToggle = {
                         expanded = if (isOpen) expanded - c.id else expanded + c.id
                         if (!isOpen) onExpand(c.id)
-                    }, onExpandRounds = onExpandRounds)
+                    }, onExpandRounds = onExpandRounds, onExpandRoster = onExpandRoster)
                 }
             }
         }
@@ -368,7 +376,8 @@ private fun CompetitionCard(
     open: Boolean,
     state: FederationEventDetailState,
     onToggle: () -> Unit,
-    onExpandRounds: (Long) -> Unit
+    onExpandRounds: (Long) -> Unit,
+    onExpandRoster: (String) -> Unit
 ) {
     val strings = AppStrings.current.danceOrg
     val results = state.results[c.id]
@@ -410,7 +419,7 @@ private fun CompetitionCard(
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary
                             )
-                            results.entries.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = if (it in results.clubEntries) FontWeight.Bold else null) }
+                            results.entryRowsOrNames().forEach { EntryRow(it, state, onExpandRoster) }
                         }
                     }
                     results == null || results.results.isEmpty() -> Text(strings.noResultsYet, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -421,7 +430,10 @@ private fun CompetitionCard(
                             Row(
                                 Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) {
                                     openRows = if (rowOpen) openRows - rowKey else openRows + rowKey
-                                    if (!rowOpen) onExpandRounds(c.id)
+                                    if (!rowOpen) {
+                                        onExpandRounds(c.id)
+                                        if (r.hasRoster) r.competitorId?.let(onExpandRoster)
+                                    }
                                 },
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
@@ -442,6 +454,7 @@ private fun CompetitionCard(
                                 if (pillText.isNotEmpty()) InfoPill(pillText, successContainerColor(), successColor())
                                 Icon(if (rowOpen) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null, modifier = Modifier.size(20.dp))
                             }
+                            if (r.hasRoster) TeamRosterDetail(rowOpen, r.competitorId, state, Modifier.padding(start = 50.dp))
                             ResultRoundsDetail(rowOpen, c.id, r.competitorId, state)
                         }
                     }
@@ -477,4 +490,87 @@ private fun ResultRoundsDetail(visible: Boolean, competitionId: Long, competitor
             else -> CompetitionRoundDetail(mine, Modifier.padding(start = 50.dp, bottom = 4.dp))
         }
     }
+}
+
+/** One registered competitor. A team unfolds its members; the name of a couple is all there is to show. */
+@Composable
+private fun EntryRow(
+    entry: FederationEntryRow,
+    state: FederationEventDetailState,
+    onExpandRoster: (String) -> Unit,
+    subtitle: String? = null
+) {
+    var open by remember(entry) { mutableStateOf(false) }
+    val id = entry.competitorId?.takeIf { entry.hasRoster }
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            if (id == null) Modifier else Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) {
+                open = !open
+                if (open) onExpandRoster(id)
+            },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(entry.name, style = MaterialTheme.typography.bodyMedium, fontWeight = if (entry.isClub) FontWeight.Bold else null)
+                if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (id != null) Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null, modifier = Modifier.size(20.dp))
+        }
+        if (id != null) TeamRosterDetail(open, id, state, showWhenEmpty = true)
+    }
+}
+
+/**
+ * Members and substitutes of a team, unfolded under its row. A team without a roster shows nothing, unless
+ * [showWhenEmpty] asks for a message because the row has no other content.
+ */
+@Composable
+private fun TeamRosterDetail(
+    visible: Boolean,
+    competitorId: String?,
+    state: FederationEventDetailState,
+    modifier: Modifier = Modifier,
+    showWhenEmpty: Boolean = false
+) {
+    val strings = AppStrings.current.danceOrg
+    AnimatedVisibility(visible, modifier = modifier, enter = EXPAND_IN, exit = COLLAPSE_OUT) {
+        val roster = state.rosters[competitorId]
+        when {
+            competitorId in state.loadingRosters -> SkeletonContainer(Modifier.fillMaxWidth()) { SkeletonLine(widthFraction = 0.6f) }
+            competitorId in state.rostersFailed -> Text(strings.rosterFailed, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            roster == null -> Unit
+            roster.isEmpty -> if (showWhenEmpty) Text(strings.rosterNone, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else -> TeamRosterLists(roster, Modifier.padding(bottom = 4.dp))
+        }
+    }
+}
+
+@Composable
+private fun TeamRosterLists(roster: TeamRoster, modifier: Modifier = Modifier) {
+    val strings = AppStrings.current.danceOrg
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf(strings.teamMembers to roster.members, strings.teamSubstitutes to roster.substitutes).forEach { (label, names) ->
+            if (names.isNotEmpty()) Column {
+                Text("$label (${names.size})", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                Text(names.joinToString(", "), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TeamRosterPreviewContent() {
+    Surface { TeamRosterLists(TeamRoster(listOf("Petr Dvořák", "Jan Novák", "Jana Svobodová"), listOf("Eva Malá")), Modifier.padding(14.dp)) }
+}
+
+@Preview(name = "TeamRoster — Light")
+@Composable
+private fun TeamRosterPreviewLight() {
+    AppTheme(darkTheme = false) { TeamRosterPreviewContent() }
+}
+
+@Preview(name = "TeamRoster — Dark")
+@Composable
+private fun TeamRosterPreviewDark() {
+    AppTheme(darkTheme = true) { TeamRosterPreviewContent() }
 }

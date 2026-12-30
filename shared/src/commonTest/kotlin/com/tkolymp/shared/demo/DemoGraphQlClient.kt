@@ -119,6 +119,7 @@ class DemoGraphQlClient : IGraphQlClient, com.tkolymp.shared.files.IFileUploader
         Op.PlanSuggestedEvents -> o("federationEvents" to nodes(page(db.fedEvents.filter { inRange(it.date.toString(), v) }, v).map(::fedEvent)))
         Op.FederationEventDetail, Op.FederationEventResults -> o("federationEvent" to db.fedEvents.firstOrNull { it.id == v.id() }?.let(::fedEvent))
         Op.FederationCompetitionResults, Op.FederationCompetitionRounds -> o("competition" to db.competitions.firstOrNull { it.id == v.id() }?.let { competition(it, null) })
+        Op.FederationTeamRoster -> o("federationCompetitor" to null)
         Op.FederationHighlights -> o("competitionResults" to nodes(page(highlights(v), v)))
         Op.CompetitionsInRange -> v.ids("personIds").let { ids ->
             o("competitions" to nodes(page(competitionsOf(ids).filter { inRange(it.date.toString(), v) }.sortedBy { it.date }, v).map { competition(it, ids) }))

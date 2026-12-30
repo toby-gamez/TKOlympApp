@@ -292,6 +292,10 @@ data class FederationEventDetailState(
     val loadingRounds: Set<Long> = emptySet(),
     /** Competitions whose round detail failed to load, so the UI can offer a retry. */
     val roundsFailed: Set<Long> = emptySet(),
+    /** Members of the teams whose row was expanded; keyed by federation competitor id. */
+    val rosters: Map<String, TeamRoster> = emptyMap(),
+    val loadingRosters: Set<String> = emptySet(),
+    val rostersFailed: Set<String> = emptySet(),
     /** True until the results of every discipline have arrived; the club summary is incomplete until then. */
     val isLoadingSummary: Boolean = false,
     override val isLoading: Boolean = false,
@@ -357,6 +361,21 @@ class FederationEventDetailViewModel(
             _state.update { it.copy(roundsFailed = it.roundsFailed + competitionId) }
         } finally {
             _state.update { it.copy(loadingRounds = it.loadingRounds - competitionId) }
+        }
+    }
+
+    /** Loads the members of a team once; a failure is recorded in `rostersFailed` and retried by the next call. */
+    suspend fun loadRoster(competitorId: String) {
+        if (competitorId in _state.value.rosters || competitorId in _state.value.loadingRosters) return
+        _state.update { it.copy(loadingRosters = it.loadingRosters + competitorId, rostersFailed = it.rostersFailed - competitorId) }
+        try {
+            val r = service.getTeamRoster(competitorId) ?: TeamRoster(emptyList())
+            _state.update { it.copy(rosters = it.rosters + (competitorId to r)) }
+        } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            Logger.d("FederationEventDetail", "roster of $competitorId failed: ${e.message}")
+            _state.update { it.copy(rostersFailed = it.rostersFailed + competitorId) }
+        } finally {
+            _state.update { it.copy(loadingRosters = it.loadingRosters - competitorId) }
         }
     }
 }

@@ -20,7 +20,9 @@ query FederationCompetitionResults($id: BigInt!) {
         entriesList(first: 300) {
             cancelled
             competitor {
+                id
                 name
+                competitorType
                 peopleList(first: 3) {
                     name
                 }
