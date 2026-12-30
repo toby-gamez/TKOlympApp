@@ -1062,8 +1062,6 @@ type Person {
 
   """Current roles in the active tenant. Empty for external people."""
   roles: [TenantRole!]!
-  isTrainer: Boolean @deprecated(reason: "Use roles containing TRAINER.")
-  isAdmin: Boolean @deprecated(reason: "Use roles containing ADMINISTRATOR.")
 
   """Partnerships involving this person."""
   couplesList(
@@ -2107,7 +2105,6 @@ type Event {
   capacity: Int
   capacityUnit: EventCapacityUnit!
   description: String
-  summary: String @deprecated(reason: "true")
   enableNotes: Boolean
   filesLegacy: String
   seriesId: BigInt
@@ -2478,9 +2475,6 @@ input EventCondition {
   """Checks for equality with the object’s `description` field."""
   description: String
 
-  """Checks for equality with the object’s `summary` field."""
-  summary: String
-
   """Checks for equality with the object’s `enableNotes` field."""
   enableNotes: Boolean
 
@@ -2496,7 +2490,6 @@ input EventCondition {
   """Checks for equality with the object’s `coverImageId` field."""
   coverImageId: BigInt
   trainers: EventTrainerCondition
-  types: [EventType!] @deprecated(reason: "Use type: { eqIn: [...] }.")
 
   """Whether a self-service registration is available."""
   canRegister: Boolean
@@ -2592,8 +2585,6 @@ enum EventsOrderBy {
   CAPACITY_DESC
   DESCRIPTION_ASC
   DESCRIPTION_DESC
-  SUMMARY_ASC
-  SUMMARY_DESC
   ENABLE_NOTES_ASC
   ENABLE_NOTES_DESC
   FILES_LEGACY_ASC
@@ -14229,7 +14220,6 @@ input EventPatch {
   capacity: Int
   capacityUnit: EventCapacityUnit
   description: String
-  summary: String
   enableNotes: Boolean
   filesLegacy: String
   seriesId: BigInt
