@@ -266,6 +266,27 @@ class CompetitiveDataService(
         return rounds
     }
 
+    override suspend fun getTeamRoster(competitorId: String): TeamRoster? {
+        val key = "cdata_roster_$competitorId"
+        cache.get<TeamRoster>(key)?.let { return it }
+        val loaded = withOfflineValue(OfflineKeys.cdataRoster(competitorId), worthSaving = { !it.isEmpty }) { fetchTeamRoster(competitorId) }
+        if (!loaded.fromOffline) loaded.data?.let { cache.put(key, it, ttl = if (it.isEmpty) 1.minutes else 10.minutes) }
+        return loaded.data
+    }
+
+    private suspend fun fetchTeamRoster(competitorId: String): TeamRoster? {
+        val resp = client.post(GraphQlOperations.FederationTeamRoster, buildJsonObject { put("id", competitorId) })
+        val c = resp.data()?.get("federationCompetitor")?.asObj() ?: return null
+        val people = (c["components"]?.asObj()?.get("nodes") as? JsonArray).orEmpty().mapNotNull { n ->
+            val o = n.asObj() ?: return@mapNotNull null
+            val person = o["person"]?.asObj()
+            val name = person?.str("canonicalName")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            Triple(name, person?.str("lastName") ?: name, o.str("role") == "SUBSTITUTE")
+        }.sortedWith(compareBy({ it.second }, { it.first }))
+        val (substitutes, members) = people.partition { it.third }
+        return TeamRoster(members.map { it.first }, substitutes.map { it.first })
+    }
+
     internal fun parseRounds(competitionId: Long, c: JsonObject): CompetitionRounds {
         val rounds = (c["roundsList"] as? JsonArray).orEmpty().mapNotNull { n ->
             val r = n.asObj() ?: return@mapNotNull null
@@ -335,7 +356,8 @@ class CompetitiveDataService(
                 o.int("ranking") ?: return@mapNotNull null, o.int("rankingTo"), o.str("pointGain"), name,
                 competitorId = competitor?.str("id"),
                 isFinal = (o["isFinal"] as? JsonPrimitive)?.booleanOrNull ?: false,
-                isClub = competitor?.let(::isClubCompetitor) ?: false
+                isClub = competitor?.let(::isClubCompetitor) ?: false,
+                competitorType = competitor?.str("competitorType")
             )
         }
         val entryRows = (c["entriesList"] as? JsonArray).orEmpty().mapNotNull { n ->
@@ -345,8 +367,8 @@ class CompetitiveDataService(
             val name = competitor?.str("name")?.takeIf { it.isNotBlank() }
                 ?: (competitor?.get("peopleList") as? JsonArray)?.mapNotNull { it.asObj()?.str("name") }
                     ?.joinToString(" - ")?.takeIf { it.isNotBlank() }
-            name?.let { it to (competitor?.let(::isClubCompetitor) ?: false) }
-        }
+            name?.let { FederationEntryRow(it, competitor?.str("id"), competitor?.str("competitorType"), competitor?.let(::isClubCompetitor) ?: false) }
+        }.sortedBy { it.name }
         return FederationCompetitionResults(
             id = competitionId,
             startDate = c.str("startDate") ?: "",
@@ -356,8 +378,9 @@ class CompetitiveDataService(
             categoryName = c["category"]?.asObj()?.str("name"),
             results = rows,
             officials = parseOfficials(c),
-            entries = entryRows.map { it.first }.sorted(),
-            clubEntries = entryRows.filter { it.second }.map { it.first }.toSet()
+            entries = entryRows.map { it.name },
+            clubEntries = entryRows.filter { it.isClub }.map { it.name }.toSet(),
+            entryRows = entryRows
         )
     }
 

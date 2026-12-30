@@ -15,4 +15,6 @@ interface ICompetitiveDataService {
     suspend fun getCompetitionResults(competitionId: Long): FederationCompetitionResults?
     /** Rounds, dances and per-judge marks of one competition. Loaded on demand; null when the competition is unknown. */
     suspend fun getCompetitionRounds(competitionId: Long): CompetitionRounds?
+    /** Members and substitutes of a team by its federation competitor id (`csts:83421`); null when the team is unknown. */
+    suspend fun getTeamRoster(competitorId: String): TeamRoster?
 }

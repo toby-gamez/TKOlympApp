@@ -85,8 +85,35 @@ data class FederationResultRow(
     /** The API's `isFinal` flag (a ČSTS "final" credit), shown as "F" like on the old competition screens. */
     val isFinal: Boolean = false,
     /** True when the competitor (or a member of the pair) is a person from our club's people list. */
+    val isClub: Boolean = false,
+    /** CompetitorType name (COUPLE, TEAM, GROUP…). Null in older saved copies. */
+    val competitorType: String? = null
+) {
+    val hasRoster: Boolean get() = competitorId != null && isTeamType(competitorType)
+}
+
+/** One non-cancelled entry of a competition. */
+@Serializable
+data class FederationEntryRow(
+    val name: String,
+    val competitorId: String? = null,
+    val competitorType: String? = null,
     val isClub: Boolean = false
-)
+) {
+    val hasRoster: Boolean get() = competitorId != null && isTeamType(competitorType)
+}
+
+/** Competitor types that have a list of members behind their name. */
+private fun isTeamType(type: String?): Boolean = type == "TEAM" || type == "GROUP" || type == "FORMATION"
+
+/**
+ * The people of a team. The API keeps them per team, not per competition, so this is not necessarily the line-up that
+ * danced at one event. Only ČSTS fills it in; it is empty for other federations.
+ */
+@Serializable
+data class TeamRoster(val members: List<String>, val substitutes: List<String> = emptyList()) {
+    val isEmpty: Boolean get() = members.isEmpty() && substitutes.isEmpty()
+}
 
 @Serializable
 data class FederationCompetitionResults(
@@ -101,8 +128,14 @@ data class FederationCompetitionResults(
     /** Names of the non-cancelled entries, sorted by name. */
     val entries: List<String> = emptyList(),
     /** The subset of [entries] that belongs to our club. */
-    val clubEntries: Set<String> = emptySet()
-)
+    val clubEntries: Set<String> = emptySet(),
+    /** The same entries as [entries] with the competitor's id and type. Empty in older saved copies. */
+    val entryRows: List<FederationEntryRow> = emptyList()
+) {
+    /** [entryRows], or rows built from the plain names when an older saved copy has none. */
+    fun entryRowsOrNames(): List<FederationEntryRow> =
+        entryRows.ifEmpty { entries.map { FederationEntryRow(it, isClub = it in clubEntries) } }
+}
 
 /** The club result lists of the "Soutěžní data" screen. */
 enum class HighlightKind { YEAR_ACHIEVEMENTS, HALL_OF_CHAMPIONS, LAST_WEEKEND }
